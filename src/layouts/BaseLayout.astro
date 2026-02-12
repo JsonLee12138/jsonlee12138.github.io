@@ -1,25 +1,21 @@
 ---
-import '../styles/global.css';
+import BaseHead from '../components/BaseHead.astro';
 import type { Locale } from '../i18n/index';
 
 interface Props {
   title: string;
   description?: string;
   lang?: Locale;
+  pathWithoutLocale?: string;
 }
 
-const { title, description = "A personal blog by Json Lee", lang = 'en' } = Astro.props;
+const { title, description = "A personal blog by Json Lee", lang = 'en', pathWithoutLocale = '/' } = Astro.props;
 ---
 
 <!doctype html>
 <html lang={lang}>
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content={description} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="generator" content={Astro.generator} />
-    <title>{title}</title>
+    <BaseHead title={title} description={description} locale={lang} pathWithoutLocale={pathWithoutLocale} />
   </head>
   <body class="min-h-screen font-sans antialiased bg-background text-ink selection:bg-blue-100 selection:text-blue-900">
     <!-- Noise texture overlay -->
