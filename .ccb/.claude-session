@@ -1,0 +1,19 @@
+{
+  "session_id": "ai-1770862542-27573",
+  "ccb_project_id": "1cd49128f3ba76cd05dabf0fa9e3ee923ee3bbbfd8dc0ac23a5b700b2964257b",
+  "work_dir": "/Users/jsonlee/Projects/Web/blog",
+  "work_dir_norm": "/Users/jsonlee/Projects/Web/blog",
+  "start_dir": "/Users/jsonlee/Projects/Web/blog",
+  "terminal": "wezterm",
+  "active": true,
+  "started_at": "2026-02-12 09:38:22",
+  "updated_at": "2026-02-12 12:42:40",
+  "pane_id": "13",
+  "pane_title_marker": "CCB-Claude",
+  "claude_session_path": "/Users/jsonlee/.claude/projects/-Users-jsonlee-Projects-Web-blog/85a8b49a-bcf0-4bd6-875c-f20fd8e952e6.jsonl",
+  "claude_session_id": "85a8b49a-bcf0-4bd6-875c-f20fd8e952e6",
+  "old_claude_session_id": "1c7d6015-5a14-4ca0-bd67-66b917a6b93e",
+  "old_claude_session_path": "/Users/jsonlee/.claude/projects/-Users-jsonlee-Projects-Web-blog/1c7d6015-5a14-4ca0-bd67-66b917a6b93e.jsonl",
+  "old_updated_at": "2026-02-12 10:16:31",
+  "ended_at": "2026-02-12 10:15:31"
+}

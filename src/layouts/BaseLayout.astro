@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import 'lenis/dist/lenis.css';
+import LenisProvider from '../components/LenisProvider';
 
 interface Props {
   title: string;
@@ -23,6 +25,8 @@ const { title, description = "A personal blog by Json Lee" } = Astro.props;
     <!-- Noise texture overlay -->
     <div class="noise-bg"></div>
 
-    <slot />
+    <LenisProvider client:load>
+      <slot />
+    </LenisProvider>
   </body>
 </html>

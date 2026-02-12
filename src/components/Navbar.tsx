@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
+import { useLenis } from "lenis/react";
 
 const sections = [
   { id: "hero", label: "Intro" },
@@ -11,7 +12,6 @@ const sections = [
 export default function Navbar() {
   const [activeSection, setActiveSection] = useState("hero");
   const sectionCacheRef = useRef<Array<{ id: string; top: number; bottom: number }>>([]);
-  const rafRef = useRef<number>();
   const isInitializedRef = useRef(false);
 
   // 初始化缓存：仅在组件挂载时计算一次 section 位置
@@ -39,47 +39,25 @@ export default function Navbar() {
     }
   }, []);
 
-  // 使用 useCallback 避免在每次渲染时创建新函数
-  const handleScroll = useCallback(() => {
+  // 使用 useLenis 回调替代 window scroll 事件 + RAF
+  // Lenis 每帧都会调用此回调，已内置 RAF 同步
+  useLenis(({ scroll }) => {
     if (!isInitializedRef.current) return;
 
-    // 取消之前的 RAF，避免堆积
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current);
+    const scrollPosition = scroll + 100;
+    for (const section of sectionCacheRef.current) {
+      if (scrollPosition >= section.top && scrollPosition < section.bottom) {
+        setActiveSection(section.id);
+        break;
+      }
     }
+  });
 
-    rafRef.current = requestAnimationFrame(() => {
-      const scrollPosition = window.scrollY + 100;
-
-      // 优化：使用缓存的位置信息，而不是每次都查询 DOM
-      for (const section of sectionCacheRef.current) {
-        if (scrollPosition >= section.top && scrollPosition < section.bottom) {
-          setActiveSection(section.id);
-          break;
-        }
-      }
-    });
-  }, []);
-
-  useEffect(() => {
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-      }
-    };
-  }, [handleScroll]);
+  const lenis = useLenis();
 
   const scrollTo = useCallback((id: string) => {
-    const section = sectionCacheRef.current.find((s) => s.id === id);
-    if (section) {
-      window.scrollTo({
-        top: section.top,
-        behavior: "smooth",
-      });
-    }
-  }, []);
+    lenis?.scrollTo(`#${id}`, { duration: 1.2 });
+  }, [lenis]);
 
   return (
     <nav className="fixed top-0 left-0 h-screen w-16 md:w-24 hidden md:flex flex-col items-center py-8 z-40 border-r border-border/50">

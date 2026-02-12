@@ -1,15 +1,15 @@
 import { Icon } from '@iconify/react'
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
+import { useLenis } from 'lenis/react'
 import Scene from './Scene'
 
 // @unocss-include
 export default function Hero() {
+  const lenis = useLenis()
+
   const scrollToNext = () => {
-    const projectsSection = document.getElementById('projects')
-    if (projectsSection) {
-      projectsSection.scrollIntoView({ behavior: 'smooth' })
-    }
+    lenis?.scrollTo('#projects', { duration: 1.2 })
   }
 
   return (
