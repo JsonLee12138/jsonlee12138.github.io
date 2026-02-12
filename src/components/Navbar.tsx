@@ -1,20 +1,38 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
+import { swapLocaleInPath } from "../i18n/routing";
+import { LOCALE_LABELS } from "../i18n/config";
+import type { Locale } from "../i18n/config";
 
-const sections = [
-  { id: "hero", label: "Intro" },
-  { id: "projects", label: "Projects" },
-  { id: "essays", label: "Essays" },
-  { id: "contact", label: "Contact" },
-];
+interface NavLabels {
+  intro: string;
+  projects: string;
+  essays: string;
+  contact: string;
+  language: string;
+}
 
-export default function Navbar() {
+interface Props {
+  locale: string;
+  labels: NavLabels;
+}
+
+const sectionIds = ["hero", "projects", "essays", "contact"] as const;
+
+export default function Navbar({ locale, labels }: Props) {
+  const sections = [
+    { id: "hero", label: labels.intro },
+    { id: "projects", label: labels.projects },
+    { id: "essays", label: labels.essays },
+    { id: "contact", label: labels.contact },
+  ];
+
   const [activeSection, setActiveSection] = useState("hero");
+  const [showLangMenu, setShowLangMenu] = useState(false);
   const sectionCacheRef = useRef<Array<{ id: string; top: number; bottom: number }>>([]);
   const rafRef = useRef<number>();
   const isInitializedRef = useRef(false);
 
-  // 初始化缓存：仅在组件挂载时计算一次 section 位置
   useEffect(() => {
     const initSectionCache = () => {
       const cache = sections.map((section) => {
@@ -30,7 +48,6 @@ export default function Navbar() {
       isInitializedRef.current = true;
     };
 
-    // 延迟初始化，确保 DOM 已完全加载
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', initSectionCache);
       return () => document.removeEventListener('DOMContentLoaded', initSectionCache);
@@ -39,11 +56,9 @@ export default function Navbar() {
     }
   }, []);
 
-  // 使用 useCallback 避免在每次渲染时创建新函数
   const handleScroll = useCallback(() => {
     if (!isInitializedRef.current) return;
 
-    // 取消之前的 RAF，避免堆积
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current);
     }
@@ -51,7 +66,6 @@ export default function Navbar() {
     rafRef.current = requestAnimationFrame(() => {
       const scrollPosition = window.scrollY + 100;
 
-      // 优化：使用缓存的位置信息，而不是每次都查询 DOM
       for (const section of sectionCacheRef.current) {
         if (scrollPosition >= section.top && scrollPosition < section.bottom) {
           setActiveSection(section.id);
@@ -81,6 +95,11 @@ export default function Navbar() {
     }
   }, []);
 
+  const switchLocale = (next: Locale) => {
+    const newPath = swapLocaleInPath(window.location.pathname, next);
+    window.location.href = newPath;
+  };
+
   return (
     <nav className="fixed top-0 left-0 h-screen w-16 md:w-24 hidden md:flex flex-col items-center py-8 z-40 border-r border-border/50">
       <div className="text-xl font-serif font-bold mb-12 tracking-tighter">JL.</div>
@@ -105,6 +124,34 @@ export default function Navbar() {
             />
           </button>
         ))}
+      </div>
+
+      {/* Language switcher */}
+      <div className="relative mb-4">
+        <button
+          onClick={() => setShowLangMenu(!showLangMenu)}
+          className="text-xs font-mono text-graphite hover:text-ink transition-colors px-2 py-1 rounded border border-transparent hover:border-border"
+        >
+          {LOCALE_LABELS[locale as Locale]}
+        </button>
+        {showLangMenu && (
+          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-white border border-border rounded shadow-lg py-1 min-w-[80px]">
+            {(Object.entries(LOCALE_LABELS) as [Locale, string][]).map(([loc, label]) => (
+              <button
+                key={loc}
+                onClick={() => {
+                  setShowLangMenu(false);
+                  if (loc !== locale) switchLocale(loc);
+                }}
+                className={`block w-full text-left text-xs font-mono px-3 py-1.5 hover:bg-gray-50 transition-colors ${
+                  loc === locale ? 'text-ink font-bold' : 'text-graphite'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="text-xs font-mono text-graphite rotate-180" style={{ writingMode: 'vertical-rl' }}>

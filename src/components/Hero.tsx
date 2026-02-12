@@ -3,8 +3,22 @@ import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import Scene from './Scene'
 
+interface HomeMessages {
+  heroBadge: string
+  heroTitleLead: string
+  heroTitleEmphasis: string
+  heroTitleTail: string
+  heroDesc: string
+  viewProjects: string
+}
+
+interface Props {
+  locale: string
+  messages: HomeMessages
+}
+
 // @unocss-include
-export default function Hero() {
+export default function Hero({ locale, messages }: Props) {
   const scrollToNext = () => {
     const projectsSection = document.getElementById('projects')
     if (projectsSection) {
@@ -27,14 +41,14 @@ export default function Hero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, ease: 'easeOut' }}
             >
-              <span className="text-lg text-blue-600 tracking-wide font-mono mb-6 block">Hi, I'm Json Lee.</span>
+              <span className="text-lg text-blue-600 tracking-wide font-mono mb-6 block">{messages.heroBadge}</span>
               <h1 className="text-5xl text-gray-900 leading-[1.1] tracking-tight font-bold font-serif mb-8 lg:text-8xl md:text-7xl md:leading-[1]">
-                Building digital
+                {messages.heroTitleLead}
                 {' '}
                 <br />
-                <span className="text-gray-500 font-light italic">experiences</span>
+                <span className="text-gray-500 font-light italic">{messages.heroTitleEmphasis}</span>
                 {' '}
-                that matter.
+                {messages.heroTitleTail}
               </h1>
             </motion.div>
 
@@ -45,8 +59,7 @@ export default function Hero() {
               transition={{ delay: 0.4, duration: 0.8 }}
             >
               <p className="text-lg text-gray-600 leading-relaxed max-w-2xl md:text-xl">
-                I'm a creative developer and open source enthusiast focusing on design systems,
-                frontend architecture, and building tools that developers love.
+                {messages.heroDesc}
               </p>
 
               <div className="flex flex-wrap gap-4 items-center md:gap-6">
@@ -54,7 +67,7 @@ export default function Hero() {
                   href="#projects"
                   className="text-white font-medium px-6 py-3 rounded-lg bg-gray-900 flex gap-2 transition-colors items-center hover:bg-gray-800"
                 >
-                  View Projects
+                  {messages.viewProjects}
                   {' '}
                   <ArrowRight className="h-4 w-4" />
                 </a>
@@ -67,14 +80,6 @@ export default function Hero() {
                   <Icon icon="line-md:github-loop" className="h-5 w-5" />
                   GitHub
                 </a>
-                {/* <a
-                  href="/resume.pdf"
-                  target="_blank"
-                  className="text-gray-800 font-medium px-6 py-3 border border-gray-200 rounded-lg bg-white/50 flex gap-2 transition-all items-center backdrop-blur-sm hover:border-gray-400 hover:bg-white"
-                >
-                  <Icon icon="line-md:download-loop" className="h-5 w-5" />
-                  Resume
-                </a> */}
               </div>
             </motion.div>
           </div>
@@ -99,7 +104,7 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* 滚动指示器: 居中 + 圆形边框 + 点击滚动功能 */}
+      {/* 滚动指示器 */}
       <motion.div
         className="hidden bottom-12 left-1/2 absolute md:block -translate-x-1/2"
         initial={{ opacity: 0 }}
