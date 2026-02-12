@@ -1,16 +1,18 @@
 ---
 import '../styles/global.css';
+import type { Locale } from '../i18n/index';
 
 interface Props {
   title: string;
   description?: string;
+  lang?: Locale;
 }
 
-const { title, description = "A personal blog by Json Lee" } = Astro.props;
+const { title, description = "A personal blog by Json Lee", lang = 'en' } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
