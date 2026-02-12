@@ -9,21 +9,21 @@ export const en: Messages = {
     language: 'Language',
   },
   home: {
-    heroBadge: "Hi, I'm Json Lee.",
+    heroBadge: 'Hi, I\'m Json Lee.',
     heroTitleLead: 'Building digital',
     heroTitleEmphasis: 'experiences',
     heroTitleTail: 'that matter.',
     heroDesc:
-      "I'm a creative developer and open source enthusiast focusing on design systems, frontend architecture, and building tools that developers love.",
+      'I\'m a creative developer and open source enthusiast focusing on design systems, frontend architecture, and building tools that developers love.',
     viewProjects: 'View Projects',
     selectedProjects: 'Selected Projects',
     viewAllRepos: 'View all repositories on GitHub',
     writingTitle: 'Writing',
     writingDesc:
       'Thoughts on software engineering, design patterns, and the future of web development.',
-    contactTitle: "Let's build something great.",
+    contactTitle: 'Let\'s build something great.',
     contactDesc:
-      "I'm currently available for freelance projects and open to new opportunities.",
+      'I\'m currently available for freelance projects and open to new opportunities.',
     contactCta: 'Say Hello',
   },
   blog: {

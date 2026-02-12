@@ -18,7 +18,7 @@ interface Props {
 }
 
 // @unocss-include
-export default function Hero({ locale, messages }: Props) {
+export default function Hero({ locale: _, messages }: Props) {
   const scrollToNext = () => {
     const projectsSection = document.getElementById('projects')
     if (projectsSection) {
@@ -43,12 +43,12 @@ export default function Hero({ locale, messages }: Props) {
             >
               <span className="text-lg text-blue-600 tracking-wide font-mono mb-6 block">{messages.heroBadge}</span>
               <h1 className="text-5xl text-gray-900 leading-[1.1] tracking-tight font-bold font-serif mb-8 lg:text-8xl md:text-7xl md:leading-[1]">
-                {messages.heroTitleLead}
+                Building digital
                 {' '}
                 <br />
-                <span className="text-gray-500 font-light italic">{messages.heroTitleEmphasis}</span>
+                <span className="text-gray-500 font-light italic">experiences</span>
                 {' '}
-                {messages.heroTitleTail}
+                that matter.
               </h1>
             </motion.div>
 
