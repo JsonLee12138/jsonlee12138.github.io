@@ -4,27 +4,35 @@ import type { CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import Footer from '../components/Footer.astro';
 import ReadingProgress from '../components/ReadingProgress';
+import type { Locale } from '../i18n/index';
+import { getMessages } from '../i18n/index';
+import { withLocale } from '../i18n/routing';
 
-type Props = CollectionEntry<'blog'>['data'];
+interface Props extends CollectionEntry<'blog'>['data'] {
+  locale?: Locale;
+}
 
-const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, locale = 'en' } = Astro.props;
+const messages = getMessages(locale);
 
 function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric'
   });
 }
+
+const blogPath = withLocale(locale, '/blog');
 ---
 
-<BaseLayout title={`${title} - Json Lee`} description={description}>
+<BaseLayout title={`${title} - Json Lee`} description={description} lang={locale}>
   <ReadingProgress client:load />
 
   <main class="px-6 md:px-12 lg:px-24 max-w-4xl mx-auto py-20">
     <article>
-      <a href="/blog" class="inline-flex items-center text-sm font-mono text-gray-500 hover:text-black transition-colors mb-8">
-        ← Back to Blog
+      <a href={blogPath} class="inline-flex items-center text-sm font-mono text-gray-500 hover:text-black transition-colors mb-8">
+        ← {messages.blog.backBlog}
       </a>
 
       {heroImage && (
@@ -46,7 +54,7 @@ function formatDate(date: Date): string {
           </time>
           {updatedDate && (
             <span class="italic">
-              (Updated: {formatDate(updatedDate)})
+              ({messages.blog.updatedLabel}: {formatDate(updatedDate)})
             </span>
           )}
         </div>
@@ -63,12 +71,12 @@ function formatDate(date: Date): string {
       </div>
 
       <div class="mt-16 pt-8 border-t border-border">
-        <a href="/blog" class="inline-flex items-center text-sm font-mono text-accent hover:text-ink transition-colors">
-          ← See all articles
+        <a href={blogPath} class="inline-flex items-center text-sm font-mono text-accent hover:text-ink transition-colors">
+          ← {messages.blog.seeAllArticles}
         </a>
       </div>
     </article>
 
-    <Footer />
+    <Footer messages={messages.footer} />
   </main>
 </BaseLayout>

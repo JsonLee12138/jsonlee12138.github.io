@@ -5,16 +5,26 @@ import '../styles/global.css';
 import type { ImageMetadata } from 'astro';
 import FallbackImage from '../assets/blog-placeholder-1.jpg';
 import { SITE_TITLE } from '../consts';
+import { SUPPORTED_LOCALES, DEFAULT_LOCALE, type Locale } from '../i18n/index';
 
 interface Props {
 	title: string;
 	description: string;
 	image?: ImageMetadata;
+	locale?: Locale;
+	pathWithoutLocale?: string;
 }
+
+const { title, description, image = FallbackImage, locale = DEFAULT_LOCALE, pathWithoutLocale = '/' } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-const { title, description, image = FallbackImage } = Astro.props;
+// Build hreflang alternate URLs
+const alternates = SUPPORTED_LOCALES.map((loc) => ({
+	locale: loc,
+	href: new URL(`/${loc}${pathWithoutLocale === '/' ? '' : pathWithoutLocale}`, Astro.site).href,
+}));
+const xDefaultHref = new URL(`/${DEFAULT_LOCALE}${pathWithoutLocale === '/' ? '' : pathWithoutLocale}`, Astro.site).href;
 ---
 
 <!-- Global Metadata -->
@@ -38,6 +48,12 @@ const { title, description, image = FallbackImage } = Astro.props;
 <!-- Canonical URL -->
 <link rel="canonical" href={canonicalURL} />
 
+<!-- Hreflang alternates for locale -->
+{alternates.map(({ locale: loc, href }) => (
+	<link rel="alternate" hreflang={loc} href={href} />
+))}
+<link rel="alternate" hreflang="x-default" href={xDefaultHref} />
+
 <!-- Primary Meta Tags -->
 <title>{title}</title>
 <meta name="title" content={title} />
@@ -49,6 +65,7 @@ const { title, description, image = FallbackImage } = Astro.props;
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={new URL(image.src, Astro.url)} />
+<meta property="og:locale" content={locale === 'zh' ? 'zh_CN' : 'en_US'} />
 
 <!-- X (formerly Twitter) -->
 <meta property="twitter:card" content="summary_large_image" />

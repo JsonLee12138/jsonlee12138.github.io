@@ -10,6 +10,11 @@ interface Post {
   slug: string
 }
 
+interface Props {
+  locale?: string
+  readArticleLabel?: string
+}
+
 const writings: Post[] = [
   {
     id: '1',
@@ -37,7 +42,9 @@ const writings: Post[] = [
   },
 ]
 
-export default function WritingList() {
+export default function WritingList({ locale = 'en', readArticleLabel = 'Read Article' }: Props) {
+  const blogPrefix = `/${locale}/blog`
+
   return (
     <AnimatedSection className="flex flex-col space-y-8">
       {writings.map(post => (
@@ -46,7 +53,7 @@ export default function WritingList() {
           className="block"
         >
           <a
-            href={`/blog/${post.slug}`}
+            href={`${blogPrefix}/${post.slug}`}
             className="group pb-8 border-b border-gray-100 block transition-opacity last:border-0 hover:opacity-70"
           >
             <div className="mb-2 flex flex-col justify-between md:flex-row md:items-baseline">
@@ -66,7 +73,7 @@ export default function WritingList() {
               {post.excerpt}
             </p>
             <div className="text-sm text-blue-600 font-medium mt-4 opacity-0 flex transition-all duration-300 items-center group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0">
-              Read Article
+              {readArticleLabel}
               {' '}
               <ArrowRight className="ml-1 h-4 w-4" />
             </div>
