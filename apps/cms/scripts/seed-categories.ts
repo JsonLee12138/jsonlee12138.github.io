@@ -1,10 +1,8 @@
 import { getPayload } from 'payload'
 import config from '../payload.config'
-import { db } from '../src/db'
 
 async function seedCategories() {
   const payload = await getPayload({ config })
-  await db.connect(payload)
 
   const categories = [
     { slug: 'tech', titleEn: 'Technology', titleZh: '技术' },
