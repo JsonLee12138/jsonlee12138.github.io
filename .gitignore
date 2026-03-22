@@ -18,6 +18,7 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+apps/cms/.env
 
 # macOS-specific files
 .DS_Store
