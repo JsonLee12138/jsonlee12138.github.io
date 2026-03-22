@@ -8,9 +8,9 @@
 ### 基础设施
 
 - [x] **INFRA-01**: Payload CMS 3.0 集成到 Astro 项目
-- [ ] **INFRA-02**: Vercel PG 数据库连接配置
+- [x] **INFRA-02**: Vercel PG 数据库连接配置
 - [ ] **INFRA-03**: Vercel 部署配置 (serverless functions)
-- [ ] **INFRA-04**: 环境变量管理 (DATABASE_URL, PAYLOAD_SECRET)
+- [x] **INFRA-04**: 环境变量管理 (DATABASE_URL, PAYLOAD_SECRET)
 
 ### 博客迁移
 
@@ -66,9 +66,9 @@
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | INFRA-01 | Phase 1 | Complete |
-| INFRA-02 | Phase 1 | Pending |
+| INFRA-02 | Phase 1 | Complete |
 | INFRA-03 | Phase 1 | Pending |
-| INFRA-04 | Phase 1 | Pending |
+| INFRA-04 | Phase 1 | Complete |
 | MIGRATE-01 | Phase 2 | Pending |
 | MIGRATE-02 | Phase 2 | Pending |
 | MIGRATE-03 | Phase 2 | Pending |

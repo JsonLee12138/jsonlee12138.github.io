@@ -10,7 +10,7 @@
 | # | Phase | Goal | Requirements | Success Criteria |
 |---|-------|------|--------------|------------------|
 | 0 | Turborepo 迁移 | 创建 Turborepo monorepo 架构，迁移 blog 到 apps/blog | 基础设施准备 | Monorepo 结构可用，turbo 命令执行正常 |
-| 1 | 基础设施 | Payload CMS + Vercel PG 集成 | INFRA-01~04, ADMIN-01~05 | Admin 后台可访问，可创建文章 |
+| 1 | 基础设施 | 2/4 | In Progress|  |
 | 2 | 内容迁移 | 现有 Markdown 迁移到 Payload | MIGRATE-01~03 | 所有文章在 Payload 中可管理 |
 | 3 | 前端重构 | Astro 页面从 Payload API 获取数据 | FRONT-01~04 | 博客页面正常显示，保留 SEO |
 | 4 | 评论系统 | 实现评论功能 | COMMENT-01~06 | 读者可提交评论，后台可审核 |
@@ -55,9 +55,9 @@
 - ADMIN-04: 富文本编辑器 (Lexical) 支持
 - ADMIN-05: 图片上传到 Vercel Blob 或本地存储
 
-**Plans:** 4 plans
+**Plans:** 2/4 plans executed
 - [x] 01-01-PLAN.md — 安装 Payload CMS 3.0，创建 Posts 和 Media collections
-- [ ] 01-02-PLAN.md — 配置 PostgreSQL 数据库和环境变量
+- [x] 01-02-PLAN.md — 配置 PostgreSQL 数据库和环境变量
 - [ ] 01-03-PLAN.md — 集成 Astro 和 CMS，配置 /admin 路由和认证
 - [ ] 01-04-PLAN.md — 配置 Next.js 和 Vercel 部署配置
 

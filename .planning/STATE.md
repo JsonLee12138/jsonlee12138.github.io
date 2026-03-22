@@ -4,12 +4,12 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 1
 status: unknown
-last_updated: "2026-03-22T09:41:08.529Z"
+last_updated: "2026-03-22T09:45:23.197Z"
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 7
-  completed_plans: 4
+  completed_plans: 5
 ---
 
 # State: Blog CMS + 评论系统
@@ -71,3 +71,5 @@ None — awaiting phase planning
 ---
 
 *Last updated: 2026-03-22 after roadmap creation*
+
+- [Phase 01-infrastructure]: Separated database config into dedicated db.ts module for cleaner organization
