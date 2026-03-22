@@ -4,12 +4,12 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 1
 status: unknown
-last_updated: "2026-03-22T09:47:33.820Z"
+last_updated: "2026-03-22T10:08:40.589Z"
 progress:
   total_phases: 5
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 7
-  completed_plans: 6
+  completed_plans: 7
 ---
 
 # State: Blog CMS + 评论系统
@@ -74,3 +74,4 @@ None — awaiting phase planning
 *Last updated: 2026-03-22 after roadmap creation*
 
 - [Phase 01-infrastructure]: Separated database config into dedicated db.ts module for cleaner organization
+- [Phase 01-infrastructure]: Used redirect page for admin routing instead of proxy middleware - simpler for local dev, Vercel handles production routing
