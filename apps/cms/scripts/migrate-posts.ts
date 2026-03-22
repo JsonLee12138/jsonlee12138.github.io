@@ -4,6 +4,7 @@ import { db } from '../src/db'
 import * as fs from 'fs'
 import * as path from 'path'
 import matter from 'gray-matter'
+import { createConverter } from '@payloadcms/richtext-lexical'
 
 const BLOG_DIR = path.join(process.cwd(), '../blog/src/content/blog')
 
@@ -21,6 +22,9 @@ interface MigratedPost {
   status: 'success' | 'skipped' | 'error'
   message?: string
 }
+
+// Create converter instance for Markdown to Lexical conversion
+const converter = createConverter()
 
 /**
  * Parse publication date from frontmatter format
@@ -176,6 +180,32 @@ async function migratePosts(force = false) {
         console.error(`Category not found: ${categorySlug}. Using default.`)
       }
 
+      // Convert Markdown to Lexical
+      let lexicalContent: any
+      try {
+        lexicalContent = await converter.markdownToLexical({
+          markdown: content,
+        })
+      } catch (conversionError) {
+        console.warn(`Warning: Failed to convert ${slug} to Lexical, using raw markdown:`, conversionError)
+        // Fallback: wrap raw markdown in a simple Lexical structure
+        lexicalContent = {
+          root: {
+            type: 'root',
+            children: [
+              {
+                type: 'paragraph',
+                children: [{ type: 'text', text: content }],
+              },
+            ],
+            direction: 'ltr',
+            format: '',
+            indent: 0,
+            version: 1,
+          },
+        }
+      }
+
       // Build post data
       const postData: Record<string, unknown> = {
         title: frontmatter.title,
@@ -183,7 +213,7 @@ async function migratePosts(force = false) {
         excerpt: frontmatter.description,
         publishedAt: parsePubDate(frontmatter.pubDate),
         status: frontmatter.draft ? 'draft' : 'published',
-        content: content, // Raw markdown - will be converted in Task 2
+        content: lexicalContent,
       }
 
       // Add category if found
