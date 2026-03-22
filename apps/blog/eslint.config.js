@@ -1,7 +1,3 @@
-import antfu from '@antfu/eslint-config'
+import repoConfig from '@repo/eslint-config'
 
-export default antfu({
-  formatters: true,
-  unocss: true,
-  astro: true,
-})
+export default repoConfig()
