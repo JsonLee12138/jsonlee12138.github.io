@@ -27,9 +27,9 @@
 - 基础设施准备 (Phase 0 prerequisite)
 
 **Plans:**
-- [x] 00-01-PLAN.md — 创建 Turborepo 根配置，迁移 blog 到 apps/blog
-- [x] 00-02-PLAN.md — 创建共享包 @repo/tsconfig 和 @repo/eslint-config
-- [x] 00-03-PLAN.md — 创建 @repo/utils 并迁移 i18n 工具
+- [x] 00-01-PLAN.md — 创建 Turborepo 根配置，迁移 blog 到 apps/blog (COMPLETE)
+- [x] 00-02-PLAN.md — 创建共享包 @repo/tsconfig 和 @repo/eslint-config (COMPLETE)
+- [ ] 00-03-PLAN.md — 创建 @repo/utils 并迁移 i18n 工具
 
 **Success Criteria:**
 1. `pnpm install` 在根目录成功
