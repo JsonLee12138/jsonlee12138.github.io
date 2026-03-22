@@ -9,7 +9,7 @@ progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 10
-  completed_plans: 9
+  completed_plans: 10
 ---
 
 # State: Blog CMS + 评论系统
@@ -33,8 +33,8 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 
 | Phase | Name | Status | Plans | Progress |
 |-------|------|--------|-------|----------|
-| 1 | 基础设施 | ● | 1/4 | 25% |
-| 2 | 内容迁移 | ● | 1/3 | 33% |
+| 1 | 基础设施 | ● | 4/4 | 100% |
+| 2 | 内容迁移 | ● | 2/3 | 66% |
 | 3 | 前端重构 | ○ | 0/0 | 0% |
 | 4 | 评论系统 | ○ | 0/0 | 0% |
 
