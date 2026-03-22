@@ -1,0 +1,71 @@
+# Blog CMS + 评论系统
+
+## What This Is
+
+一个基于 Astro + Payload CMS 的博客平台，带有轻量评论系统。使用 Vercel 免费层托管，PostgreSQL 数据库，支持文章管理、草稿预览和用户评论功能。
+
+## Core Value
+
+用户（作者）可以通过可视化后台管理博客文章，读者可以在文章下方发表评论进行互动。
+
+## Requirements
+
+### Validated
+
+（None yet — 从现有 Astro 博客迁移验证）
+
+### Active
+
+- [ ] **博客迁移**：将现有 Markdown/MDX 文章迁移到 Payload CMS
+- [ ] **文章管理**：通过 Payload 后台创建/编辑/发布文章
+- [ ] **草稿系统**：支持草稿保存和预览
+- [ ] **评论系统**：读者可以在文章下发表评论
+- [ ] **评论审核**：作者可以审核、删除评论
+- [ ] **媒体管理**：上传图片到 Vercel Blob 或本地存储
+
+### Out of Scope
+
+- **用户注册/登录** — 仅作者后台需要认证，读者评论无需登录（可考虑简单验证）
+- **完整论坛功能** — 仅限文章评论，不做板块/主题系统
+- **邮件通知** — 首期不做，后续可扩展
+
+## Context
+
+**现有技术栈:**
+- Astro 5.17.1 + React 18
+- UnoCSS (Tailwind v4 兼容)
+- 国际化 (en/zh)
+- 部署目标：GitHub Pages → 迁移到 Vercel
+
+**部署环境:**
+- Vercel 免费层 (Serverless Functions)
+- Vercel PG (免费 3GB 存储)
+- Vercel Blob (免费 1GB 媒体存储，可选)
+
+## Constraints
+
+- **[托管]**: 必须使用 Vercel 免费层 — 0 成本要求
+- **[数据库]**: PostgreSQL (Vercel PG) — 用户指定
+- **[架构]**: 保持现有 Astro Island 架构 — 前端零 JavaScript 输出优势不变
+- **[国际化]**: 保留 en/zh 多语言支持 — 现有功能
+
+## Key Decisions
+
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| Payload CMS vs Strapi | Payload 开源版包含版本控制，Strapi 社区版缺少此功能；Payload 更轻量适合 Serverless | 选择 Payload CMS 3.0 |
+| Vercel 托管 | 免费层包含 Serverless Functions + Vercel PG，0 成本满足要求 | 部署方案确定 |
+| 轻量评论 vs 完整论坛 | 用户确认只需要文章评论功能，不做论坛系统 | 范围界定 |
+
+## Evolution
+
+本文件在整个项目生命周期中演进。
+
+**每个阶段完成后:**
+1. 验证的需求 → 移至 Validated
+2. 新需求出现 → 添加至 Active
+3. 范围调整 → 更新 Out of Scope 并说明原因
+4. 新决策 → 添加至 Key Decisions
+
+---
+*Last updated: 2026-03-22 after project initialization*

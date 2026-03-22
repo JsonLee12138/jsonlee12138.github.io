@@ -1,0 +1,98 @@
+# Requirements: Blog CMS + 评论系统
+
+**Defined:** 2026-03-22
+**Core Value:** 通过 Payload CMS 管理博客文章，支持读者评论互动
+
+## v1 Requirements
+
+### 基础设施
+
+- [ ] **INFRA-01**: Payload CMS 3.0 集成到 Astro 项目
+- [ ] **INFRA-02**: Vercel PG 数据库连接配置
+- [ ] **INFRA-03**: Vercel 部署配置 (serverless functions)
+- [ ] **INFRA-04**: 环境变量管理 (DATABASE_URL, PAYLOAD_SECRET)
+
+### 博客迁移
+
+- [ ] **MIGRATE-01**: 将现有 Markdown/MDX 文章迁移到 Payload Posts collection
+- [ ] **MIGRATE-02**: 保留现有文章 URL 结构 (SEO 友好)
+- [ ] **MIGRATE-03**: 迁移内容集合 schema 到 Payload (title, description, pubDate, heroImage, category)
+
+### 文章管理 (Payload Admin)
+
+- [ ] **ADMIN-01**: Payload Admin UI 可访问 (/admin 路由)
+- [ ] **ADMIN-02**: Posts Collection 支持 CRUD 操作
+- [ ] **ADMIN-03**: 草稿/发布状态切换
+- [ ] **ADMIN-04**: 富文本编辑器 (Lexical) 支持
+- [ ] **ADMIN-05**: 图片上传到 Vercel Blob 或本地存储
+
+### 前端展示
+
+- [ ] **FRONT-01**: 博客列表页从 Payload API 获取数据
+- [ ] **FRONT-02**: 文章详情页从 Payload API 获取数据
+- [ ] **FRONT-03**: 草稿文章仅对已登录用户可见
+- [ ] **FRONT-04**: 保留现有国际化 (en/zh) 支持
+
+### 评论系统
+
+- [ ] **COMMENT-01**: Comments Collection 关联 Posts
+- [ ] **COMMENT-02**: 评论表单组件 (姓名、邮箱、评论内容)
+- [ ] **COMMENT-03**: 评论提交 API endpoint
+- [ ] **COMMENT-04**: 评论审核状态 (pending/approved/rejected)
+- [ ] **COMMENT-05**: 仅显示已审核评论
+- [ ] **COMMENT-06**: Admin 后台管理评论 (审核、删除)
+
+## v2 Requirements
+
+### 增强功能
+
+- **NOTIF-01**: 新评论邮件通知作者
+- **NOTIF-02**: 回复评论功能
+- **SPAM-01**: 评论反垃圾 (Akismet 或类似)
+- **AUTH-01**: 读者评论需要简单验证 (可选)
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| 用户注册/登录系统 | 仅作者后台需要认证，读者无需登录 |
+| 完整论坛功能 | 用户确认为轻量评论，非论坛系统 |
+| 邮件通知 | 首期不做，降低复杂度 |
+| 评论回复功能 | v2 扩展 |
+| 多作者支持 | 单作者博客 |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| INFRA-01 | Phase 1 | Pending |
+| INFRA-02 | Phase 1 | Pending |
+| INFRA-03 | Phase 1 | Pending |
+| INFRA-04 | Phase 1 | Pending |
+| MIGRATE-01 | Phase 2 | Pending |
+| MIGRATE-02 | Phase 2 | Pending |
+| MIGRATE-03 | Phase 2 | Pending |
+| ADMIN-01 | Phase 1 | Pending |
+| ADMIN-02 | Phase 1 | Pending |
+| ADMIN-03 | Phase 1 | Pending |
+| ADMIN-04 | Phase 1 | Pending |
+| ADMIN-05 | Phase 1 | Pending |
+| FRONT-01 | Phase 3 | Pending |
+| FRONT-02 | Phase 3 | Pending |
+| FRONT-03 | Phase 3 | Pending |
+| FRONT-04 | Phase 3 | Pending |
+| COMMENT-01 | Phase 4 | Pending |
+| COMMENT-02 | Phase 4 | Pending |
+| COMMENT-03 | Phase 4 | Pending |
+| COMMENT-04 | Phase 4 | Pending |
+| COMMENT-05 | Phase 4 | Pending |
+| COMMENT-06 | Phase 4 | Pending |
+
+**Coverage:**
+- v1 requirements: 22 total
+- Mapped to phases: 22
+- Unmapped: 0 ✓
+
+---
+*Requirements defined: 2026-03-22*
+*Last updated: 2026-03-22 after initial definition*
