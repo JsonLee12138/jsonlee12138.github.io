@@ -1,10 +1,10 @@
 import { getPayload } from 'payload'
-import config from '../payload.config'
-import { db } from '../src/db'
+import configPromise from '../payload.config'
 import * as fs from 'fs'
 import * as path from 'path'
 import matter from 'gray-matter'
-import { createConverter } from '@payloadcms/richtext-lexical'
+import { convertMarkdownToLexical } from '@payloadcms/richtext-lexical'
+import type { SanitizedServerEditorConfig } from '@payloadcms/richtext-lexical'
 
 const BLOG_DIR = path.join(process.cwd(), '../blog/src/content/blog')
 
@@ -22,9 +22,6 @@ interface MigratedPost {
   status: 'success' | 'skipped' | 'error'
   message?: string
 }
-
-// Create converter instance for Markdown to Lexical conversion
-const converter = createConverter()
 
 /**
  * Parse publication date from frontmatter format
@@ -132,13 +129,16 @@ async function postExists(payload: Awaited<ReturnType<typeof getPayload>>, slug:
  * Main migration function
  */
 async function migratePosts(force = false) {
+  const config = await configPromise
   const payload = await getPayload({ config })
-  await db.connect(payload)
 
   console.log('Starting post migration...')
   console.log(`Blog directory: ${BLOG_DIR}`)
   console.log(`Force mode: ${force ? 'ON' : 'OFF'}`)
   console.log('---')
+
+  // Get editor config from payload for Markdown conversion
+  const editorConfig = payload.config.editor
 
   // Read all .md and .mdx files
   const files = fs.readdirSync(BLOG_DIR)
@@ -183,7 +183,8 @@ async function migratePosts(force = false) {
       // Convert Markdown to Lexical
       let lexicalContent: any
       try {
-        lexicalContent = await converter.markdownToLexical({
+        lexicalContent = convertMarkdownToLexical({
+          editorConfig: editorConfig as SanitizedServerEditorConfig,
           markdown: content,
         })
       } catch (conversionError) {
