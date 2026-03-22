@@ -2,9 +2,11 @@
   "name": "@repo/cms",
   "type": "module",
   "scripts": {
-    "dev": "payload dev",
-    "build": "payload build",
-    "payload": "payload"
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start",
+    "payload": "payload",
+    "migrate": "tsx scripts/migrate.ts"
   },
   "dependencies": {
     "payload": "^3.0.0",
@@ -18,6 +20,9 @@
   },
   "devDependencies": {
     "@types/node": "latest",
-    "typescript": "^5.0.0"
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.0.0",
+    "tsx": "^4.19.0"
   }
 }

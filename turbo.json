@@ -5,9 +5,18 @@
       "cache": false,
       "persistent": true
     },
+    "cms:dev": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": []
+    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".astro/**"]
+    },
+    "cms:build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**"]
     },
     "lint": {
       "dependsOn": ["^build"]
