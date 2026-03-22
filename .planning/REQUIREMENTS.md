@@ -7,7 +7,7 @@
 
 ### 基础设施
 
-- [ ] **INFRA-01**: Payload CMS 3.0 集成到 Astro 项目
+- [x] **INFRA-01**: Payload CMS 3.0 集成到 Astro 项目
 - [ ] **INFRA-02**: Vercel PG 数据库连接配置
 - [ ] **INFRA-03**: Vercel 部署配置 (serverless functions)
 - [ ] **INFRA-04**: 环境变量管理 (DATABASE_URL, PAYLOAD_SECRET)
@@ -20,11 +20,11 @@
 
 ### 文章管理 (Payload Admin)
 
-- [ ] **ADMIN-01**: Payload Admin UI 可访问 (/admin 路由)
-- [ ] **ADMIN-02**: Posts Collection 支持 CRUD 操作
-- [ ] **ADMIN-03**: 草稿/发布状态切换
-- [ ] **ADMIN-04**: 富文本编辑器 (Lexical) 支持
-- [ ] **ADMIN-05**: 图片上传到 Vercel Blob 或本地存储
+- [x] **ADMIN-01**: Payload Admin UI 可访问 (/admin 路由)
+- [x] **ADMIN-02**: Posts Collection 支持 CRUD 操作
+- [x] **ADMIN-03**: 草稿/发布状态切换
+- [x] **ADMIN-04**: 富文本编辑器 (Lexical) 支持
+- [x] **ADMIN-05**: 图片上传到 Vercel Blob 或本地存储
 
 ### 前端展示
 
@@ -65,18 +65,18 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INFRA-01 | Phase 1 | Pending |
+| INFRA-01 | Phase 1 | Complete |
 | INFRA-02 | Phase 1 | Pending |
 | INFRA-03 | Phase 1 | Pending |
 | INFRA-04 | Phase 1 | Pending |
 | MIGRATE-01 | Phase 2 | Pending |
 | MIGRATE-02 | Phase 2 | Pending |
 | MIGRATE-03 | Phase 2 | Pending |
-| ADMIN-01 | Phase 1 | Pending |
-| ADMIN-02 | Phase 1 | Pending |
-| ADMIN-03 | Phase 1 | Pending |
-| ADMIN-04 | Phase 1 | Pending |
-| ADMIN-05 | Phase 1 | Pending |
+| ADMIN-01 | Phase 1 | Complete |
+| ADMIN-02 | Phase 1 | Complete |
+| ADMIN-03 | Phase 1 | Complete |
+| ADMIN-04 | Phase 1 | Complete |
+| ADMIN-05 | Phase 1 | Complete |
 | FRONT-01 | Phase 3 | Pending |
 | FRONT-02 | Phase 3 | Pending |
 | FRONT-03 | Phase 3 | Pending |

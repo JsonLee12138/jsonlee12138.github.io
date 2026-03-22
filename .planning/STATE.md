@@ -4,12 +4,12 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 1
 status: unknown
-last_updated: "2026-03-22T08:25:30.183Z"
+last_updated: "2026-03-22T09:41:08.529Z"
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 7
+  completed_plans: 4
 ---
 
 # State: Blog CMS + 评论系统
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** 通过 Payload CMS 管理博客文章，支持读者评论互动
 
-**Current focus:** Phase 00 — turborepo-migration
+**Current focus:** Phase 01 — infrastructure
 
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 
 | Phase | Name | Status | Plans | Progress |
 |-------|------|--------|-------|----------|
-| 1 | 基础设施 | ○ | 0/0 | 0% |
+| 1 | 基础设施 | ● | 1/4 | 25% |
 | 2 | 内容迁移 | ○ | 0/0 | 0% |
 | 3 | 前端重构 | ○ | 0/0 | 0% |
 | 4 | 评论系统 | ○ | 0/0 | 0% |
@@ -43,9 +43,9 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Requirements Status
 
 - **v1 Requirements:** 22 total
-- **Complete:** 0
+- **Complete:** 6
 - **In Progress:** 0
-- **Pending:** 22
+- **Pending:** 16
 
 ---
 
@@ -57,6 +57,7 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-22:** Completed Plan 01-01 - Payload CMS 3.0 installed with Posts and Media collections
 - **2026-03-22:** Completed Plan 00-03 - Created @repo/utils package with tsdown build, migrated i18n utilities
 
 ### Decisions
@@ -65,6 +66,7 @@ None — awaiting phase planning
 - Multi-entry point design: ./index and ./i18n for tree-shaking
 - Keep blog-specific messages in apps/blog, share only config/routing
 - Explicit imports instead of export * for better type resolution
+- [Phase 01-infrastructure]: Used @payloadcms/db-postgres (not db-postgresql) - correct package name
 
 ---
 
