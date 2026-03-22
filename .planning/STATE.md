@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 current_phase: 00
-status: in_progress
-last_updated: "2026-03-22T08:04:47Z"
+status: complete
+last_updated: "2026-03-22T08:18:00Z"
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 3
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # State: Blog CMS + 评论系统
@@ -57,7 +57,14 @@ None — awaiting phase planning
 
 ## Notes
 
-(Empty — add notes during execution)
+- **2026-03-22:** Completed Plan 00-03 - Created @repo/utils package with tsdown build, migrated i18n utilities
+
+### Decisions
+
+- Use tsdown for TypeScript library bundling (faster than tsc)
+- Multi-entry point design: ./index and ./i18n for tree-shaking
+- Keep blog-specific messages in apps/blog, share only config/routing
+- Explicit imports instead of export * for better type resolution
 
 ---
 
