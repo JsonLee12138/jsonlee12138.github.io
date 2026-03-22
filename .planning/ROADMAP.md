@@ -59,7 +59,7 @@
 - [x] 01-01-PLAN.md — 安装 Payload CMS 3.0，创建 Posts 和 Media collections
 - [x] 01-02-PLAN.md — 配置 PostgreSQL 数据库和环境变量
 - [ ] 01-03-PLAN.md — 集成 Astro 和 CMS，配置 /admin 路由和认证
-- [ ] 01-04-PLAN.md — 配置 Next.js 和 Vercel 部署配置
+- [x] 01-04-PLAN.md — 配置 Next.js 和 Vercel 部署配置
 
 **Success Criteria:**
 1. `npm run dev` 后可访问 /admin 后台

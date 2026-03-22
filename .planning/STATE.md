@@ -4,12 +4,12 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 1
 status: unknown
-last_updated: "2026-03-22T09:45:23.197Z"
+last_updated: "2026-03-22T09:47:33.820Z"
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 7
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # State: Blog CMS + 评论系统
@@ -57,6 +57,7 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-22:** Completed Plan 01-04 - Vercel deployment configuration with Next.js serverless and routing
 - **2026-03-22:** Completed Plan 01-01 - Payload CMS 3.0 installed with Posts and Media collections
 - **2026-03-22:** Completed Plan 00-03 - Created @repo/utils package with tsdown build, migrated i18n utilities
 
