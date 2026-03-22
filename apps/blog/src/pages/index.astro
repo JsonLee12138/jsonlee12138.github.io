@@ -1,0 +1,24 @@
+---
+// Root page: detect browser language and redirect.
+// GitHub Pages is static-only, so we use a client-side redirect.
+// A true HTTP 301 would require edge/server middleware.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redirecting...</title>
+    <link rel="canonical" href="/en" />
+    <noscript><meta http-equiv="refresh" content="0; url=/en" /></noscript>
+    <script is:inline>
+      (function() {
+        var lang = (navigator.language || '').toLowerCase();
+        var target = lang.startsWith('zh') ? '/zh' : '/en';
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
