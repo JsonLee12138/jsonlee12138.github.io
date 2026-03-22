@@ -39,13 +39,13 @@
 
 **部署环境:**
 - Vercel 免费层 (Serverless Functions)
-- Vercel PG ( 免费 3GB 存储 )
+- Neon (免费 0.5GB 存储，serverless PostgreSQL)
 - Vercel Blob (免费 1GB 媒体存储，可选)
 
 ## Constraints
 
 - **[托管]**: 必须使用 Vercel 免费层 — 0 成本要求
-- **[数据库]**: PostgreSQL (Vercel PG) — 用户指定
+- **[数据库]**: PostgreSQL (Neon) — 用户指定
 - **[架构]**: 保持现有 Astro Island 架构 — 前端零 JavaScript 输出优势不变
 - **[国际化]**: 保留 en/zh 多语言支持 — 现有功能
 
@@ -54,7 +54,8 @@
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Payload CMS vs Strapi | Payload 开源版包含版本控制，Strapi 社区版缺少此功能；Payload 更轻量适合 Serverless | 选择 Payload CMS 3.0 |
-| Vercel 托管 | 免费层包含 Serverless Functions + Vercel PG，0 成本满足要求 | 部署方案确定 |
+| Vercel 托管 | 免费层包含 Serverless Functions，0 成本满足要求 | 部署方案确定 |
+| Neon vs Vercel PG | Vercel 改变策略，Neon 提供 serverless PostgreSQL 免费层 (0.5GB) | 数据库方案确定 |
 | 轻量评论 vs 完整论坛 | 用户确认只需要文章评论功能，不做论坛系统 | 范围界定 |
 
 ## Evolution

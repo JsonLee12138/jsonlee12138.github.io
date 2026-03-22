@@ -96,12 +96,12 @@ None.
 ## User Setup Required
 
 **External services require manual configuration.** See `01-02-USER-SETUP.md` for:
-- DATABASE_URL: Get from Vercel Dashboard -> Project -> Storage -> Create PostgreSQL -> Copy connection string
+- DATABASE_URL: Get from Neon Console -> Project -> Connection String
 - PAYLOAD_SECRET: Generate random string (e.g., `openssl rand -base64 32`)
 
 ## Next Phase Readiness
 
-- Database adapter ready for Vercel PG connection
+- Database adapter ready for Neon connection
 - Environment variable structure established for production deployment
 - Ready for Task 03: Vercel deployment configuration
 

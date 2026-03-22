@@ -9,24 +9,30 @@ This plan requires configuration of external services that need manual setup via
 
 ---
 
-## 1. Vercel PostgreSQL Database
+## 1. Neon PostgreSQL Database
 
-**Service:** Vercel PG (Free tier - 3GB storage)
+**Service:** Neon (Free tier - 0.5GB storage, serverless PostgreSQL)
 
 ### Setup Steps
 
-1. Go to [Vercel Dashboard](https://vercel.com/dashboard)
-2. Select your project
-3. Navigate to **Storage** tab
-4. Click **Create Database** -> **PostgreSQL**
-5. Follow the prompts to create a new database
-6. Once created, click **Connect** to link it to your project
-7. Copy the **DATABASE_URL** connection string
+1. Go to [Neon Console](https://console.neon.tech/)
+2. Sign in / Create account
+3. Click **Create a project**
+4. Enter project name (e.g., "Payload CMS Blog")
+5. Neon will auto-generate a database with connection string
+6. Copy the **connection string** (shown immediately after creation)
 
 ### Add to apps/cms/.env
 
 ```bash
-DATABASE_URL="postgresql://user:password@host.region.postgres.vercel-storage.com:5432/dbname?sslmode=required"
+DATABASE_URL="postgresql://user:password@ep-xxx.region.aws.neon.tech/dbname?sslmode=require"
+```
+
+### Verification
+
+```bash
+# Test database connection (optional)
+psql "$DATABASE_URL" -c "SELECT 1;"
 ```
 
 ### Verification
@@ -68,7 +74,7 @@ Copy `apps/cms/.env.example` to `apps/cms/.env` and fill in:
 
 | Variable | Source | Required |
 |----------|--------|----------|
-| `DATABASE_URL` | Vercel Dashboard -> Storage -> PostgreSQL | Yes |
+| `DATABASE_URL` | Neon Console -> Project -> Connection String | Yes |
 | `PAYLOAD_SECRET` | Generate via openssl or Node.js | Yes |
 | `PORT` | Local development (default: 3001) | Optional |
 | `NEXT_PUBLIC_SERVER_URL` | Local: http://localhost:3001, Prod: Your Vercel URL | Yes |

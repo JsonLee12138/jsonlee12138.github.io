@@ -67,7 +67,7 @@ score: 9/9 must-haves verified
 | Requirement | Source Plan | Description | Status | Evidence |
 |-------------|-------------|-------------|--------|----------|
 | INFRA-01 | 01-01-PLAN.md | Payload CMS 3.0 集成到 Astro 项目 | SATISFIED | apps/cms/package.json with payload@3.0.0 |
-| INFRA-02 | 01-02-PLAN.md | Vercel PG 数据库连接配置 | SATISFIED | apps/cms/src/db.ts with postgresAdapter |
+| INFRA-02 | 01-02-PLAN.md | Neon 数据库连接配置 | SATISFIED | apps/cms/src/db.ts with postgresAdapter |
 | INFRA-03 | 01-04-PLAN.md | Vercel 部署配置 (serverless functions) | SATISFIED | vercel.json with builds, functions.maxDuration |
 | INFRA-04 | 01-02-PLAN.md | 环境变量管理 | SATISFIED | apps/cms/.env.example with all required vars |
 | ADMIN-01 | 01-01-PLAN.md | Payload Admin UI 可访问 (/admin 路由) | SATISFIED | admin.astro + vercel.json rewrites |
@@ -115,7 +115,7 @@ The following items should be tested by human to confirm full functionality:
 All 9 Phase 01 requirements have been verified:
 
 - **INFRA-01:** Payload CMS 3.0 installed with all dependencies
-- **INFRA-02:** PostgreSQL adapter configured with DATABASE_URL
+- **INFRA-02:** PostgreSQL adapter configured with DATABASE_URL (Neon)
 - **INFRA-03:** Vercel deployment configured with serverless functions (maxDuration: 60s)
 - **INFRA-04:** Environment variables templated (.env.example with DATABASE_URL, PAYLOAD_SECRET)
 - **ADMIN-01:** Admin UI accessible via /admin route (redirect in dev, rewrite in production)

@@ -46,7 +46,7 @@
 
 **Requirements:**
 - INFRA-01: Payload CMS 3.0 集成到 Astro 项目
-- INFRA-02: Vercel PG 数据库连接配置
+- INFRA-02: Neon 数据库连接配置
 - INFRA-03: Vercel 部署配置 (serverless functions)
 - INFRA-04: 环境变量管理 (DATABASE_URL, PAYLOAD_SECRET)
 - ADMIN-01: Payload Admin UI 可访问 (/admin 路由)
