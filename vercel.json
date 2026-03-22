@@ -1,0 +1,36 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "builds": [
+    {
+      "src": "apps/cms/package.json",
+      "use": "@vercel/next"
+    },
+    {
+      "src": "apps/blog/package.json",
+      "use": "@vercel/static-build"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/admin/:path*",
+      "destination": "apps/cms/admin/:path*"
+    },
+    {
+      "source": "/api/cms/:path*",
+      "destination": "apps/cms/api/:path*"
+    },
+    {
+      "source": "/:path*",
+      "destination": "apps/blog/:path*"
+    }
+  ],
+  "functions": {
+    "maxDuration": 60
+  },
+  "env": {
+    "PAYLOAD_SECRET": "@payload-secret",
+    "DATABASE_URL": "@database-url",
+    "PAYLOAD_PUBLIC_SERVER_URL": "@payload-public-server-url"
+  }
+}
