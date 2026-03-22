@@ -8,7 +8,7 @@ import ProjectGrid from '../../components/ProjectGrid';
 import WritingList from '../../components/WritingList';
 import { Icon } from '@iconify/react';
 import { SUPPORTED_LOCALES, isLocale, getMessages, type Locale } from '../../i18n/index';
-import { withLocale } from '../../i18n/routing';
+import { withLocale } from '@repo/utils/i18n';
 
 export function getStaticPaths() {
   return SUPPORTED_LOCALES.map((locale) => ({ params: { locale } }));

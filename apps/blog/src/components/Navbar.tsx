@@ -1,9 +1,8 @@
-import type { Locale } from '../i18n/config'
+import type { Locale } from '@repo/utils/i18n'
 import { motion } from 'framer-motion'
 import { useLenis } from 'lenis/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LOCALE_LABELS } from '../i18n/config'
-import { swapLocaleInPath } from '../i18n/routing'
+import { LOCALE_LABELS, swapLocaleInPath } from '@repo/utils/i18n'
 
 interface NavLabels {
   intro: string

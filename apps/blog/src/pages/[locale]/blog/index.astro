@@ -6,7 +6,7 @@ import Footer from '../../../components/Footer.astro';
 import PostCard from '../../../components/PostCard';
 import SectionHeader from '../../../components/SectionHeader.astro';
 import { SUPPORTED_LOCALES, isLocale, getMessages, type Locale } from '../../../i18n/index';
-import { withLocale } from '../../../i18n/routing';
+import { withLocale } from '@repo/utils/i18n';
 
 export function getStaticPaths() {
   return SUPPORTED_LOCALES.map((locale) => ({ params: { locale } }));

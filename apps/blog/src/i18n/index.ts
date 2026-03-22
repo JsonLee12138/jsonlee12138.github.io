@@ -1,9 +1,27 @@
-import { SUPPORTED_LOCALES, DEFAULT_LOCALE, type Locale } from './config'
+// Re-export shared i18n utilities from @repo/utils
+import {
+  SUPPORTED_LOCALES,
+  DEFAULT_LOCALE,
+  LOCALE_LABELS,
+  withLocale,
+  toDefaultLocalePath,
+  swapLocaleInPath,
+  type Locale,
+} from '@repo/utils/i18n'
+
+export {
+  SUPPORTED_LOCALES,
+  DEFAULT_LOCALE,
+  LOCALE_LABELS,
+  withLocale,
+  toDefaultLocalePath,
+  swapLocaleInPath,
+  type Locale,
+}
+
+// Local messages (blog-specific content)
 import { en } from './messages/en'
 import { zh } from './messages/zh'
-
-export type { Locale }
-export { SUPPORTED_LOCALES, DEFAULT_LOCALE, LOCALE_LABELS } from './config'
 
 export interface Messages {
   nav: { intro: string; projects: string; essays: string; contact: string; language: string }
