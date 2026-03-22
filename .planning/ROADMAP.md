@@ -55,10 +55,11 @@
 - ADMIN-04: 富文本编辑器 (Lexical) 支持
 - ADMIN-05: 图片上传到 Vercel Blob 或本地存储
 
-**Plans:** 3 plans
+**Plans:** 4 plans
 - [ ] 01-01-PLAN.md — 安装 Payload CMS 3.0，创建 Posts 和 Media collections
-- [ ] 01-02-PLAN.md — 配置 PostgreSQL 数据库、环境变量和 Vercel 部署
+- [ ] 01-02-PLAN.md — 配置 PostgreSQL 数据库和环境变量
 - [ ] 01-03-PLAN.md — 集成 Astro 和 CMS，配置 /admin 路由和认证
+- [ ] 01-04-PLAN.md — 配置 Next.js 和 Vercel 部署配置
 
 **Success Criteria:**
 1. `npm run dev` 后可访问 /admin 后台
@@ -132,4 +133,4 @@
 - **Coverage:** 100%
 
 ---
-*Last updated: 2026-03-22 after Phase 1 planning*
+*Last updated: 2026-03-22 after Phase 1 planning revision*
