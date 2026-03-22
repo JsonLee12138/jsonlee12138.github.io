@@ -16,7 +16,7 @@
 
 - [ ] **MIGRATE-01**: 将现有 Markdown/MDX 文章迁移到 Payload Posts collection
 - [ ] **MIGRATE-02**: 保留现有文章 URL 结构 (SEO 友好)
-- [ ] **MIGRATE-03**: 迁移内容集合 schema 到 Payload (title, description, pubDate, heroImage, category)
+- [x] **MIGRATE-03**: 迁移内容集合 schema 到 Payload (title, description, pubDate, heroImage, category)
 
 ### 文章管理 (Payload Admin)
 
@@ -71,7 +71,7 @@
 | INFRA-04 | Phase 1 | Complete |
 | MIGRATE-01 | Phase 2 | Pending |
 | MIGRATE-02 | Phase 2 | Pending |
-| MIGRATE-03 | Phase 2 | Pending |
+| MIGRATE-03 | Phase 2 | Complete |
 | ADMIN-01 | Phase 1 | Complete |
 | ADMIN-02 | Phase 1 | Complete |
 | ADMIN-03 | Phase 1 | Complete |

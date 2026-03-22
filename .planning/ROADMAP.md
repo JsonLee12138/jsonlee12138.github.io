@@ -79,9 +79,9 @@
 - MIGRATE-02: 保留现有文章 URL 结构 (SEO 友好)
 - MIGRATE-03: 迁移内容集合 schema 到 Payload (title, description, pubDate, heroImage, category)
 
-**Plans:** 3 plans
-- [ ] 02-01-PLAN.md — 创建 Categories Collection 与 i18n 支持，更新 Posts schema 添加 category 关系
-- [ ] 02-02-PLAN.md — 创建分类 seeding 脚本，预置 tech/project/life 三个分类
+**Plans:** 1/3 plans complete
+- [x] 02-01-PLAN.md — 创建 Categories Collection 与 i18n 支持，更新 Posts schema 添加 category 关系 (COMPLETE)
+- [x] 02-02-PLAN.md — 创建分类 seeding 脚本，预置 tech/project/life 三个分类 (COMPLETE)
 - [ ] 02-03-PLAN.md — 创建 Markdown→Payload 迁移脚本，实现 frontmatter 映射和 Lexical 转换
 
 **Success Criteria:**
