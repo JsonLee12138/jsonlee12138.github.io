@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 | Phase | Name | Status | Plans | Progress |
 |-------|------|--------|-------|----------|
 | 1 | 基础设施 | ● | 4/4 | 100% |
-| 2 | 内容迁移 | ● | 2/3 | 66% |
+| 2 | 内容迁移 | ● | 3/3 | 100% |
 | 3 | 前端重构 | ○ | 0/0 | 0% |
 | 4 | 评论系统 | ○ | 0/0 | 0% |
 
@@ -57,6 +57,7 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-22:** Completed Plan 02-03 - Migration script created, all 5 blog posts imported to Payload CMS
 - **2026-03-22:** Completed Plan 02-02 - Categories seeded with tech/project/life for post migration
 - **2026-03-22:** Completed Plan 02-01 - Categories collection with i18n support and Posts relationship
 - **2026-03-22:** Completed Plan 01-04 - Vercel deployment configuration with Next.js serverless and routing
