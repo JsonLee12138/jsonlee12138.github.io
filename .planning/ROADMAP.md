@@ -10,7 +10,7 @@
 | # | Phase | Goal | Requirements | Success Criteria |
 |---|-------|------|--------------|------------------|
 | 0 | Turborepo 迁移 | 创建 Turborepo monorepo 架构，迁移 blog 到 apps/blog | 基础设施准备 | Monorepo 结构可用，turbo 命令执行正常 |
-| 1 | 基础设施 | 2/4 | In Progress|  |
+| 1 | 基础设施 | 4/4 | Complete |  |
 | 2 | 内容迁移 | 现有 Markdown 迁移到 Payload | MIGRATE-01~03 | 所有文章在 Payload 中可管理 |
 | 3 | 前端重构 | Astro 页面从 Payload API 获取数据 | FRONT-01~04 | 博客页面正常显示，保留 SEO |
 | 4 | 评论系统 | 实现评论功能 | COMMENT-01~06 | 读者可提交评论，后台可审核 |
@@ -55,7 +55,7 @@
 - ADMIN-04: 富文本编辑器 (Lexical) 支持
 - ADMIN-05: 图片上传到 Vercel Blob 或本地存储
 
-**Plans:** 2/4 plans executed
+**Plans:** 4/4 plans executed
 - [x] 01-01-PLAN.md — 安装 Payload CMS 3.0，创建 Posts 和 Media collections
 - [x] 01-02-PLAN.md — 配置 PostgreSQL 数据库和环境变量
 - [x] 01-03-PLAN.md — 集成 Astro 和 CMS，配置 /admin 路由和认证
@@ -78,6 +78,11 @@
 - MIGRATE-01: 将现有 Markdown/MDX 文章迁移到 Payload Posts collection
 - MIGRATE-02: 保留现有文章 URL 结构 (SEO 友好)
 - MIGRATE-03: 迁移内容集合 schema 到 Payload (title, description, pubDate, heroImage, category)
+
+**Plans:** 3 plans
+- [ ] 02-01-PLAN.md — 创建 Categories Collection 与 i18n 支持，更新 Posts schema 添加 category 关系
+- [ ] 02-02-PLAN.md — 创建分类 seeding 脚本，预置 tech/project/life 三个分类
+- [ ] 02-03-PLAN.md — 创建 Markdown→Payload 迁移脚本，实现 frontmatter 映射和 Lexical 转换
 
 **Success Criteria:**
 1. 现有所有文章在 Payload 中可管理
@@ -133,4 +138,4 @@
 - **Coverage:** 100%
 
 ---
-*Last updated: 2026-03-22 after Phase 1 planning revision*
+*Last updated: 2026-03-22 after Phase 2 planning*
