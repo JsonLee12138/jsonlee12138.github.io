@@ -4,7 +4,7 @@ export const Posts: CollectionConfig = {
   slug: 'posts',
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'status', 'publishedAt'],
+    defaultColumns: ['title', 'category', 'status', 'publishedAt'],
   },
   fields: [
     {
@@ -17,6 +17,13 @@ export const Posts: CollectionConfig = {
       type: 'text',
       required: true,
       unique: true,
+      index: true,
+    },
+    {
+      name: 'category',
+      type: 'relationship',
+      relationTo: 'categories',
+      required: true,
       index: true,
     },
     {
