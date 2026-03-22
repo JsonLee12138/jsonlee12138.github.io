@@ -9,6 +9,7 @@
 
 | # | Phase | Goal | Requirements | Success Criteria |
 |---|-------|------|--------------|------------------|
+| 0 | Turborepo 迁移 | 创建 Turborepo monorepo 架构，迁移 blog 到 apps/blog | 基础设施准备 | Monorepo 结构可用，turbo 命令执行正常 |
 | 1 | 基础设施 | Payload CMS + Vercel PG 集成 | INFRA-01~04, ADMIN-01~05 | Admin 后台可访问，可创建文章 |
 | 2 | 内容迁移 | 现有 Markdown 迁移到 Payload | MIGRATE-01~03 | 所有文章在 Payload 中可管理 |
 | 3 | 前端重构 | Astro 页面从 Payload API 获取数据 | FRONT-01~04 | 博客页面正常显示，保留 SEO |
@@ -17,6 +18,27 @@
 ---
 
 ## Phase Details
+
+### Phase 0: Turborepo 迁移
+
+**Goal:** 创建 Turborepo monorepo 架构，将当前 Astro 博客移入 apps/blog，并创建共享包 @repo/tsconfig、@repo/eslint-config、@repo/utils
+
+**Requirements:**
+- 基础设施准备 (Phase 0 prerequisite)
+
+**Plans:**
+- [x] 00-01-PLAN.md — 创建 Turborepo 根配置，迁移 blog 到 apps/blog
+- [x] 00-02-PLAN.md — 创建共享包 @repo/tsconfig 和 @repo/eslint-config
+- [x] 00-03-PLAN.md — 创建 @repo/utils 并迁移 i18n 工具
+
+**Success Criteria:**
+1. `pnpm install` 在根目录成功
+2. `turbo run dev` 和 `turbo run build` 命令可用
+3. apps/blog 包含原博客所有源码
+4. @repo/tsconfig、@repo/eslint-config、@repo/utils 包可用
+5. apps/blog 成功使用共享包
+
+---
 
 ### Phase 1: 基础设施
 
@@ -100,9 +122,9 @@
 
 ## Coverage Summary
 
-- **Total Phases:** 4
+- **Total Phases:** 5 (including Phase 0)
 - **Total Requirements:** 22
 - **Coverage:** 100%
 
 ---
-*Last updated: 2026-03-22 after roadmap creation*
+*Last updated: 2026-03-22 after Phase 0 planning*
