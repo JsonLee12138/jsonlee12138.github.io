@@ -12,7 +12,7 @@
 
 ### Validated
 
-（None yet — 从现有 Astro 博客迁移验证）
+- [x] **Monorepo 架构** — Turborepo + pnpm workspace 建立，apps/blog + 3 个共享包 (@repo/tsconfig, @repo/eslint-config, @repo/utils)
 
 ### Active
 
@@ -39,7 +39,7 @@
 
 **部署环境:**
 - Vercel 免费层 (Serverless Functions)
-- Vercel PG (免费 3GB 存储)
+- Vercel PG ( 免费 3GB 存储 )
 - Vercel Blob (免费 1GB 媒体存储，可选)
 
 ## Constraints
