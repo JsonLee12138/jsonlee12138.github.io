@@ -1,0 +1,23 @@
+---
+// Admin route redirect to CMS dev server
+// In local development, redirects to http://localhost:3001/admin
+// In production (Vercel), vercel.json rewrites handle routing
+const CMS_ADMIN_URL = 'http://localhost:3001/admin';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redirecting to Admin...</title>
+    <link rel="canonical" href={CMS_ADMIN_URL} />
+    <meta http-equiv="refresh" content="0; url=${CMS_ADMIN_URL}" />
+  </head>
+  <body>
+    <p>Redirecting to <a href={CMS_ADMIN_URL}>Payload CMS Admin</a>...</p>
+    <script is:inline>
+      window.location.replace('${CMS_ADMIN_URL}');
+    </script>
+  </body>
+</html>
