@@ -1,5 +1,5 @@
 {
-  "extends": "@repo/tsconfig/base.json",
+  "extends": "@repo/tsconfig",
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "./src"
