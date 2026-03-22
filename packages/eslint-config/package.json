@@ -1,0 +1,18 @@
+{
+  "name": "@repo/eslint-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@antfu/eslint-config": "^7.2.0",
+    "eslint-plugin-astro": "^1.2.3",
+    "eslint-plugin-format": "^1.0.1",
+    "@unocss/eslint-plugin": "^65.4.0"
+  },
+  "files": [
+    "index.js"
+  ],
+  "exports": {
+    ".": "./index.js"
+  }
+}
