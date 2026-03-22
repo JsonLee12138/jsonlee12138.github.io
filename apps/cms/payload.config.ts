@@ -2,14 +2,20 @@ import { buildConfig } from 'payload'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { Posts } from './src/collections/Posts'
 import { Media } from './src/collections/Media'
+import { Users } from './src/collections/Users'
 import { db } from './src/db'
 
 export default buildConfig({
   admin: {
     user: 'users',
     basePath: '/admin',
+    autoLogin: {
+      email: 'admin@example.com',
+      password: 'admin',
+      prefillOnly: true,
+    },
   },
-  collections: [Posts, Media],
+  collections: [Posts, Media, Users],
   editor: lexicalEditor(),
   db,
   secret: process.env.PAYLOAD_SECRET || '',
