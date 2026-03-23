@@ -9,7 +9,8 @@
     "migrate": "tsx --env-file=.env scripts/migrate.ts",
     "seed:categories": "tsx scripts/seed-categories.ts",
     "migrate:posts": "tsx scripts/migrate-posts.ts",
-    "migrate:i18n": "tsx --env-file=.env scripts/migrate-posts-i18n.ts"
+    "migrate:i18n": "tsx --env-file=.env scripts/migrate-posts-i18n.ts",
+"reset-db": "tsx --env-file=.env scripts/reset-db.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "^3.0.0",
