@@ -52,7 +52,7 @@ function formatDate(dateString: string | null): string {
         </div>
       ) : (
         posts.map((post) => (
-          <a href={`${blogPrefix}/${post.slug}/`} class="block">
+          <a href={`${blogPrefix}/${locale === 'zh' ? post.slugZh : post.slugEn}/`} class="block">
             <div class="group bg-surface border border-border p-6 md:p-8 cursor-pointer relative overflow-hidden hover:-translate-y-1 transition-transform duration-300">
               {post.heroImage && (
                 <div class="mb-4 -mx-6 -mt-6 md:-mx-8 md:-mt-8">
@@ -70,10 +70,10 @@ function formatDate(dateString: string | null): string {
                 <span class="text-xs font-mono text-graphite">{formatDate(post.publishedAt)}</span>
               </div>
               <h3 class="font-serif text-2xl mb-2 group-hover:text-accent transition-colors duration-300">
-                {post.title}
+                {locale === 'zh' ? post.titleZh : post.titleEn}
               </h3>
               <p class="text-graphite text-sm leading-relaxed line-clamp-2">
-                {post.excerpt || ''}
+                {locale === 'zh' ? post.excerptZh : post.excerptEn}
               </p>
             </div>
           </a>
