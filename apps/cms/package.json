@@ -8,7 +8,8 @@
     "payload": "payload",
     "migrate": "tsx scripts/migrate.ts",
     "seed:categories": "tsx scripts/seed-categories.ts",
-    "migrate:posts": "tsx scripts/migrate-posts.ts"
+    "migrate:posts": "tsx scripts/migrate-posts.ts",
+    "migrate:i18n": "tsx scripts/migrate-posts-i18n.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "^3.0.0",
