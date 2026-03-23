@@ -6,6 +6,10 @@ export const Categories: CollectionConfig = {
     useAsTitle: 'titleEn',
     defaultColumns: ['slug', 'titleEn', 'titleZh'],
   },
+  access: {
+    // Allow public read access to categories (used in blog frontend)
+    read: () => true,
+  },
   fields: [
     {
       name: 'slug',

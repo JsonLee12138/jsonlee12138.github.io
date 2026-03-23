@@ -11,8 +11,7 @@ export async function getStaticPaths() {
   // Fetch all published posts from Payload CMS
   // The Posts collection has access.read that allows public access to published posts
   const response = await fetch(
-    `${process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3001'}/api/posts?where[status][equals]=published&limit=100`,
-    { credentials: 'include' }
+    `${process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3001'}/api/posts?where[status][equals]=published&limit=100`
   );
 
   if (!response.ok) {

@@ -1,9 +1,30 @@
 {
-  "extends": "@repo/tsconfig/base.json",
+  "extends": "@repo/tsconfig",
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "src/*": ["./src/*"]
-    }
-  }
+      "@payload-config": [
+        "./payload.config.ts"
+      ],
+      "src/*": [
+        "./src/*"
+      ]
+    },
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
+  },
+  "include": [
+    "${configDir}/.astro/types.d.ts",
+    "${configDir}/**/*",
+    ".next/types/**/*.ts"
+  ]
 }

@@ -115,7 +115,7 @@ async function postExists(payload: Awaited<ReturnType<typeof getPayload>>, slug:
   try {
     const result = await payload.find({
       collection: 'posts',
-      where: { slug: { equals: slug } },
+      where: { slugEn: { equals: slug } },
       depth: 0,
     })
     return result.docs.length > 0
@@ -207,14 +207,18 @@ async function migratePosts(force = false) {
         }
       }
 
-      // Build post data
+      // Build post data with bilingual fields
       const postData: Record<string, unknown> = {
-        title: frontmatter.title,
-        slug,
-        excerpt: frontmatter.description,
+        titleEn: frontmatter.title,
+        titleZh: frontmatter.title, // Copy to Chinese, can be edited later
+        slugEn: slug,
+        slugZh: slug, // Copy to Chinese, can be edited later
+        excerptEn: frontmatter.description,
+        excerptZh: frontmatter.description,
         publishedAt: parsePubDate(frontmatter.pubDate),
         status: frontmatter.draft ? 'draft' : 'published',
-        content: lexicalContent,
+        contentEn: lexicalContent,
+        contentZh: lexicalContent, // Copy to Chinese, can be edited later
       }
 
       // Add category if found

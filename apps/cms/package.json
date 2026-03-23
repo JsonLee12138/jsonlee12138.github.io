@@ -7,8 +7,8 @@
     "start": "next start",
     "payload": "payload",
     "migrate": "tsx --env-file=.env scripts/migrate.ts",
-    "seed:categories": "tsx scripts/seed-categories.ts",
-    "migrate:posts": "tsx scripts/migrate-posts.ts",
+    "seed:categories": "tsx --env-file=.env scripts/seed-categories.ts",
+    "migrate:posts": "tsx --env-file=.env scripts/migrate-posts.ts",
     "migrate:i18n": "tsx --env-file=.env scripts/migrate-posts-i18n.ts",
 "reset-db": "tsx --env-file=.env scripts/reset-db.ts"
   },

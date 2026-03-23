@@ -1,4 +1,4 @@
-import { postgresAdapter } from '@payloadcms/db-postgresql'
+import { postgresAdapter } from '@payloadcms/db-postgres'
 
 export const db = postgresAdapter({
   pool: {

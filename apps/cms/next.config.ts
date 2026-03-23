@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { withPayload } from '@payloadcms/next/withPayload'
 
 const nextConfig: NextConfig = {
   // Allow Payload CMS to build even with TypeScript errors
@@ -33,13 +34,6 @@ const nextConfig: NextConfig = {
     },
   },
 
-  // Transpile Payload CMS packages
-  transpilePackages: [
-    '@payloadcms/next',
-    '@payloadcms/ui',
-    '@payloadcms/graphql',
-  ],
-
   // webpack configuration for Payload CMS
   webpack: (config) => {
     config.resolve.alias = {
@@ -50,4 +44,4 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default nextConfig
+export default withPayload(nextConfig)

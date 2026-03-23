@@ -1,13 +1,16 @@
-import { migrate } from 'payload'
-import config from '../payload.config.js'
+import { getPayload } from 'payload'
+import configPromise from '../payload.config.js'
 
 async function runMigrate() {
-  await migrate({
-    config,
+  const config = await configPromise
+  const payload = await getPayload({ config })
+
+  await payload.migrate({
     acceptAllChanges: true,
   })
 
   console.log('Migration completed successfully')
+  process.exit(0)
 }
 
 runMigrate().catch((error) => {
