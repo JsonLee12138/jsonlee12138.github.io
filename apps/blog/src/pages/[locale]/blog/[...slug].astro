@@ -1,5 +1,6 @@
 ---
 import { getPostBySlug } from '../../../lib/payload-client';
+import { isAuthenticated } from '../../../middleware/auth';
 import { lexicalToHtml } from '../../../lib/lexical-to-html';
 import BlogPost from '../../../layouts/BlogPost.astro';
 import { SUPPORTED_LOCALES, isLocale, type Locale } from '../../../i18n/index';
@@ -27,13 +28,27 @@ export async function getStaticPaths() {
 const { locale } = Astro.props;
 if (!isLocale(locale)) return Astro.redirect(`/en/blog/${Astro.params.slug}`);
 
-// Fetch post by slug from Payload CMS
-const post = await getPostBySlug(Astro.params.slug as string);
+// Check authentication status
+const isAuthed = isAuthenticated(Astro.request);
+
+// First try to get published post
+let post = await getPostBySlug(Astro.params.slug as string);
+
+// If not found and user is authenticated, try to get draft
+if (!post && isAuthed) {
+  post = await getPostBySlug(Astro.params.slug as string, {
+    includeDrafts: true,
+    request: Astro.request,
+  });
+}
 
 // Handle 404 for non-existent posts
 if (!post) {
   return Astro.redirect('/404');
 }
+
+// Check if this is a draft post being viewed by authenticated user
+const isDraftPreview = isAuthed && post.status === 'draft';
 
 // Convert Lexical content to HTML
 const contentHtml = lexicalToHtml(post.content);
@@ -51,5 +66,10 @@ const updatedDate = new Date(post.updatedAt);
   heroImage={post.heroImage?.url || undefined}
   locale={locale as Locale}
 >
+  {isDraftPreview && (
+    <div class="mb-4">
+      <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">DRAFT PREVIEW</span>
+    </div>
+  )}
   <article set:html={contentHtml} />
 </BlogPost>
