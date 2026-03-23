@@ -1,12 +1,12 @@
 ---
 import { Image } from 'astro:assets';
-import { getCollection } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Footer from '../../../components/Footer.astro';
-import PostCard from '../../../components/PostCard';
 import SectionHeader from '../../../components/SectionHeader.astro';
 import { SUPPORTED_LOCALES, isLocale, getMessages, type Locale } from '../../../i18n/index';
 import { withLocale } from '@repo/utils/i18n';
+import { getPublishedPosts } from '../../../lib/payload-client';
+import type { Post } from '../../../types/post';
 
 export function getStaticPaths() {
   return SUPPORTED_LOCALES.map((locale) => ({ params: { locale } }));
@@ -19,11 +19,12 @@ const messages = getMessages(locale as Locale);
 const homePath = withLocale(locale as Locale, '/');
 const blogPrefix = withLocale(locale as Locale, '/blog');
 
-const posts = (await getCollection('blog')).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
+// Fetch posts from Payload CMS API
+const posts = await getPublishedPosts({ limit: 50 });
 
-function formatDate(date: Date): string {
+function formatDate(dateString: string | null): string {
+  if (!dateString) return '';
+  const date = new Date(dateString);
   return date.toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-US', {
     year: 'numeric',
     month: 'short',
@@ -45,35 +46,39 @@ function formatDate(date: Date): string {
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      {posts.map((post) => (
-        <a href={`${blogPrefix}/${post.id}/`} class="block">
-          <div class="group bg-surface border border-border p-6 md:p-8 cursor-pointer relative overflow-hidden hover:-translate-y-1 transition-transform duration-300">
-            {post.data.heroImage && (
-              <div class="mb-4 -mx-6 -mt-6 md:-mx-8 md:-mt-8">
-                <Image
-                  width={720}
-                  height={360}
-                  src={post.data.heroImage}
-                  alt=""
-                  class="w-full h-48 object-cover"
-                />
+      {posts.length === 0 ? (
+        <div class="col-span-full text-center py-12">
+          <p class="text-gray-500 text-lg">No articles yet</p>
+        </div>
+      ) : (
+        posts.map((post) => (
+          <a href={`${blogPrefix}/${post.id}/`} class="block">
+            <div class="group bg-surface border border-border p-6 md:p-8 cursor-pointer relative overflow-hidden hover:-translate-y-1 transition-transform duration-300">
+              {post.heroImage && (
+                <div class="mb-4 -mx-6 -mt-6 md:-mx-8 md:-mt-8">
+                  <img
+                    src={post.heroImage.url}
+                    alt={post.heroImage.alt || ''}
+                    class="w-full h-48 object-cover"
+                  />
+                </div>
+              )}
+              <div class="flex justify-between items-start mb-4">
+                <span class="text-xs font-mono text-accent uppercase tracking-wider border border-accent/20 px-2 py-1 rounded-full">
+                  {locale === 'zh' ? post.categoryNameZh : post.categoryNameEn}
+                </span>
+                <span class="text-xs font-mono text-graphite">{formatDate(post.publishedAt)}</span>
               </div>
-            )}
-            <div class="flex justify-between items-start mb-4">
-              <span class="text-xs font-mono text-accent uppercase tracking-wider border border-accent/20 px-2 py-1 rounded-full">
-                {messages.blog.articleTag}
-              </span>
-              <span class="text-xs font-mono text-graphite">{formatDate(post.data.pubDate)}</span>
+              <h3 class="font-serif text-2xl mb-2 group-hover:text-accent transition-colors duration-300">
+                {post.title}
+              </h3>
+              <p class="text-graphite text-sm leading-relaxed line-clamp-2">
+                {post.excerpt || ''}
+              </p>
             </div>
-            <h3 class="font-serif text-2xl mb-2 group-hover:text-accent transition-colors duration-300">
-              {post.data.title}
-            </h3>
-            <p class="text-graphite text-sm leading-relaxed line-clamp-2">
-              {post.data.description}
-            </p>
-          </div>
-        </a>
-      ))}
+          </a>
+        ))
+      )}
     </div>
 
     <Footer messages={messages.footer} />
