@@ -130,6 +130,12 @@ Plans:
 - COMMENT-05: 仅显示已审核评论
 - COMMENT-06: Admin 后台管理评论 (审核、删除)
 
+**Plans:** 4 plans
+- [ ] 04-01-PLAN.md — Create Comments Collection with post relationship and status workflow
+- [ ] 04-02-PLAN.md — Create comment form component and submission API endpoint
+- [ ] 04-03-PLAN.md — Create comment display component and API client function
+- [ ] 04-04-PLAN.md — Configure Payload Admin UI for comment management
+
 **Success Criteria:**
 1. 文章详情页显示评论表单
 2. 用户可提交评论
@@ -146,4 +152,4 @@ Plans:
 - **Coverage:** 100%
 
 ---
-*Last updated: 2026-03-23 after Phase 3 planning*
+*Last updated: 2026-03-23 after Phase 4 planning*
