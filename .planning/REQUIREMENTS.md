@@ -28,8 +28,8 @@
 
 ### 前端展示
 
-- [ ] **FRONT-01**: 博客列表页从 Payload API 获取数据
-- [ ] **FRONT-02**: 文章详情页从 Payload API 获取数据
+- [x] **FRONT-01**: 博客列表页从 Payload API 获取数据
+- [x] **FRONT-02**: 文章详情页从 Payload API 获取数据
 - [ ] **FRONT-03**: 草稿文章仅对已登录用户可见
 - [ ] **FRONT-04**: 保留现有国际化 (en/zh) 支持
 
@@ -77,8 +77,8 @@
 | ADMIN-03 | Phase 1 | Complete |
 | ADMIN-04 | Phase 1 | Complete |
 | ADMIN-05 | Phase 1 | Complete |
-| FRONT-01 | Phase 3 | Pending |
-| FRONT-02 | Phase 3 | Pending |
+| FRONT-01 | Phase 3 | Complete |
+| FRONT-02 | Phase 3 | Complete |
 | FRONT-03 | Phase 3 | Pending |
 | FRONT-04 | Phase 3 | Pending |
 | COMMENT-01 | Phase 4 | Pending |

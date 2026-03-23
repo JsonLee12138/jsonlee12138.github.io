@@ -2,20 +2,21 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 3
+current_phase: 03
 status: unknown
-last_updated: "2026-03-22T16:16:00.136Z"
+last_updated: "2026-03-23T02:31:33Z"
 progress:
   total_phases: 5
   completed_phases: 3
-  total_plans: 10
-  completed_plans: 10
+  total_plans: 14
+  completed_plans: 11
+  current_plan: 01
 ---
 
 # State: Blog CMS + 评论系统
 
-**Last Updated:** 2026-03-22
-**Current Phase:** 3
+**Last Updated:** 2026-03-23
+**Current Phase:** 03
 
 ---
 
@@ -25,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** 通过 Payload CMS 管理博客文章，支持读者评论互动
 
-**Current focus:** Phase 01 — infrastructure
+**Current focus:** Phase 03 — frontend-refactor
 
 ---
 
@@ -35,7 +36,7 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 |-------|------|--------|-------|----------|
 | 1 | 基础设施 | ● | 4/4 | 100% |
 | 2 | 内容迁移 | ● | 3/3 | 100% |
-| 3 | 前端重构 | ○ | 0/0 | 0% |
+| 3 | 前端重构 | ● | 1/4 | 25% |
 | 4 | 评论系统 | ○ | 0/0 | 0% |
 
 ---
@@ -43,9 +44,9 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Requirements Status
 
 - **v1 Requirements:** 22 total
-- **Complete:** 6
+- **Complete:** 8
 - **In Progress:** 0
-- **Pending:** 16
+- **Pending:** 14
 
 ---
 
@@ -57,6 +58,7 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-23:** Completed Plan 03-01 - Payload CMS API client with TypeScript types and vitest tests
 - **2026-03-22:** Completed Plan 02-03 - Migration script created, all 5 blog posts imported to Payload CMS
 - **2026-03-22:** Completed Plan 02-02 - Categories seeded with tech/project/life for post migration
 - **2026-03-22:** Completed Plan 02-01 - Categories collection with i18n support and Posts relationship
@@ -82,3 +84,5 @@ None — awaiting phase planning
 - [Phase 02-content-migration]: Category slugs are immutable identifiers (tech, project, life)
 - [Phase 02-content-migration]: Bilingual titles stored as separate fields (titleEn, titleZh)
 - [Phase 02-content-migration]: Seed script is idempotent - safe to run multiple times
+- [Phase 03-frontend-refactor]: API client uses RawPost interface internally, transforms to clean Post type for app usage
+- [Phase 03-frontend-refactor]: Error handling returns empty array/null rather than throwing for simpler caller code
