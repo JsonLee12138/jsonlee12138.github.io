@@ -101,6 +101,12 @@ None — awaiting phase planning
 
 ---
 
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 260323-o5p | 修复 CMS 认证错误：Categories 公开访问 + 移除 blog credentials | 2026-03-23 | fcafada | [260323-o5p-cms-categories-blog-credentials](./quick/260323-o5p-cms-categories-blog-credentials/) |
+
 *Last updated: 2026-03-22 after roadmap creation*
 
 - [Phase 01-infrastructure]: Separated database config into dedicated db.ts module for cleaner organization
