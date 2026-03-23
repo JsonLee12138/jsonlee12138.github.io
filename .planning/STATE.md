@@ -7,7 +7,7 @@ status: unknown
 last_updated: "2026-03-23T03:39:40.412Z"
 progress:
   total_phases: 5
-  completed_phases: 5
+  completed_phases: 4
   total_plans: 18
   completed_plans: 18
 ---
@@ -36,16 +36,16 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 | 1 | 基础设施 | ● | 4/4 | 100% |
 | 2 | 内容迁移 | ● | 3/3 | 100% |
 | 3 | 前端重构 | ● | 4/4 | 100% |
-| 4 | 评论系统 | ● | 3/4 | 75% |
+| 4 | 评论系统 | ● | 4/4 | 100% |
 
 ---
 
 ## Requirements Status
 
 - **v1 Requirements:** 22 total
-- **Complete:** 10
+- **Complete:** 11
 - **In Progress:** 0
-- **Pending:** 12
+- **Pending:** 11
 
 ---
 
