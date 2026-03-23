@@ -49,6 +49,15 @@ export interface Messages {
     seeAllArticles: string
     readArticle: string
     updatedLabel: string
+    commentFormTitle: string
+    commentFormName: string
+    commentFormEmail: string
+    commentFormContent: string
+    commentFormSubmit: string
+    commentFormSuccess: string
+    commentFormError: string
+    commentFormRequired: string
+    commentFormInvalidEmail: string
   }
   footer: { title: string; subtitle: string }
 }
