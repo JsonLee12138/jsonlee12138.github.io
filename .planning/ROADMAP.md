@@ -102,13 +102,13 @@
 - FRONT-03: 草稿文章仅对已登录用户可见
 - FRONT-04: 保留现有国际化 (en/zh) 支持
 
-**Plans:** 3/4 complete
+**Plans:** 4/4 complete
 
 Plans:
 - [x] 03-01-PLAN.md — Create Payload API client utility and TypeScript types (COMPLETE)
 - [x] 03-02-PLAN.md — Update blog list page to fetch from Payload API (COMPLETE)
 - [x] 03-03-PLAN.md — Update article detail page to fetch from Payload API (COMPLETE)
-- [ ] 03-04-PLAN.md — Implement draft post visibility for logged-in users
+- [x] 03-04-PLAN.md — Implement draft post visibility for logged-in users (COMPLETE)
 
 **Success Criteria:**
 1. 博客列表页正常显示文章列表

@@ -4,10 +4,10 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 03
 status: unknown
-last_updated: "2026-03-23T02:48:55.182Z"
+last_updated: "2026-03-23T03:01:14.606Z"
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 14
   completed_plans: 14
 ---
@@ -35,7 +35,7 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 |-------|------|--------|-------|----------|
 | 1 | 基础设施 | ● | 4/4 | 100% |
 | 2 | 内容迁移 | ● | 3/3 | 100% |
-| 3 | 前端重构 | ● | 3/4 | 75% |
+| 3 | 前端重构 | ● | 4/4 | 100% |
 | 4 | 评论系统 | ○ | 0/0 | 0% |
 
 ---
@@ -43,9 +43,9 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Requirements Status
 
 - **v1 Requirements:** 22 total
-- **Complete:** 8
+- **Complete:** 9
 - **In Progress:** 0
-- **Pending:** 14
+- **Pending:** 13
 
 ---
 
@@ -57,6 +57,7 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-23:** Completed Plan 03-04 - Draft post visibility with cookie-based auth using payload-token
 - **2026-03-23:** Completed Plan 03-03 - Article detail page updated to use Payload CMS API with Lexical content to HTML conversion
 - **2026-03-23:** Completed Plan 03-02 - Blog list page updated to use Payload CMS API with i18n support
 - **2026-03-23:** Completed Plan 03-01 - Payload CMS API client with TypeScript types and vitest tests
@@ -69,6 +70,9 @@ None — awaiting phase planning
 
 ### Decisions
 
+- [Phase 03-frontend-refactor]: Page-level auth check instead of middleware interception - cannot determine draft status without fetching post first
+- [Phase 03-frontend-refactor]: Auth cookie forwarded via cookie header to Payload API for draft access
+- [Phase 03-frontend-refactor]: Draft indicator shown visually to authenticated users viewing drafts
 - Use tsdown for TypeScript library bundling (faster than tsc)
 - Multi-entry point design: ./index and ./i18n for tree-shaking
 - Keep blog-specific messages in apps/blog, share only config/routing
