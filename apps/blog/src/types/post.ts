@@ -64,3 +64,27 @@ export interface PostsApiResponse {
   hasNextPage: boolean;
   hasPrevPage: boolean;
 }
+
+/**
+ * Comment interface for blog post comments
+ * Mirrors the Comments collection in Payload CMS
+ */
+export interface Comment {
+  id: number;
+  name: string;
+  email: string;
+  content: string;
+  postId: number;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * API response structure for comments
+ * Matches Payload CMS response format
+ */
+export interface CommentsApiResponse {
+  docs: Comment[];
+  totalDocs: number;
+}

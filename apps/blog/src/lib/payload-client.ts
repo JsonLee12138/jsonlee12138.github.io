@@ -1,4 +1,4 @@
-import type { Post, PostsApiResponse } from '../types/post'
+import type { Post, PostsApiResponse, Comment } from '../types/post'
 
 /**
  * Payload CMS API client for fetching blog posts
@@ -179,6 +179,35 @@ export async function getDraftPosts(options?: { limit?: number }): Promise<Post[
     return data.docs.map(transformPost)
   } catch (error) {
     console.error('Error fetching draft posts:', error)
+    return []
+  }
+}
+
+/**
+ * Fetches approved comments for a specific post from Payload CMS
+ * @param postId - The post ID to fetch comments for
+ * @returns Promise resolving to array of approved comments (without email field)
+ */
+export async function getCommentsByPost(postId: number): Promise<Omit<Comment, 'email'>[]> {
+  try {
+    const url = `${PAYLOAD_URL}/api/comments?where[post][equals]=${postId}&where[status][equals]=approved&sort=createdAt&limit=100`
+
+    const response = await fetch(url)
+
+    if (!response.ok) {
+      console.error(`Failed to fetch comments for post ${postId}: ${response.status}`)
+      return []
+    }
+
+    const data = await response.json()
+
+    // Strip email field from comments for privacy
+    return (data.docs || []).map((comment: Comment) => {
+      const { email: _, ...commentWithoutEmail } = comment
+      return commentWithoutEmail
+    })
+  } catch (error) {
+    console.error(`Error fetching comments for post ${postId}:`, error)
     return []
   }
 }
