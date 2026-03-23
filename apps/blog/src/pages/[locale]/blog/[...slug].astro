@@ -1,29 +1,55 @@
 ---
-import { type CollectionEntry, getCollection, render } from 'astro:content';
+import { getPostBySlug } from '../../../lib/payload-client';
+import { lexicalToHtml } from '../../../lib/lexical-to-html';
 import BlogPost from '../../../layouts/BlogPost.astro';
 import { SUPPORTED_LOCALES, isLocale, type Locale } from '../../../i18n/index';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog');
-  return SUPPORTED_LOCALES.flatMap((locale) =>
-    posts.map((post) => ({
-      params: { locale, slug: post.id },
-      props: { post, locale },
+  // Fetch all published posts from Payload CMS
+  const response = await fetch(`${process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3001'}/api/posts?where[status][equals]=published&limit=100`);
+
+  if (!response.ok) {
+    console.error('Failed to fetch posts for static paths');
+    return [];
+  }
+
+  const data = await response.json();
+  const posts = data.docs || [];
+
+  return SUPPORTED_LOCALES.flatMap((locale: Locale) =>
+    posts.map((post: { slug: string }) => ({
+      params: { locale, slug: post.slug },
+      props: { locale },
     }))
   );
 }
 
-interface Props {
-  post: CollectionEntry<'blog'>;
-  locale: string;
+const { locale } = Astro.props;
+if (!isLocale(locale)) return Astro.redirect(`/en/blog/${Astro.params.slug}`);
+
+// Fetch post by slug from Payload CMS
+const post = await getPostBySlug(Astro.params.slug as string);
+
+// Handle 404 for non-existent posts
+if (!post) {
+  return Astro.redirect('/404');
 }
 
-const { post, locale } = Astro.props;
-if (!isLocale(locale)) return Astro.redirect(`/en/blog/${post.id}`);
+// Convert Lexical content to HTML
+const contentHtml = lexicalToHtml(post.content);
 
-const { Content } = await render(post);
+// Format dates for the layout
+const pubDate = post.publishedAt ? new Date(post.publishedAt) : new Date(post.createdAt);
+const updatedDate = new Date(post.updatedAt);
 ---
 
-<BlogPost {...post.data} locale={locale as Locale}>
-  <Content />
+<BlogPost
+  title={post.title}
+  description={post.excerpt || ''}
+  pubDate={pubDate}
+  updatedDate={updatedDate}
+  heroImage={post.heroImage?.url || undefined}
+  locale={locale as Locale}
+>
+  <article set:html={contentHtml} />
 </BlogPost>
