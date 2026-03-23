@@ -1,10 +1,19 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Access } from 'payload'
+
+const isAdmin: Access = ({ req: { user } }) => !!user
 
 export const Comments: CollectionConfig = {
   slug: 'comments',
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'email', 'post', 'status', 'createdAt'],
+    defaultColumns: ['name', 'post', 'status', 'createdAt'],
+    preview: (doc) => ((doc?.content as string)?.slice(0, 100) || '') + '...',
+  },
+  access: {
+    read: () => true,
+    create: () => true,
+    update: isAdmin,
+    delete: isAdmin,
   },
   fields: [
     {
@@ -50,6 +59,9 @@ export const Comments: CollectionConfig = {
         { label: 'Rejected', value: 'rejected' },
       ],
       defaultValue: 'pending',
+      admin: {
+        position: 'sidebar',
+      },
     },
     {
       name: 'ipAddress',
