@@ -4,6 +4,7 @@ import { Posts } from './src/collections/Posts'
 import { Media } from './src/collections/Media'
 import { Users } from './src/collections/Users'
 import { Categories } from './src/collections/Categories'
+import { Comments } from './src/collections/Comments'
 import { db } from './src/db'
 
 export default buildConfig({
@@ -16,7 +17,7 @@ export default buildConfig({
       prefillOnly: true,
     },
   },
-  collections: [Posts, Media, Users, Categories],
+  collections: [Posts, Media, Users, Categories, Comments],
   editor: lexicalEditor(),
   db,
   secret: process.env.PAYLOAD_SECRET || '',
