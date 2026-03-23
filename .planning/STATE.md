@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 current_phase: 04.1
-status: in_progress
-last_updated: "2026-03-23T12:15:00Z"
+status: completed
+last_updated: "2026-03-23T12:35:00Z"
 progress:
   total_phases: 6
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 22
-  completed_plans: 21
+  completed_plans: 22
 ---
 
 # State: Blog CMS + 评论系统
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** 通过 Payload CMS 管理博客文章，支持读者评论互动
 
-**Current focus:** Phase 04.1 — i18n-article-fix
+**Current focus:** Phase 04.1 — i18n-article-fix (COMPLETE)
 
 ---
 
@@ -37,15 +37,16 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 | 2 | 内容迁移 | ● | 3/3 | 100% |
 | 3 | 前端重构 | ● | 4/4 | 100% |
 | 4 | 评论系统 | ● | 4/4 | 100% |
+| 4.1 | i18n 文章数据修复 | ● | 4/4 | 100% |
 
 ---
 
 ## Requirements Status
 
-- **v1 Requirements:** 22 total
-- **Complete:** 13
+- **v1 Requirements:** 26 total (22 original + 4 i18n)
+- **Complete:** 22
 - **In Progress:** 0
-- **Pending:** 9
+- **Pending:** 0
 
 ---
 
@@ -77,6 +78,7 @@ None — awaiting phase planning
 
 ### Decisions
 
+- [Phase 04.1-i18n]: Phase 04.1 complete - All 4 plans executed, bilingual article routing working
 - [Phase 04-03]: Comments sorted oldest-first (ascending) for chronological thread view
 - [Phase 04-03]: Email stripped from API response to protect commenter privacy
 - [Phase 04-02]: Used Astro API routes (src/pages/api/) instead of Next.js-style routes - blog is Astro project
