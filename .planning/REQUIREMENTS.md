@@ -35,10 +35,10 @@
 
 ### 评论系统
 
-- [ ] **COMMENT-01**: Comments Collection 关联 Posts
+- [x] **COMMENT-01**: Comments Collection 关联 Posts
 - [ ] **COMMENT-02**: 评论表单组件 (姓名、邮箱、评论内容)
 - [ ] **COMMENT-03**: 评论提交 API endpoint
-- [ ] **COMMENT-04**: 评论审核状态 (pending/approved/rejected)
+- [x] **COMMENT-04**: 评论审核状态 (pending/approved/rejected)
 - [ ] **COMMENT-05**: 仅显示已审核评论
 - [ ] **COMMENT-06**: Admin 后台管理评论 (审核、删除)
 
@@ -81,10 +81,10 @@
 | FRONT-02 | Phase 3 | Complete |
 | FRONT-03 | Phase 3 | Complete |
 | FRONT-04 | Phase 3 | Complete |
-| COMMENT-01 | Phase 4 | Pending |
+| COMMENT-01 | Phase 4 | Complete |
 | COMMENT-02 | Phase 4 | Pending |
 | COMMENT-03 | Phase 4 | Pending |
-| COMMENT-04 | Phase 4 | Pending |
+| COMMENT-04 | Phase 4 | Complete |
 | COMMENT-05 | Phase 4 | Pending |
 | COMMENT-06 | Phase 4 | Pending |
 

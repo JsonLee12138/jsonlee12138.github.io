@@ -4,7 +4,7 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 04
 status: unknown
-last_updated: "2026-03-23T03:23:58.757Z"
+last_updated: "2026-03-23T03:26:11.503Z"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -36,7 +36,7 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 | 1 | 基础设施 | ● | 4/4 | 100% |
 | 2 | 内容迁移 | ● | 3/3 | 100% |
 | 3 | 前端重构 | ● | 4/4 | 100% |
-| 4 | 评论系统 | ○ | 0/0 | 0% |
+| 4 | 评论系统 | ● | 1/4 | 25% |
 
 ---
 
@@ -57,6 +57,7 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-23:** Completed Plan 04-01 - Comments collection with post relationship and status workflow (pending/approved/rejected)
 - **2026-03-23:** Completed Plan 03-04 - Draft post visibility with cookie-based auth using payload-token
 - **2026-03-23:** Completed Plan 03-03 - Article detail page updated to use Payload CMS API with Lexical content to HTML conversion
 - **2026-03-23:** Completed Plan 03-02 - Blog list page updated to use Payload CMS API with i18n support
@@ -70,6 +71,8 @@ None — awaiting phase planning
 
 ### Decisions
 
+- [Phase 04-comment-system]: Email validation uses inline validate function with regex pattern
+- [Phase 04-comment-system]: Content field limited to 1000 characters via maxLength constraint
 - [Phase 03-frontend-refactor]: Page-level auth check instead of middleware interception - cannot determine draft status without fetching post first
 - [Phase 03-frontend-refactor]: Auth cookie forwarded via cookie header to Payload API for draft access
 - [Phase 03-frontend-refactor]: Draft indicator shown visually to authenticated users viewing drafts
