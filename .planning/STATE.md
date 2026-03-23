@@ -9,7 +9,7 @@ progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 22
-  completed_plans: 20
+  completed_plans: 21
 ---
 
 # State: Blog CMS + 评论系统
@@ -57,6 +57,8 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-23:** Completed Plan 04.1-04 - Migrated all existing articles to bilingual structure (titleEn/titleZh, slugEn/slugZh, contentEn/contentZh, excerptEn/excerptZh) via PostgreSQL migration script
+- **2026-03-23:** Completed Plan 04.1-03 - Article detail page updated to use locale-specific slug lookup and content rendering
 - **2026-03-23:** Completed Plan 04.1-02 - API client and types updated for bilingual fields (titleEn/titleZh, slugEn/slugZh, contentEn/contentZh, excerptEn/excerptZh), getPostBySlugForLocale function added, getStaticPaths fixed for bilingual slug generation
 - **2026-03-23:** Completed Plan 04.1-01 - Posts Collection schema updated with bilingual fields (titleEn/titleZh, slugEn/slugZh, contentEn/contentZh, excerptEn/excerptZh) and public read access
 - **2026-03-23:** Completed Plan 04-04 - Comments admin UI with moderation optimization (status sidebar, access control)
@@ -92,6 +94,8 @@ None — awaiting phase planning
 - Explicit imports instead of export * for better type resolution
 - [Phase 01-infrastructure]: Used @payloadcms/db-postgres (not db-postgresql) - correct package name
 - [Phase 02-content-migration]: Used separate titleEn/titleZh fields for i18n categories instead of nested locale objects
+- [Phase 04.1-i18n]: Used direct PostgreSQL connection for migration instead of Payload API to avoid schema sync issues
+- [Phase 04.1-i18n]: Migration script is idempotent - checks for existing columns before adding
 
 ---
 

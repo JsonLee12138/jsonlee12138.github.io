@@ -156,11 +156,11 @@ Plans:
 - I18N-03: 修复 getStaticPaths API 认证问题
 - I18N-04: 迁移现有文章数据到双语结构
 
-**Plans:** 4 plans in 2 waves
+**Plans:** 4/4 plans complete
 - [x] 04.1-01-PLAN.md — Update Posts Collection schema for i18n (COMPLETE)
-- [ ] 04.1-02-PLAN.md — Update API client and types for bilingual fields (Wave 1)
-- [ ] 04.1-03-PLAN.md — Update article pages for locale-specific slug lookup (Wave 2)
-- [ ] 04.1-04-PLAN.md — Migrate existing article data to bilingual structure (Wave 2)
+- [x] 04.1-02-PLAN.md — Update API client and types for bilingual fields (Wave 1, COMPLETE)
+- [x] 04.1-03-PLAN.md — Update article pages for locale-specific slug lookup (Wave 2, COMPLETE)
+- [x] 04.1-04-PLAN.md — Migrate existing article data to bilingual structure (Wave 2, COMPLETE)
 
 **Success Criteria:**
 1. Posts Collection 有独立的英文和中文字段

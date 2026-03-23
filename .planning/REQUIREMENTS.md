@@ -47,7 +47,7 @@
 - [x] **I18N-01**: Posts Collection 添加 titleEn/titleZh 分离字段
 - [x] **I18N-02**: Posts Collection 添加 slugEn/slugZh 分离字段
 - [x] **I18N-03**: 修复 getStaticPaths API 认证问题
-- [ ] **I18N-04**: 迁移现有文章数据到双语结构
+- [x] **I18N-04**: 迁移现有文章数据到双语结构
 
 ## v2 Requirements
 
@@ -96,8 +96,8 @@
 | COMMENT-06 | Phase 4 | Complete |
 | I18N-01 | Phase 4.1 | Complete |
 | I18N-02 | Phase 4.1 | Complete |
-| I18N-03 | Phase 4.1 | In Progress |
-| I18N-04 | Phase 4.1 | Pending |
+| I18N-03 | Phase 4.1 | Complete |
+| I18N-04 | Phase 4.1 | Complete |
 
 **Coverage:**
 - v1 requirements: 26 total (22 original + 4 i18n)
