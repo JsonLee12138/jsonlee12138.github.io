@@ -2,20 +2,20 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 04
-status: unknown
-last_updated: "2026-03-23T03:39:40.412Z"
+current_phase: 04.1
+status: in_progress
+last_updated: "2026-03-23T04:10:32Z"
 progress:
-  total_phases: 5
-  completed_phases: 4
-  total_plans: 18
-  completed_plans: 18
+  total_phases: 6
+  completed_phases: 5
+  total_plans: 22
+  completed_plans: 19
 ---
 
 # State: Blog CMS + 评论系统
 
 **Last Updated:** 2026-03-23
-**Current Phase:** 04
+**Current Phase:** 04.1
 
 ---
 
@@ -25,7 +25,7 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** 通过 Payload CMS 管理博客文章，支持读者评论互动
 
-**Current focus:** Phase 04 — comment-system
+**Current focus:** Phase 04.1 — i18n-article-fix
 
 ---
 
@@ -43,9 +43,9 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Requirements Status
 
 - **v1 Requirements:** 22 total
-- **Complete:** 11
+- **Complete:** 13
 - **In Progress:** 0
-- **Pending:** 11
+- **Pending:** 9
 
 ---
 
@@ -57,6 +57,7 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-23:** Completed Plan 04.1-01 - Posts Collection schema updated with bilingual fields (titleEn/titleZh, slugEn/slugZh, contentEn/contentZh, excerptEn/excerptZh) and public read access
 - **2026-03-23:** Completed Plan 04-04 - Comments admin UI with moderation optimization (status sidebar, access control)
 - **2026-03-23:** Completed Plan 04-02 - Comment submission form with i18n support, validation, and Payload CMS API integration
 - **2026-03-23:** Completed Plan 04-01 - Comments collection with post relationship and status workflow (pending/approved/rejected)

@@ -14,6 +14,7 @@
 | 2 | 内容迁移 | 现有 Markdown 迁移到 Payload | MIGRATE-01~03 | 所有文章在 Payload 中可管理 |
 | 3 | 前端重构 | Astro 页面从 Payload API 获取数据 | FRONT-01~04 | 博客页面正常显示，保留 SEO |
 | 4 | 评论系统 | 实现评论功能 | COMMENT-01~06 | 读者可提交评论，后台可审核 |
+| 4.1 | i18n 文章数据修复 | Posts Collection 支持双语，修复 404 问题 | I18N-01~04 | 中英文文章独立管理，静态生成正常 |
 
 ---
 
@@ -142,6 +143,30 @@ Plans:
 3. 新评论状态为 pending
 4. Admin 后台可审核/删除评论
 5. 仅 approved 评论在前端显示
+
+---
+
+### Phase 4.1: i18n 文章数据修复
+
+**Goal:** Posts Collection 支持中英文双语，修复文章 404 问题
+
+**Requirements:**
+- I18N-01: Posts Collection 添加 titleEn/titleZh 分离字段
+- I18N-02: Posts Collection 添加 slugEn/slugZh 分离字段
+- I18N-03: 修复 getStaticPaths API 认证问题
+- I18N-04: 迁移现有文章数据到双语结构
+
+**Plans:** 4 plans in 2 waves
+- [x] 04.1-01-PLAN.md — Update Posts Collection schema for i18n (COMPLETE)
+- [ ] 04.1-02-PLAN.md — Update API client and types for bilingual fields (Wave 1)
+- [ ] 04.1-03-PLAN.md — Update article pages for locale-specific slug lookup (Wave 2)
+- [ ] 04.1-04-PLAN.md — Migrate existing article data to bilingual structure (Wave 2)
+
+**Success Criteria:**
+1. Posts Collection 有独立的英文和中文字段
+2. 每个语言有独立的 slug (first-post-zh / first-post-en)
+3. /en/blog 和 /zh/blog 都能正确生成静态路径
+4. 文章详情不再返回 404
 
 ---
 

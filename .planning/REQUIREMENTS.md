@@ -42,6 +42,13 @@
 - [x] **COMMENT-05**: 仅显示已审核评论
 - [x] **COMMENT-06**: Admin 后台管理评论 (审核、删除)
 
+### i18n 文章支持
+
+- [x] **I18N-01**: Posts Collection 添加 titleEn/titleZh 分离字段
+- [x] **I18N-02**: Posts Collection 添加 slugEn/slugZh 分离字段
+- [ ] **I18N-03**: 修复 getStaticPaths API 认证问题
+- [ ] **I18N-04**: 迁移现有文章数据到双语结构
+
 ## v2 Requirements
 
 ### 增强功能
@@ -87,10 +94,14 @@
 | COMMENT-04 | Phase 4 | Complete |
 | COMMENT-05 | Phase 4 | Complete |
 | COMMENT-06 | Phase 4 | Complete |
+| I18N-01 | Phase 4.1 | Complete |
+| I18N-02 | Phase 4.1 | Complete |
+| I18N-03 | Phase 4.1 | In Progress |
+| I18N-04 | Phase 4.1 | Pending |
 
 **Coverage:**
-- v1 requirements: 22 total
-- Mapped to phases: 22
+- v1 requirements: 26 total (22 original + 4 i18n)
+- Mapped to phases: 26
 - Unmapped: 0 ✓
 
 ---
