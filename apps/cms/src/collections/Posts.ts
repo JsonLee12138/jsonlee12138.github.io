@@ -3,21 +3,46 @@ import type { CollectionConfig } from 'payload'
 export const Posts: CollectionConfig = {
   slug: 'posts',
   admin: {
-    useAsTitle: 'title',
-    defaultColumns: ['title', 'category', 'status', 'publishedAt'],
+    useAsTitle: 'titleEn',
+    defaultColumns: ['slugEn', 'titleEn', 'titleZh', 'status'],
+  },
+  access: {
+    read: ({ req }) => {
+      // Allow public access to published posts
+      if (req.query.status !== 'published') {
+        return { status: { equals: 'published' } }
+      }
+      return true
+    },
   },
   fields: [
     {
-      name: 'title',
+      name: 'titleEn',
       type: 'text',
       required: true,
+      label: 'Title (English)',
     },
     {
-      name: 'slug',
+      name: 'titleZh',
+      type: 'text',
+      required: true,
+      label: 'Title (Chinese)',
+    },
+    {
+      name: 'slugEn',
       type: 'text',
       required: true,
       unique: true,
       index: true,
+      label: 'Slug (English)',
+    },
+    {
+      name: 'slugZh',
+      type: 'text',
+      required: true,
+      unique: true,
+      index: true,
+      label: 'Slug (Chinese)',
     },
     {
       name: 'category',
@@ -27,9 +52,16 @@ export const Posts: CollectionConfig = {
       index: true,
     },
     {
-      name: 'content',
+      name: 'contentEn',
       type: 'richText',
-      required: true,
+      required: false,
+      label: 'Content (English)',
+    },
+    {
+      name: 'contentZh',
+      type: 'richText',
+      required: false,
+      label: 'Content (Chinese)',
     },
     {
       name: 'status',
@@ -55,8 +87,14 @@ export const Posts: CollectionConfig = {
       },
     },
     {
-      name: 'excerpt',
+      name: 'excerptEn',
       type: 'textarea',
+      label: 'Excerpt (English)',
+    },
+    {
+      name: 'excerptZh',
+      type: 'textarea',
+      label: 'Excerpt (Chinese)',
     },
   ],
   versions: {
