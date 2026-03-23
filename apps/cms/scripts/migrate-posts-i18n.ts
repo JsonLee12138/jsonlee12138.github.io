@@ -1,18 +1,11 @@
-import { getPayload } from 'payload'
-import configPromise from '../payload.config'
+import { Client } from 'pg'
 
-interface RawPost {
+interface PostRow {
   id: number
   title: string
   slug: string
   content: any
-  excerpt?: string
-  category: number
-  status: 'draft' | 'published'
-  heroImage?: number
-  publishedAt?: string
-  createdAt: string
-  updatedAt: string
+  excerpt: string | null
 }
 
 interface MigratedPost {
@@ -24,85 +17,115 @@ interface MigratedPost {
 
 /**
  * Migration script to convert single-field posts to bilingual structure
+ * Uses direct PostgreSQL connection to avoid Payload schema sync issues
  * Copies existing values to both EN and ZH fields
  */
 async function migrate() {
-  console.log('Starting i18n posts migration...')
+  console.log('Starting i18n posts migration (direct DB)...')
   console.log('---')
 
-  const config = await configPromise
-  const payload = await getPayload({ config })
-
-  // Fetch all existing posts
-  const posts = await payload.find<RawPost>({
-    collection: 'posts',
-    limit: 1000,
-    depth: 0,
+  const client = new Client({
+    connectionString: process.env.DATABASE_URL,
+    ssl: {
+      rejectUnauthorized: false,
+    },
   })
 
-  console.log(`Found ${posts.docs.length} posts to migrate`)
-  console.log('---')
+  await client.connect()
+  console.log('Connected to database')
 
-  const results: MigratedPost[] = []
-  let successCount = 0
-  let errorCount = 0
+  try {
+    // Check if migration already ran by checking for title_en column
+    const columnCheck = await client.query(`
+      SELECT column_name FROM information_schema.columns
+      WHERE table_name = 'posts' AND column_name = 'title_en'
+    `)
 
-  for (const post of posts.docs) {
-    try {
-      // Check if already migrated (has titleEn field)
-      if ('titleEn' in post) {
-        console.log(`Skipped: ${post.slug} (already migrated)`)
-        results.push({ id: post.id, title: post.title, status: 'skipped', message: 'Already migrated' })
-        continue
-      }
+    if (columnCheck.rows.length === 0) {
+      console.log('Adding bilingual columns to posts table...')
 
-      // Build migration data - copy single fields to both EN and ZH
-      const migrationData: Record<string, any> = {
-        titleEn: post.title,
-        titleZh: post.title,
-        slugEn: post.slug,
-        slugZh: post.slug,
-        contentEn: post.content,
-        contentZh: post.content,
-      }
-
-      // Copy excerpt if exists
-      if (post.excerpt) {
-        migrationData.excerptEn = post.excerpt
-        migrationData.excerptZh = post.excerpt
-      }
-
-      // Update the post with new bilingual fields
-      await payload.update({
-        collection: 'posts',
-        id: post.id,
-        data: migrationData,
-      })
-
-      console.log(`Migrated: ${post.title} (${post.slug})`)
-      results.push({ id: post.id, title: post.title, status: 'success' })
-      successCount++
-
-    } catch (error) {
-      console.error(`Error migrating post ${post.id}:`, error)
-      results.push({
-        id: post.id,
-        title: post.title,
-        status: 'error',
-        message: String(error),
-      })
-      errorCount++
+      // Add new bilingual columns
+      await client.query(`
+        ALTER TABLE posts
+        ADD COLUMN IF NOT EXISTS title_en TEXT,
+        ADD COLUMN IF NOT EXISTS title_zh TEXT,
+        ADD COLUMN IF NOT EXISTS slug_en TEXT,
+        ADD COLUMN IF NOT EXISTS slug_zh TEXT,
+        ADD COLUMN IF NOT EXISTS content_en JSONB,
+        ADD COLUMN IF NOT EXISTS content_zh JSONB,
+        ADD COLUMN IF NOT EXISTS excerpt_en TEXT,
+        ADD COLUMN IF NOT EXISTS excerpt_zh TEXT
+      `)
+      console.log('Columns added successfully')
     }
-  }
 
-  console.log('---')
-  console.log('Migration Summary:')
-  console.log(`  Success: ${successCount}`)
-  console.log(`  Skipped: ${results.filter(r => r.status === 'skipped').length}`)
-  console.log(`  Errors:  ${errorCount}`)
-  console.log(`  Total:   ${posts.docs.length}`)
-  console.log('---')
-  console.log('Migration completed successfully')
+    // Fetch all existing posts
+    const result = await client.query<PostRow>(`
+      SELECT id, title, slug, content, excerpt FROM posts
+    `)
+
+    console.log(`Found ${result.rows.length} posts to migrate`)
+    console.log('---')
+
+    let successCount = 0
+    let errorCount = 0
+
+    for (const post of result.rows) {
+      try {
+        // Check if already migrated
+        const checkResult = await client.query<{ title_en: string | null }>(`
+          SELECT title_en FROM posts WHERE id = $1
+        `, [post.id])
+
+        if (checkResult.rows[0]?.title_en) {
+          console.log(`Skipped: ${post.slug} (already migrated)`)
+          continue
+        }
+
+        // Update post with bilingual fields
+        await client.query(`
+          UPDATE posts SET
+            title_en = $1,
+            title_zh = $2,
+            slug_en = $3,
+            slug_zh = $4,
+            content_en = $5,
+            content_zh = $6,
+            excerpt_en = $7,
+            excerpt_zh = $8
+          WHERE id = $9
+        `, [
+          post.title,
+          post.title,
+          post.slug,
+          post.slug,
+          JSON.stringify(post.content),
+          JSON.stringify(post.content),
+          post.excerpt,
+          post.excerpt,
+          post.id,
+        ])
+
+        console.log(`Migrated: ${post.title} (${post.slug})`)
+        successCount++
+
+      } catch (error) {
+        console.error(`Error migrating post ${post.id}:`, error)
+        errorCount++
+      }
+    }
+
+    console.log('---')
+    console.log('Migration Summary:')
+    console.log(`  Success: ${successCount}`)
+    console.log(`  Errors:  ${errorCount}`)
+    console.log(`  Total:   ${result.rows.length}`)
+    console.log('---')
+    console.log('Migration completed successfully')
+
+  } finally {
+    await client.end()
+  }
 }
 
 migrate().catch((error) => {

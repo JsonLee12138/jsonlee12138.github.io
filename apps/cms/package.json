@@ -6,19 +6,21 @@
     "build": "next build",
     "start": "next start",
     "payload": "payload",
-    "migrate": "tsx scripts/migrate.ts",
+    "migrate": "tsx --env-file=.env scripts/migrate.ts",
     "seed:categories": "tsx scripts/seed-categories.ts",
     "migrate:posts": "tsx scripts/migrate-posts.ts",
-    "migrate:i18n": "tsx scripts/migrate-posts-i18n.ts"
+    "migrate:i18n": "tsx --env-file=.env scripts/migrate-posts-i18n.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "^3.0.0",
     "@payloadcms/next": "^3.0.0",
     "@payloadcms/richtext-lexical": "^3.0.0",
+    "@types/pg": "^8.20.0",
     "graphql": "^16.8.0",
     "gray-matter": "^4.0.3",
     "next": "15.4.11",
     "payload": "^3.0.0",
+    "pg": "^8.20.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
