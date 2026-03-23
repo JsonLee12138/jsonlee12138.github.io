@@ -102,13 +102,39 @@ export async function getPublishedPosts(
 /**
  * Fetches a single post by its slug
  * @param slug - The post slug to fetch
+ * @param options - Optional options for the request
+ * @param options.includeDrafts - If true, include draft posts in the search (requires authentication)
+ * @param options.request - The request object to extract auth cookies from (required when includeDrafts is true)
  * @returns Promise resolving to the post or null if not found
  */
-export async function getPostBySlug(slug: string): Promise<Post | null> {
+export async function getPostBySlug(
+  slug: string,
+  options?: { includeDrafts?: boolean; request?: Request }
+): Promise<Post | null> {
   try {
-    const url = `${PAYLOAD_URL}/api/posts?where[slug][equals]=${encodeURIComponent(slug)}`
+    // Build headers with auth cookie if provided
+    const headers: HeadersInit = {}
+    if (options?.request) {
+      const cookie = options.request.headers.get('cookie')
+      if (cookie) {
+        ;(headers as { cookie?: string }).cookie = cookie
+      }
+    }
 
-    const response = await fetch(url)
+    // Build URL - include status filter if requesting drafts
+    let url = `${PAYLOAD_URL}/api/posts?where[slug][equals]=${encodeURIComponent(slug)}`
+    if (options?.includeDrafts) {
+      // When includeDrafts is true, we don't filter by status
+      // The auth cookie will allow access to draft posts
+    } else {
+      // Default: only fetch published posts
+      url += '&where[status][equals]=published'
+    }
+
+    const response = await fetch(url, {
+      headers,
+      credentials: 'include',
+    })
 
     if (!response.ok) {
       console.error(`Failed to fetch post "${slug}": ${response.status}`)
