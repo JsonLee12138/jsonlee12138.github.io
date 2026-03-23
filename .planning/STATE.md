@@ -4,13 +4,12 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 03
 status: unknown
-last_updated: "2026-03-23T02:31:33Z"
+last_updated: "2026-03-23T02:48:55.182Z"
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 14
-  completed_plans: 11
-  current_plan: 01
+  completed_plans: 13
 ---
 
 # State: Blog CMS + 评论系统
@@ -36,7 +35,7 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 |-------|------|--------|-------|----------|
 | 1 | 基础设施 | ● | 4/4 | 100% |
 | 2 | 内容迁移 | ● | 3/3 | 100% |
-| 3 | 前端重构 | ● | 1/4 | 25% |
+| 3 | 前端重构 | ● | 2/4 | 50% |
 | 4 | 评论系统 | ○ | 0/0 | 0% |
 
 ---
@@ -58,6 +57,7 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-23:** Completed Plan 03-02 - Blog list page updated to use Payload CMS API with i18n support
 - **2026-03-23:** Completed Plan 03-01 - Payload CMS API client with TypeScript types and vitest tests
 - **2026-03-22:** Completed Plan 02-03 - Migration script created, all 5 blog posts imported to Payload CMS
 - **2026-03-22:** Completed Plan 02-02 - Categories seeded with tech/project/life for post migration
