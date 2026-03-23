@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Mock fetch globally
 const mockFetch = vi.fn()
-global.fetch = mockFetch
+global.fetch = mockFetch as typeof fetch
 
 import { getPublishedPosts, getPostBySlug, getDraftPosts, getPostBySlugForLocale } from './payload-client'
 
