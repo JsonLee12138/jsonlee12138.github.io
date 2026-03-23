@@ -10,29 +10,43 @@ import CommentList from '../../../components/CommentList';
 export async function getStaticPaths() {
   // Fetch all published posts from Payload CMS
   // The Posts collection has access.read that allows public access to published posts
-  const response = await fetch(
-    `${process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3001'}/api/posts?where[status][equals]=published&limit=100`
-  );
+  const cmsUrl = process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3200';
 
-  if (!response.ok) {
-    console.error('Failed to fetch posts for static paths');
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+
+    const response = await fetch(
+      `${cmsUrl}/api/posts?where[status][equals]=published&limit=100`,
+      { signal: controller.signal }
+    );
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      console.error(`Failed to fetch posts for static paths: ${response.status}`);
+      return [];
+    }
+
+    const data = await response.json();
+    const posts = data.docs || [];
+
+    // Generate paths for both locales using the appropriate slug field
+    return posts.flatMap((post: { slugEn: string; slugZh: string }) => [
+      {
+        params: { locale: 'en', slug: post.slugEn },
+        props: { locale: 'en' },
+      },
+      {
+        params: { locale: 'zh', slug: post.slugZh },
+        props: { locale: 'zh' },
+      },
+    ]);
+  } catch (error) {
+    console.error('Error fetching posts for static paths:', error instanceof Error ? error.message : error);
+    console.warn('CMS may not be ready yet - try refreshing the page');
     return [];
   }
-
-  const data = await response.json();
-  const posts = data.docs || [];
-
-  // Generate paths for both locales using the appropriate slug field
-  return posts.flatMap((post: { slugEn: string; slugZh: string }) => [
-    {
-      params: { locale: 'en', slug: post.slugEn },
-      props: { locale: 'en' },
-    },
-    {
-      params: { locale: 'zh', slug: post.slugZh },
-      props: { locale: 'zh' },
-    },
-  ]);
 }
 
 const { locale } = Astro.props;
