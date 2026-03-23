@@ -17,14 +17,14 @@
 - [x] **博客列表页** — 从 Payload CMS 获取并展示文章列表
 - [x] **文章详情页** — 支持 Lexical 富文本渲染
 - [x] **草稿预览** — 仅登录用户可查看草稿，带视觉标识
+- [x] **评论系统** — Comments Collection + 评论表单 + 提交 API + 评论显示
+- [x] **评论审核** — Admin 后台可审核/删除评论（pending/approved/rejected 状态流转）
 
 ### Active
 
 - [ ] **博客迁移**：将现有 Markdown/MDX 文章迁移到 Payload CMS
 - [ ] **文章管理**：通过 Payload 后台创建/编辑/发布文章
 - [ ] **草稿系统**：支持草稿保存和预览
-- [ ] **评论系统**：读者可以在文章下发表评论
-- [ ] **评论审核**：作者可以审核、删除评论
 - [ ] **媒体管理**：上传图片到 Vercel Blob 或本地存储
 
 ### Out of Scope
@@ -73,4 +73,4 @@
 4. 新决策 → 添加至 Key Decisions
 
 ---
-*Last updated: 2026-03-23 after Phase 03 (Frontend Refactor) completion*
+*Last updated: 2026-03-23 after Phase 04 (Comment System) completion - Milestone v1.0 complete*
