@@ -1,9 +1,11 @@
 ---
-import { getPostBySlug } from '../../../lib/payload-client';
+import { getPostBySlug, getCommentsByPost } from '../../../lib/payload-client';
 import { isAuthenticated } from '../../../middleware/auth';
 import { lexicalToHtml } from '../../../lib/lexical-to-html';
 import BlogPost from '../../../layouts/BlogPost.astro';
-import { SUPPORTED_LOCALES, isLocale, type Locale } from '../../../i18n/index';
+import { SUPPORTED_LOCALES, isLocale, type Locale, getMessages } from '../../../i18n/index';
+import CommentForm from '../../../components/CommentForm';
+import CommentList from '../../../components/CommentList';
 
 export async function getStaticPaths() {
   // Fetch all published posts from Payload CMS
@@ -47,6 +49,12 @@ if (!post) {
   return Astro.redirect('/404');
 }
 
+// Fetch approved comments for this post
+const comments = await getCommentsByPost(post.id);
+
+// Get i18n messages for the comment form
+const messages = getMessages(locale as Locale);
+
 // Check if this is a draft post being viewed by authenticated user
 const isDraftPreview = isAuthed && post.status === 'draft';
 
@@ -72,4 +80,10 @@ const updatedDate = new Date(post.updatedAt);
     </div>
   )}
   <article set:html={contentHtml} />
+
+  {/* Comment section */}
+  <section class="mt-16 border-t border-border pt-8">
+    <CommentForm client:load postId={post.id} locale={locale as Locale} messages={messages.blog} />
+    <CommentList client:load comments={comments} locale={locale as Locale} />
+  </section>
 </BlogPost>
