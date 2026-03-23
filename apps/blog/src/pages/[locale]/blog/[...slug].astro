@@ -1,5 +1,5 @@
 ---
-import { getPostBySlug, getCommentsByPost } from '../../../lib/payload-client';
+import { getPostBySlugForLocale, getCommentsByPost } from '../../../lib/payload-client';
 import { isAuthenticated } from '../../../middleware/auth';
 import { lexicalToHtml } from '../../../lib/lexical-to-html';
 import BlogPost from '../../../layouts/BlogPost.astro';
@@ -9,7 +9,11 @@ import CommentList from '../../../components/CommentList';
 
 export async function getStaticPaths() {
   // Fetch all published posts from Payload CMS
-  const response = await fetch(`${process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3001'}/api/posts?where[status][equals]=published&limit=100`);
+  // The Posts collection has access.read that allows public access to published posts
+  const response = await fetch(
+    `${process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3001'}/api/posts?where[status][equals]=published&limit=100`,
+    { credentials: 'include' }
+  );
 
   if (!response.ok) {
     console.error('Failed to fetch posts for static paths');
@@ -19,12 +23,17 @@ export async function getStaticPaths() {
   const data = await response.json();
   const posts = data.docs || [];
 
-  return SUPPORTED_LOCALES.flatMap((locale: Locale) =>
-    posts.map((post: { slug: string }) => ({
-      params: { locale, slug: post.slug },
-      props: { locale },
-    }))
-  );
+  // Generate paths for both locales using the appropriate slug field
+  return posts.flatMap((post: { slugEn: string; slugZh: string }) => [
+    {
+      params: { locale: 'en', slug: post.slugEn },
+      props: { locale: 'en' },
+    },
+    {
+      params: { locale: 'zh', slug: post.slugZh },
+      props: { locale: 'zh' },
+    },
+  ]);
 }
 
 const { locale } = Astro.props;
@@ -33,16 +42,8 @@ if (!isLocale(locale)) return Astro.redirect(`/en/blog/${Astro.params.slug}`);
 // Check authentication status
 const isAuthed = isAuthenticated(Astro.request);
 
-// First try to get published post
-let post = await getPostBySlug(Astro.params.slug as string);
-
-// If not found and user is authenticated, try to get draft
-if (!post && isAuthed) {
-  post = await getPostBySlug(Astro.params.slug as string, {
-    includeDrafts: true,
-    request: Astro.request,
-  });
-}
+// Fetch post using the locale-specific slug
+let post = await getPostBySlugForLocale(Astro.params.slug as string, locale as 'en' | 'zh');
 
 // Handle 404 for non-existent posts
 if (!post) {
@@ -58,8 +59,13 @@ const messages = getMessages(locale as Locale);
 // Check if this is a draft post being viewed by authenticated user
 const isDraftPreview = isAuthed && post.status === 'draft';
 
+// Get locale-specific content, falling back to English if Chinese content is missing
+const content = locale === 'zh' && post.contentZh ? post.contentZh : post.contentEn;
+const title = locale === 'zh' ? post.titleZh : post.titleEn;
+const excerpt = locale === 'zh' ? post.excerptZh : post.excerptEn;
+
 // Convert Lexical content to HTML
-const contentHtml = lexicalToHtml(post.content);
+const contentHtml = lexicalToHtml(content);
 
 // Format dates for the layout
 const pubDate = post.publishedAt ? new Date(post.publishedAt) : new Date(post.createdAt);
@@ -67,8 +73,8 @@ const updatedDate = new Date(post.updatedAt);
 ---
 
 <BlogPost
-  title={post.title}
-  description={post.excerpt || ''}
+  title={title}
+  description={excerpt || ''}
   pubDate={pubDate}
   updatedDate={updatedDate}
   heroImage={post.heroImage?.url || undefined}
