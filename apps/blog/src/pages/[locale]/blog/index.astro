@@ -52,7 +52,7 @@ function formatDate(dateString: string | null): string {
         </div>
       ) : (
         posts.map((post) => (
-          <a href={`${blogPrefix}/${post.id}/`} class="block">
+          <a href={`${blogPrefix}/${post.slug}/`} class="block">
             <div class="group bg-surface border border-border p-6 md:p-8 cursor-pointer relative overflow-hidden hover:-translate-y-1 transition-transform duration-300">
               {post.heroImage && (
                 <div class="mb-4 -mx-6 -mt-6 md:-mx-8 md:-mt-8">
