@@ -79,10 +79,10 @@
 - MIGRATE-02: 保留现有文章 URL 结构 (SEO 友好)
 - MIGRATE-03: 迁移内容集合 schema 到 Payload (title, description, pubDate, heroImage, category)
 
-**Plans:** 1/3 plans complete
+**Plans:** 3/3 plans complete
 - [x] 02-01-PLAN.md — 创建 Categories Collection 与 i18n 支持，更新 Posts schema 添加 category 关系 (COMPLETE)
 - [x] 02-02-PLAN.md — 创建分类 seeding 脚本，预置 tech/project/life 三个分类 (COMPLETE)
-- [x] 02-03-PLAN.md — 创建 Markdown→Payload 迁移脚本，实现 frontmatter 映射和 Lexical 转换
+- [x] 02-03-PLAN.md — 创建 Markdown→Payload 迁移脚本，实现 frontmatter 映射和 Lexical 转换 (COMPLETE)
 
 **Success Criteria:**
 1. 现有所有文章在 Payload 中可管理
@@ -101,6 +101,14 @@
 - FRONT-02: 文章详情页从 Payload API 获取数据
 - FRONT-03: 草稿文章仅对已登录用户可见
 - FRONT-04: 保留现有国际化 (en/zh) 支持
+
+**Plans:** 4 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — Create Payload API client utility and TypeScript types
+- [ ] 03-02-PLAN.md — Update blog list page to fetch from Payload API
+- [ ] 03-03-PLAN.md — Update article detail page to fetch from Payload API
+- [ ] 03-04-PLAN.md — Implement draft post visibility for logged-in users
 
 **Success Criteria:**
 1. 博客列表页正常显示文章列表
@@ -138,4 +146,4 @@
 - **Coverage:** 100%
 
 ---
-*Last updated: 2026-03-22 after Phase 2 planning*
+*Last updated: 2026-03-23 after Phase 3 planning*
