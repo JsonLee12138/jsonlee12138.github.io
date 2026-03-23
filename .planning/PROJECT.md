@@ -13,6 +13,10 @@
 ### Validated
 
 - [x] **Monorepo 架构** — Turborepo + pnpm workspace 建立，apps/blog + 3 个共享包 (@repo/tsconfig, @repo/eslint-config, @repo/utils)
+- [x] **Payload CMS API 集成** — 类型安全的 API 客户端，支持获取已发布/草稿文章
+- [x] **博客列表页** — 从 Payload CMS 获取并展示文章列表
+- [x] **文章详情页** — 支持 Lexical 富文本渲染
+- [x] **草稿预览** — 仅登录用户可查看草稿，带视觉标识
 
 ### Active
 
@@ -69,4 +73,4 @@
 4. 新决策 → 添加至 Key Decisions
 
 ---
-*Last updated: 2026-03-22 after project initialization*
+*Last updated: 2026-03-23 after Phase 03 (Frontend Refactor) completion*
