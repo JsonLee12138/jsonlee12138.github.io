@@ -4,12 +4,12 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 04.1
 status: in_progress
-last_updated: "2026-03-23T04:10:32Z"
+last_updated: "2026-03-23T12:15:00Z"
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 22
-  completed_plans: 19
+  completed_plans: 20
 ---
 
 # State: Blog CMS + 评论系统
@@ -57,6 +57,7 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-23:** Completed Plan 04.1-02 - API client and types updated for bilingual fields (titleEn/titleZh, slugEn/slugZh, contentEn/contentZh, excerptEn/excerptZh), getPostBySlugForLocale function added, getStaticPaths fixed for bilingual slug generation
 - **2026-03-23:** Completed Plan 04.1-01 - Posts Collection schema updated with bilingual fields (titleEn/titleZh, slugEn/slugZh, contentEn/contentZh, excerptEn/excerptZh) and public read access
 - **2026-03-23:** Completed Plan 04-04 - Comments admin UI with moderation optimization (status sidebar, access control)
 - **2026-03-23:** Completed Plan 04-02 - Comment submission form with i18n support, validation, and Payload CMS API integration

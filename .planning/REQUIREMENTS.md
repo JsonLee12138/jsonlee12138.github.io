@@ -46,7 +46,7 @@
 
 - [x] **I18N-01**: Posts Collection 添加 titleEn/titleZh 分离字段
 - [x] **I18N-02**: Posts Collection 添加 slugEn/slugZh 分离字段
-- [ ] **I18N-03**: 修复 getStaticPaths API 认证问题
+- [x] **I18N-03**: 修复 getStaticPaths API 认证问题
 - [ ] **I18N-04**: 迁移现有文章数据到双语结构
 
 ## v2 Requirements
