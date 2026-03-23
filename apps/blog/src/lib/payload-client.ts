@@ -12,14 +12,22 @@ const PAYLOAD_URL = process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3
  */
 interface RawPost {
   id: number
-  title: string
-  slug: string
+  title?: string // deprecated, use titleEn/titleZh
+  slug?: string // deprecated, use slugEn/slugZh
+  titleEn: string
+  titleZh: string
+  slugEn: string
+  slugZh: string
   category: number | { id: number; titleEn: string; titleZh: string }
-  content: { root: { type: string; children: unknown[] } }
+  content?: { root: { type: string; children: unknown[] } } // deprecated
+  contentEn?: { root: { type: string; children: unknown[] } } | null
+  contentZh?: { root: { type: string; children: unknown[] } } | null
   status: 'draft' | 'published'
   heroImage?: { url?: string | null; alt?: string | null; width?: number | null; height?: number | null } | null
   publishedAt?: string | null
-  excerpt?: string | null
+  excerpt?: string | null // deprecated
+  excerptEn?: string | null
+  excerptZh?: string | null
   updatedAt: string
   createdAt: string
 }
@@ -45,12 +53,18 @@ function transformPost(post: RawPost): Post {
 
   return {
     id: post.id,
-    title: post.title,
-    slug: post.slug,
+    title: post.titleEn, // backwards compat: default to English title
+    slug: post.slugEn, // backwards compat: default to English slug
+    titleEn: post.titleEn,
+    titleZh: post.titleZh,
+    slugEn: post.slugEn,
+    slugZh: post.slugZh,
     category: typeof post.category === 'number' ? post.category : post.category?.id || 0,
     categoryNameEn: category?.titleEn || 'Uncategorized',
     categoryNameZh: category?.titleZh || '未分类',
-    content: JSON.stringify(post.content),
+    content: post.contentEn ? JSON.stringify(post.contentEn) : JSON.stringify(post.content), // backwards compat
+    contentEn: post.contentEn ? JSON.stringify(post.contentEn) : undefined,
+    contentZh: post.contentZh ? JSON.stringify(post.contentZh) : undefined,
     status: post.status,
     heroImage: post.heroImage
       ? {
@@ -61,7 +75,9 @@ function transformPost(post: RawPost): Post {
         }
       : null,
     publishedAt: post.publishedAt || null,
-    excerpt: post.excerpt || null,
+    excerpt: post.excerptEn ?? post.excerpt ?? null, // backwards compat
+    excerptEn: post.excerptEn || undefined,
+    excerptZh: post.excerptZh || undefined,
     updatedAt: post.updatedAt,
     createdAt: post.createdAt,
   }
@@ -100,6 +116,43 @@ export async function getPublishedPosts(
 }
 
 /**
+ * Fetches a single post by its slug for a specific locale
+ * @param slug - The post slug to fetch (without locale suffix)
+ * @param locale - The locale to fetch ('en' or 'zh')
+ * @returns Promise resolving to the post or null if not found
+ */
+export async function getPostBySlugForLocale(
+  slug: string,
+  locale: 'en' | 'zh'
+): Promise<Post | null> {
+  try {
+    // Use the appropriate slug field based on locale
+    const slugField = locale === 'en' ? 'slugEn' : 'slugZh'
+    const url = `${PAYLOAD_URL}/api/posts?where[${slugField}][equals]=${encodeURIComponent(slug)}&where[status][equals]=published`
+
+    const response = await fetch(url, {
+      credentials: 'include',
+    })
+
+    if (!response.ok) {
+      console.error(`Failed to fetch post "${slug}" (${locale}): ${response.status}`)
+      return null
+    }
+
+    const data: RawPostsApiResponse = await response.json()
+
+    if (data.docs.length === 0) {
+      return null
+    }
+
+    return transformPost(data.docs[0])
+  } catch (error) {
+    console.error(`Error fetching post "${slug}" (${locale}):`, error)
+    return null
+  }
+}
+
+/**
  * Fetches a single post by its slug
  * @param slug - The post slug to fetch
  * @param options - Optional options for the request
@@ -121,8 +174,8 @@ export async function getPostBySlug(
       }
     }
 
-    // Build URL - include status filter if requesting drafts
-    let url = `${PAYLOAD_URL}/api/posts?where[slug][equals]=${encodeURIComponent(slug)}`
+    // Build URL - use slugEn by default for backwards compat
+    let url = `${PAYLOAD_URL}/api/posts?where[slugEn][equals]=${encodeURIComponent(slug)}`
     if (options?.includeDrafts) {
       // When includeDrafts is true, we don't filter by status
       // The auth cookie will allow access to draft posts

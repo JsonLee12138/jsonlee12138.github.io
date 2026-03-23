@@ -31,23 +31,41 @@ export interface Media {
  */
 export interface Post {
   id: number;
+  /** @deprecated Use titleEn/titleZh instead - kept for backwards compat */
   title: string;
+  /** @deprecated Use slugEn/slugZh instead - kept for backwards compat */
   slug: string;
+  /** English title */
+  titleEn: string;
+  /** Chinese title */
+  titleZh: string;
+  /** English slug */
+  slugEn: string;
+  /** Chinese slug */
+  slugZh: string;
   /** Category ID extracted from the category relation */
   category: number;
   /** English category name extracted from category relation */
   categoryNameEn: string;
   /** Chinese category name extracted from category relation */
   categoryNameZh: string;
-  /** Content as HTML string after Lexical serialization */
+  /** @deprecated Use contentEn/contentZh instead - kept for backwards compat */
   content: string;
+  /** English content as HTML string after Lexical serialization */
+  contentEn?: string;
+  /** Chinese content as HTML string after Lexical serialization */
+  contentZh?: string;
   status: 'draft' | 'published';
   /** Hero image data or null if not set */
   heroImage: Media | null;
   /** Publication date, null for draft posts */
   publishedAt: string | null;
-  /** Short excerpt/summary of the post */
+  /** @deprecated Use excerptEn/excerptZh instead - kept for backwards compat */
   excerpt: string | null;
+  /** English excerpt/summary */
+  excerptEn?: string;
+  /** Chinese excerpt/summary */
+  excerptZh?: string;
   updatedAt: string;
   createdAt: string;
 }
