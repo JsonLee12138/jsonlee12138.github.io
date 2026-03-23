@@ -39,8 +39,8 @@
 - [x] **COMMENT-02**: 评论表单组件 (姓名、邮箱、评论内容)
 - [x] **COMMENT-03**: 评论提交 API endpoint
 - [x] **COMMENT-04**: 评论审核状态 (pending/approved/rejected)
-- [ ] **COMMENT-05**: 仅显示已审核评论
-- [ ] **COMMENT-06**: Admin 后台管理评论 (审核、删除)
+- [x] **COMMENT-05**: 仅显示已审核评论
+- [x] **COMMENT-06**: Admin 后台管理评论 (审核、删除)
 
 ## v2 Requirements
 
@@ -85,8 +85,8 @@
 | COMMENT-02 | Phase 4 | Complete |
 | COMMENT-03 | Phase 4 | Complete |
 | COMMENT-04 | Phase 4 | Complete |
-| COMMENT-05 | Phase 4 | Pending |
-| COMMENT-06 | Phase 4 | Pending |
+| COMMENT-05 | Phase 4 | Complete |
+| COMMENT-06 | Phase 4 | Complete |
 
 **Coverage:**
 - v1 requirements: 22 total

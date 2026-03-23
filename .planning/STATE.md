@@ -4,12 +4,12 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 04
 status: unknown
-last_updated: "2026-03-23T03:32:37.755Z"
+last_updated: "2026-03-23T03:39:40.412Z"
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 18
-  completed_plans: 16
+  completed_plans: 18
 ---
 
 # State: Blog CMS + 评论系统
@@ -36,16 +36,16 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 | 1 | 基础设施 | ● | 4/4 | 100% |
 | 2 | 内容迁移 | ● | 3/3 | 100% |
 | 3 | 前端重构 | ● | 4/4 | 100% |
-| 4 | 评论系统 | ● | 2/4 | 50% |
+| 4 | 评论系统 | ● | 3/4 | 75% |
 
 ---
 
 ## Requirements Status
 
 - **v1 Requirements:** 22 total
-- **Complete:** 9
+- **Complete:** 10
 - **In Progress:** 0
-- **Pending:** 13
+- **Pending:** 12
 
 ---
 
@@ -57,6 +57,7 @@ None — awaiting phase planning
 
 ## Notes
 
+- **2026-03-23:** Completed Plan 04-04 - Comments admin UI with moderation optimization (status sidebar, access control)
 - **2026-03-23:** Completed Plan 04-02 - Comment submission form with i18n support, validation, and Payload CMS API integration
 - **2026-03-23:** Completed Plan 04-01 - Comments collection with post relationship and status workflow (pending/approved/rejected)
 - **2026-03-23:** Completed Plan 03-04 - Draft post visibility with cookie-based auth using payload-token
@@ -72,6 +73,8 @@ None — awaiting phase planning
 
 ### Decisions
 
+- [Phase 04-03]: Comments sorted oldest-first (ascending) for chronological thread view
+- [Phase 04-03]: Email stripped from API response to protect commenter privacy
 - [Phase 04-02]: Used Astro API routes (src/pages/api/) instead of Next.js-style routes - blog is Astro project
 - [Phase 04-02]: Form validation on both client and server - UX + security
 - [Phase 04-02]: IP address extracted from x-forwarded-for header for spam tracking
