@@ -99,7 +99,15 @@ export async function getPublishedPosts(
   try {
     const url = `${PAYLOAD_URL}/api/posts?where[status][equals]=published&sort=-publishedAt&limit=${limit}&page=${page}`
 
-    const response = await fetch(url)
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout
+
+    const response = await fetch(url, {
+      signal: controller.signal,
+      credentials: 'include',
+    })
+
+    clearTimeout(timeoutId)
 
     if (!response.ok) {
       console.error(`Failed to fetch published posts: ${response.status}`)
@@ -110,7 +118,11 @@ export async function getPublishedPosts(
 
     return data.docs.map(transformPost)
   } catch (error) {
-    console.error('Error fetching published posts:', error)
+    if (error instanceof Error && error.name === 'AbortError') {
+      console.error('Timeout fetching published posts: CMS did not respond within 5s')
+    } else {
+      console.error('Error fetching published posts:', error)
+    }
     return []
   }
 }
@@ -130,9 +142,15 @@ export async function getPostBySlugForLocale(
     const slugField = locale === 'en' ? 'slugEn' : 'slugZh'
     const url = `${PAYLOAD_URL}/api/posts?where[${slugField}][equals]=${encodeURIComponent(slug)}&where[status][equals]=published`
 
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout
+
     const response = await fetch(url, {
+      signal: controller.signal,
       credentials: 'include',
     })
+
+    clearTimeout(timeoutId)
 
     if (!response.ok) {
       console.error(`Failed to fetch post "${slug}" (${locale}): ${response.status}`)
