@@ -1,12 +1,13 @@
 ---
 import BaseLayout from "./BaseLayout.astro";
-import { createTranslator, localePath, type Locale } from "../i18n";
+import { createTranslator, localePath, type Locale, type SiteSection } from "../i18n";
 
 interface Props {
   locale: Locale;
   title: string;
   description: string;
   subpath?: string;
+  section?: SiteSection;
   alternatePaths?: Partial<Record<Locale, string>>;
   hasTargetTranslation?: boolean;
   publishedAt?: string;
@@ -25,6 +26,7 @@ const {
   title,
   description,
   subpath,
+  section,
   alternatePaths,
   hasTargetTranslation = true,
   publishedAt,
@@ -39,7 +41,7 @@ const {
 } = Astro.props;
 
 const t = createTranslator(locale);
-const resolvedBackHref = backHref ?? localePath(locale);
+const resolvedBackHref = backHref ?? localePath(locale, section ?? "");
 const resolvedBackLabel = backLabel ?? t("editorial.nav.backFallback");
 const showMonolingualNotice = Boolean(contentLocale && contentLocale !== locale);
 const sourceLocaleName = contentLocale === "zh" ? "中文" : "English";
@@ -52,6 +54,7 @@ const hasCommentsSlot = Astro.slots.has("comments");
   title={title}
   description={description}
   subpath={subpath}
+  sectionFallback={section}
   alternatePaths={alternatePaths}
   hasTargetTranslation={hasTargetTranslation}
   ogType="article"
@@ -147,19 +150,17 @@ const hasCommentsSlot = Astro.slots.has("comments");
       <slot />
     </div>
 
-    <section
-      class="mt-16 border-t border-hairline pt-10"
-      data-slot="comments"
-      aria-label={t("editorial.comments.heading")}
-    >
-      {
-        hasCommentsSlot && (
-          <>
-            <h2 class="mb-6 font-display text-2xl text-ink">{t("editorial.comments.heading")}</h2>
-            <slot name="comments" />
-          </>
-        )
-      }
-    </section>
+    {
+      hasCommentsSlot && (
+        <section
+          class="mt-16 border-t border-hairline pt-10"
+          data-slot="comments"
+          aria-label={t("editorial.comments.heading")}
+        >
+          <h2 class="mb-6 font-display text-2xl text-ink">{t("editorial.comments.heading")}</h2>
+          <slot name="comments" />
+        </section>
+      )
+    }
   </article>
 </BaseLayout>

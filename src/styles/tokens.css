@@ -51,8 +51,8 @@
   --text-primary: #09090b;
   --text-secondary: #484b54;
   --text-muted: #636773;
-  --accent-phosphor: #0e9f6e;
-  --accent-phosphor-soft: rgba(14, 159, 110, 0.1);
+  --accent-phosphor: #047857;
+  --accent-phosphor-soft: rgba(4, 120, 87, 0.1);
 }
 
 :root {

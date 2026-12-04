@@ -1,4 +1,5 @@
-import { interpolateMessage, type LocaleResourceTree, type MessageKey } from "./index";
+import { interpolateMessage } from "./format";
+import type { LocaleResourceTree, MessageKey } from "./index";
 import type { TranslateFn } from "./types";
 
 export function createIslandTranslator(

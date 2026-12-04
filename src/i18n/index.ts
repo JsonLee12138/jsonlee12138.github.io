@@ -4,8 +4,10 @@ import enHome from "../locales/en/home.json";
 import zhCommon from "../locales/zh/common.json";
 import zhEditorial from "../locales/zh/editorial.json";
 import zhHome from "../locales/zh/home.json";
+import { interpolateMessage } from "./format";
 import type { DotPaths, Locale, TranslateFn } from "./types";
 
+export { interpolateMessage };
 export type { Locale, TranslateFn };
 
 export const LOCALES: readonly Locale[] = ["en", "zh"] as const;
@@ -32,16 +34,6 @@ function resolveRawMessage(tree: Record<string, unknown>, key: string): string {
     }
   }
   return typeof current === "string" ? current : key;
-}
-
-export function interpolateMessage(
-  template: string,
-  params?: Record<string, string | number>,
-): string {
-  if (!params) return template;
-  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) =>
-    Object.hasOwn(params, name) ? String(params[name]) : match,
-  );
 }
 
 export function createTranslator(locale: Locale): TranslateFn<LocaleResourceTree> {
@@ -164,11 +156,17 @@ export interface TranslatableEntry {
   translationKey?: string;
 }
 
+export interface ArticleLocaleSwitchContext {
+  section: SiteSection;
+  alternatePaths: Partial<Record<Locale, string>>;
+  hasTargetTranslation: boolean;
+}
+
 export function buildArticleLocaleSwitchPaths<T extends TranslatableEntry>(options: {
   section: SiteSection;
   entry: T;
   allEntries: readonly T[];
-}): Record<Locale, string> {
+}): ArticleLocaleSwitchContext {
   const { section, entry, allEntries } = options;
   const selfPath = localePath(entry.locale, `${section}/${entry.slug}`);
   const otherLocale: Locale = entry.locale === "en" ? "zh" : "en";
@@ -180,9 +178,19 @@ export function buildArticleLocaleSwitchPaths<T extends TranslatableEntry>(optio
       )
     : undefined;
 
-  const otherPath = matched
-    ? localePath(otherLocale, `${section}/${matched.slug}`)
-    : localePath(otherLocale, section);
+  if (matched) {
+    const otherPath = localePath(otherLocale, `${section}/${matched.slug}`);
+    return {
+      section,
+      alternatePaths:
+        entry.locale === "en" ? { en: selfPath, zh: otherPath } : { en: otherPath, zh: selfPath },
+      hasTargetTranslation: true,
+    };
+  }
 
-  return entry.locale === "en" ? { en: selfPath, zh: otherPath } : { en: otherPath, zh: selfPath };
+  return {
+    section,
+    alternatePaths: { [entry.locale]: selfPath },
+    hasTargetTranslation: false,
+  };
 }

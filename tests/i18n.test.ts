@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import enCommon from "../src/locales/en/common.json";
 import enEditorial from "../src/locales/en/editorial.json";
@@ -15,6 +17,8 @@ import {
   stripLocalePrefix,
 } from "../src/i18n";
 import { createIslandTranslator } from "../src/i18n/react";
+
+const root = resolve(import.meta.dirname, "..");
 
 function collectLeafKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   const keys: string[] = [];
@@ -34,6 +38,12 @@ describe("x18n lightweight runtime & bilingual routing", () => {
     expect(collectLeafKeys(enCommon)).toEqual(collectLeafKeys(zhCommon));
     expect(collectLeafKeys(enHome)).toEqual(collectLeafKeys(zhHome));
     expect(collectLeafKeys(enEditorial)).toEqual(collectLeafKeys(zhEditorial));
+  });
+
+  it("keeps React island translator decoupled from server locale JSON runtime imports", () => {
+    const reactModule = readFileSync(resolve(root, "src/i18n/react.ts"), "utf8");
+    expect(reactModule).toContain('./format"');
+    expect(reactModule).not.toMatch(/import\s+(?!type\b)[^;]*from\s+["']\.\/index["']/);
   });
 
   it("resolves dotted keys and interpolates {param} placeholders", () => {
@@ -106,7 +116,6 @@ describe("x18n lightweight runtime & bilingual routing", () => {
       targetLocale: "en",
     });
 
-    // Monolingual EN weekly issue switching to ZH degrades gracefully to /zh/weekly
     expect(
       resolveLocaleSwitchTarget({
         currentLocale: "en",
@@ -120,13 +129,13 @@ describe("x18n lightweight runtime & bilingual routing", () => {
       targetLocale: "zh",
     });
 
-    // Monolingual ZH essay switching to EN degrades gracefully to /essays
     expect(
       resolveLocaleSwitchTarget({
         currentLocale: "zh",
         targetLocale: "en",
-        subpath: "essays/local-first-notes",
+        subpath: "",
         hasTargetTranslation: false,
+        sectionFallback: "essays",
       }),
     ).toEqual({
       href: "/essays",
@@ -135,33 +144,64 @@ describe("x18n lightweight runtime & bilingual routing", () => {
     });
   });
 
-  it("maps translationKey articles across locales and falls back when untranslated", () => {
+  it("connects buildArticleLocaleSwitchPaths -> resolveLocaleSwitchTarget for translated and monolingual articles", () => {
     const entries = [
       { slug: "quiet-everyday-ai", locale: "en" as const, translationKey: "essay-001" },
       { slug: "quiet-everyday-ai-zh", locale: "zh" as const, translationKey: "essay-001" },
       { slug: "only-chinese-note", locale: "zh" as const },
     ];
 
+    const translatedCtx = buildArticleLocaleSwitchPaths({
+      section: "essays",
+      entry: entries[0],
+      allEntries: entries,
+    });
+    expect(translatedCtx).toEqual({
+      section: "essays",
+      alternatePaths: {
+        en: "/essays/quiet-everyday-ai",
+        zh: "/zh/essays/quiet-everyday-ai-zh",
+      },
+      hasTargetTranslation: true,
+    });
     expect(
-      buildArticleLocaleSwitchPaths({
-        section: "essays",
-        entry: entries[0],
-        allEntries: entries,
+      resolveLocaleSwitchTarget({
+        currentLocale: "en",
+        targetLocale: "zh",
+        alternatePaths: translatedCtx.alternatePaths,
+        hasTargetTranslation: translatedCtx.hasTargetTranslation,
+        sectionFallback: translatedCtx.section,
       }),
     ).toEqual({
-      en: "/essays/quiet-everyday-ai",
-      zh: "/zh/essays/quiet-everyday-ai-zh",
+      href: "/zh/essays/quiet-everyday-ai-zh",
+      isFallback: false,
+      targetLocale: "zh",
     });
 
+    const monolingualCtx = buildArticleLocaleSwitchPaths({
+      section: "essays",
+      entry: entries[2],
+      allEntries: entries,
+    });
+    expect(monolingualCtx).toEqual({
+      section: "essays",
+      alternatePaths: {
+        zh: "/zh/essays/only-chinese-note",
+      },
+      hasTargetTranslation: false,
+    });
     expect(
-      buildArticleLocaleSwitchPaths({
-        section: "essays",
-        entry: entries[2],
-        allEntries: entries,
+      resolveLocaleSwitchTarget({
+        currentLocale: "zh",
+        targetLocale: "en",
+        alternatePaths: monolingualCtx.alternatePaths,
+        hasTargetTranslation: monolingualCtx.hasTargetTranslation,
+        sectionFallback: monolingualCtx.section,
       }),
     ).toEqual({
-      en: "/essays",
-      zh: "/zh/essays/only-chinese-note",
+      href: "/essays",
+      isFallback: true,
+      targetLocale: "en",
     });
   });
 });
