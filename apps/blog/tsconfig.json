@@ -1,5 +1,0 @@
-{
-  "extends": "@repo/tsconfig",
-  "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"]
-}
