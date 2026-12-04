@@ -1,0 +1,91 @@
+---
+import "../styles/tokens.css";
+import { LOCALES, createTranslator, localePath, type Locale } from "../i18n";
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  subpath?: string;
+}
+
+const { locale, title, description, subpath = "" } = Astro.props;
+const t = createTranslator(locale);
+const htmlLang = locale === "zh" ? "zh-CN" : "en";
+const switchLocale: Locale = locale === "en" ? "zh" : "en";
+const siteOrigin = (Astro.site?.toString() || "https://jsonlee12138.com").replace(/\/$/, "");
+const canonicalUrl = `${siteOrigin}${localePath(locale, subpath)}`;
+const currentYear = new Date().getUTCFullYear();
+---
+
+<!doctype html>
+<html lang={htmlLang} data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
+    {
+      LOCALES.map((loc) => (
+        <link rel="alternate" hreflang={loc} href={`${siteOrigin}${localePath(loc, subpath)}`} />
+      ))
+    }
+    <link rel="alternate" hreflang="x-default" href={`${siteOrigin}${localePath("en", subpath)}`} />
+    <script is:inline>
+      (function () {
+        try {
+          var saved = localStorage.getItem("blog:theme");
+          var theme = saved === "light" || saved === "dark" ? saved : "dark";
+          document.documentElement.dataset.theme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute("content", theme === "dark" ? "#000000" : "#fafafa");
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen bg-canvas text-ink antialiased flex flex-col">
+    <header class="border-b border-hairline bg-surface">
+      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+        <a href={localePath(locale)} class="font-mono text-sm font-semibold tracking-tight text-ink">
+          {t("common.site.name")}
+        </a>
+        <nav aria-label="Primary" class="flex items-center gap-6 text-sm text-ink-secondary">
+          <a href={localePath(locale)} class="hover:text-ink transition-colors">
+            {t("common.nav.home")}
+          </a>
+          <a href={localePath(locale, "products")} class="hover:text-ink transition-colors">
+            {t("common.nav.products")}
+          </a>
+          <a href={localePath(locale, "weekly")} class="hover:text-ink transition-colors">
+            {t("common.nav.weekly")}
+          </a>
+          <a href={localePath(locale, "essays")} class="hover:text-ink transition-colors">
+            {t("common.nav.essays")}
+          </a>
+          <a
+            href={localePath(switchLocale, subpath)}
+            class="rounded border border-hairline px-2.5 py-1 font-mono text-xs text-ink hover:border-rim transition-colors"
+          >
+            {t("common.nav.switchLanguage")}
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 py-20">
+      <slot />
+    </main>
+
+    <footer class="border-t border-hairline bg-surface">
+      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-5 text-xs text-ink-muted">
+        <span>{t("common.footer.copyright", { year: currentYear })}</span>
+        <span class="font-mono">jsonlee12138.com</span>
+      </div>
+    </footer>
+  </body>
+</html>

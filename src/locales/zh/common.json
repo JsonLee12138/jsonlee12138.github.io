@@ -1,0 +1,15 @@
+{
+  "site": {
+    "name": "JsonLee"
+  },
+  "nav": {
+    "home": "首页",
+    "products": "产品",
+    "weekly": "周刊",
+    "essays": "随笔",
+    "switchLanguage": "EN"
+  },
+  "footer": {
+    "copyright": "© {year} JsonLee"
+  }
+}

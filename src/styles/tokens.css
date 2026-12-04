@@ -1,0 +1,41 @@
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #000000;
+  --bg-surface: #050507;
+  --bg-elevated: #0a0a0e;
+  --border-rim-top: rgba(255, 255, 255, 0.22);
+  --border-hairline: rgba(255, 255, 255, 0.1);
+  --surface-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(255, 255, 255, 0.01) 30%,
+    transparent 100%
+  );
+  --text-primary: #f7f7f8;
+  --text-secondary: #a6a8b1;
+  --text-muted: #767a87;
+  --accent-phosphor: #58f2b6;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f4f4f6;
+  --border-rim-top: rgba(0, 0, 0, 0.16);
+  --border-hairline: rgba(0, 0, 0, 0.09);
+  --surface-sheen: linear-gradient(180deg, rgba(0, 0, 0, 0.03) 0%, transparent 35%);
+  --text-primary: #09090b;
+  --text-secondary: #484b54;
+  --text-muted: #636773;
+  --accent-phosphor: #0e9f6e;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  margin: 0;
+  padding: 0;
+}

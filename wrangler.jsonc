@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jsonlee-blog",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist/client",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/admin", "/admin/*"],
+  },
+  "vars": {
+    "SITE_ORIGIN": "https://jsonlee12138.com",
+    "MODERATION_PROVIDER": "openai_compatible",
+    "DIGEST_CRON_ENABLED": "false",
+  },
+}

@@ -1,0 +1,75 @@
+name: CI & Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".node-version"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Astro typecheck
+        run: pnpm exec astro check
+
+      - name: Vite+ check (oxlint + oxfmt)
+        run: pnpm exec vp check
+
+      - name: x18n check
+        run: pnpm exec x18n check
+
+      - name: Unit tests
+        run: pnpm exec vitest run
+
+      - name: Build Workers bundle
+        run: pnpm exec vp run build
+
+      - name: Verify Workers output contract
+        run: |
+          test -f dist/server/entry.mjs
+          node -e 'const fs=require("node:fs"); const w=JSON.parse(fs.readFileSync("dist/server/wrangler.json","utf8")); if ((w.kv_namespaces||[]).some(k=>k.binding==="SESSION")) process.exit(1);'
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".node-version"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Workers bundle
+        run: pnpm exec vp run build
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

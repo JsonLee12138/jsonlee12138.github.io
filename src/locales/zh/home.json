@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "JsonLee — 日常 AI 与独立软件",
+    "description": "AI 不该只是为了在职场上替代人类——它应当安静地服务每个人的日常生活。"
+  },
+  "hero": {
+    "eyebrow": "日常 AI · 个人系统",
+    "title": "安静地服务日常生活。",
+    "manifesto": "AI 不该只是为了在职场上替代人类——它应当安静地服务每个人的日常生活。",
+    "status": "Phase 1 基座 · {localeLabel}"
+  }
+}

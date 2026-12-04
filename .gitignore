@@ -1,30 +1,31 @@
-# build output
+# Build outputs & caches
 dist/
-# generated types
 .astro/
-# turbo cache
+.wrangler/
 .turbo/
 
-# dependencies
+# Dependencies
 node_modules/
 
-# logs
+# Environment variables
+.env
+.env.*
+!.env.example
+*.local
+
+# OS & editor files
+.DS_Store
+.idea/
+
+# Local worktrees & agent artifacts
+.worktrees/
+.agents/
+.artifacts/
+.impeccable/
+skills-lock.json
+
+# Logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-
-
-# environment variables
-.env
-.env.production
-apps/cms/.env
-
-# macOS-specific files
-.DS_Store
-
-# jetbrains setting folder
-.idea/
-
-# local git worktrees
-.worktrees/
