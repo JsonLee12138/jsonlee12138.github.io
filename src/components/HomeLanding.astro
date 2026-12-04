@@ -140,7 +140,10 @@ const pillars = [
             class="mirror-surface group flex flex-col justify-between gap-5 rounded-2xl p-5 sm:p-6"
           >
             <div class="space-y-4">
-              <a href={detailHref} class="block focus:outline-none">
+              <a
+                href={detailHref}
+                class="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor/70 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+              >
                 <ProductVisualStage
                   client:load
                   name={product.data.name}

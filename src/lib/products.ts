@@ -12,22 +12,22 @@ const nonEmptyMediaPathSchema = z
   .trim()
   .min(1, "Screenshot path must not be empty")
   .refine(
-    (value) => value.startsWith("/") || value.startsWith("https://"),
+    (value) => (value.startsWith("/") && !value.startsWith("//")) || value.startsWith("https://"),
     "Screenshot path must be a site-relative path starting with '/' or an HTTPS URL",
   );
 
 export const productVisualSlotSchema = z.object({
   type: z.enum(VISUAL_SLOT_TYPES).default("css-specular"),
-  src: z.string().trim().min(1).optional(),
+  src: nonEmptyMediaPathSchema.optional(),
   poster: nonEmptyMediaPathSchema.optional(),
   aspectRatio: z.string().trim().min(1).default("16/10"),
 });
 
 export const productLinksSchema = z.object({
-  website: z.url().optional(),
-  github: z.url().optional(),
-  download: z.url().optional(),
-  docs: z.url().optional(),
+  website: z.url({ protocol: /^https?$/ }).optional(),
+  github: z.url({ protocol: /^https?$/ }).optional(),
+  download: z.url({ protocol: /^https?$/ }).optional(),
+  docs: z.url({ protocol: /^https?$/ }).optional(),
 });
 
 export const productFrontmatterSchema = z.object({

@@ -21,15 +21,81 @@ export interface ProductVisualStageProps {
   priority?: boolean;
 }
 
-type DocumentTheme = "dark" | "light";
+export type DocumentTheme = "dark" | "light";
 
-function normalizeAspectRatio(raw?: string): string {
+export interface StageSurfaceAndMedia {
+  useLightAsset: boolean;
+  surface: DocumentTheme;
+  activeScreenshot: string;
+  fallbackPoster: string;
+}
+
+export interface VisualStageModeResolution {
+  canAttemptRive: boolean;
+  canRenderVideo: boolean;
+  activeMode: "rive" | "video-sequence" | "css-specular" | "static-fallback";
+}
+
+export function normalizeAspectRatio(raw?: string): string {
   if (!raw) return "16 / 10";
   const cleaned = raw.trim();
   if (/^\d+(\.\d+)?\s*\/\s*\d+(\.\d+)?$/.test(cleaned)) {
     return cleaned.replace(/\s*\/\s*/, " / ");
   }
   return "16 / 10";
+}
+
+export function resolveStageSurfaceAndMedia(options: {
+  theme: DocumentTheme;
+  screenshotDark: string;
+  screenshotLight?: string;
+  poster?: string;
+}): StageSurfaceAndMedia {
+  const { theme, screenshotDark, screenshotLight, poster } = options;
+  const useLightAsset = theme === "light" && Boolean(screenshotLight);
+  const activeScreenshot = useLightAsset && screenshotLight ? screenshotLight : screenshotDark;
+  const fallbackPoster =
+    useLightAsset && screenshotLight ? screenshotLight : poster || activeScreenshot;
+
+  return {
+    useLightAsset,
+    surface: useLightAsset ? "light" : "dark",
+    activeScreenshot,
+    fallbackPoster,
+  };
+}
+
+export function resolveVisualStageMode(options: {
+  slotType: VisualSlotType;
+  slotSrc?: string;
+  reducedMotion: boolean;
+  hasRiveLoader: boolean;
+  riveReady: boolean;
+  riveFailed: boolean;
+  videoFailed: boolean;
+}): VisualStageModeResolution {
+  const { slotType, slotSrc, reducedMotion, hasRiveLoader, riveReady, riveFailed, videoFailed } =
+    options;
+
+  const canAttemptRive =
+    slotType === "rive" && !reducedMotion && Boolean(slotSrc) && !riveFailed && hasRiveLoader;
+  const canRenderVideo =
+    slotType === "video-sequence" && !reducedMotion && Boolean(slotSrc) && !videoFailed;
+
+  const activeMode =
+    canAttemptRive && riveReady
+      ? "rive"
+      : canRenderVideo
+        ? "video-sequence"
+        : slotType === "css-specular"
+          ? "css-specular"
+          : "static-fallback";
+
+  return {
+    canAttemptRive,
+    canRenderVideo,
+    activeMode,
+  };
 }
 
 function readTheme(): DocumentTheme {
@@ -50,6 +116,10 @@ function resolveGlobalRiveLoader(): RiveLoader | undefined {
     : undefined;
 }
 
+function buildRestSpecularGradient(useLightAsset: boolean): string {
+  return `linear-gradient(135deg, rgba(255, 255, 255, ${useLightAsset ? "0.18" : "0.075"}) 0%, rgba(255, 255, 255, 0.015) 38%, transparent 64%)`;
+}
+
 export function ProductVisualStage({
   name,
   alt,
@@ -66,24 +136,22 @@ export function ProductVisualStage({
   const poster = visualSlot?.poster;
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const specularRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const [theme, setTheme] = useState<DocumentTheme>("dark");
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [globalRiveLoader, setGlobalRiveLoader] = useState<RiveLoader | undefined>(undefined);
   const [inView, setInView] = useState<boolean>(false);
   const [riveReady, setRiveReady] = useState<boolean>(false);
   const [riveFailed, setRiveFailed] = useState<boolean>(false);
   const [videoFailed, setVideoFailed] = useState<boolean>(false);
-  const [pointer, setPointer] = useState<{ x: number; y: number; active: boolean }>({
-    x: 50,
-    y: 35,
-    active: false,
-  });
 
   useEffect(() => {
     setTheme(readTheme());
     setReducedMotion(readReducedMotion());
+    setGlobalRiveLoader(() => resolveGlobalRiveLoader());
 
     const observer = new MutationObserver(() => {
       setTheme(readTheme());
@@ -107,6 +175,29 @@ export function ProductVisualStage({
       mediaQuery?.removeEventListener("change", handleMotionChange);
     };
   }, []);
+
+  const activeRiveLoader = riveLoader ?? globalRiveLoader;
+  const { useLightAsset, surface, fallbackPoster } = resolveStageSurfaceAndMedia({
+    theme,
+    screenshotDark,
+    screenshotLight,
+    poster,
+  });
+  const { canAttemptRive, canRenderVideo, activeMode } = resolveVisualStageMode({
+    slotType,
+    slotSrc,
+    reducedMotion,
+    hasRiveLoader: Boolean(activeRiveLoader),
+    riveReady,
+    riveFailed,
+    videoFailed,
+  });
+
+  useEffect(() => {
+    setRiveReady(false);
+    setRiveFailed(false);
+    setVideoFailed(false);
+  }, [slotType, slotSrc, activeRiveLoader]);
 
   useEffect(() => {
     const node = containerRef.current;
@@ -136,23 +227,19 @@ export function ProductVisualStage({
   }, [slotType]);
 
   useEffect(() => {
-    setRiveReady(false);
-    setRiveFailed(false);
-
-    if (slotType !== "rive" || !inView || reducedMotion || !slotSrc) {
+    if (slotType !== "rive" || !inView || reducedMotion || !slotSrc || !canAttemptRive) {
       return;
     }
 
-    const loader = riveLoader ?? resolveGlobalRiveLoader();
     const canvas = canvasRef.current;
-    if (!loader || !canvas) {
+    if (!activeRiveLoader || !canvas) {
       return;
     }
 
     let cancelled = false;
     let instance: RiveInstance | void;
 
-    loader({ canvas, src: slotSrc })
+    activeRiveLoader({ canvas, src: slotSrc })
       .then((created) => {
         if (cancelled) {
           created?.cleanup?.();
@@ -171,12 +258,12 @@ export function ProductVisualStage({
       cancelled = true;
       instance?.cleanup?.();
     };
-  }, [slotType, inView, reducedMotion, slotSrc, riveLoader]);
+  }, [slotType, inView, reducedMotion, slotSrc, activeRiveLoader, canAttemptRive]);
 
   useEffect(() => {
     if (slotType !== "video-sequence") return;
     const video = videoRef.current;
-    if (!video || reducedMotion || videoFailed) return;
+    if (!video || reducedMotion || videoFailed || !slotSrc) return;
 
     const syncPlayback = () => {
       const shouldPlay = inView && document.visibilityState === "visible";
@@ -198,52 +285,30 @@ export function ProductVisualStage({
       document.removeEventListener("visibilitychange", syncPlayback);
       video.pause();
     };
-  }, [slotType, inView, reducedMotion, videoFailed]);
+  }, [slotType, slotSrc, inView, reducedMotion, videoFailed]);
 
-  const useLightAsset = theme === "light" && Boolean(screenshotLight);
-  const activeScreenshot = useLightAsset && screenshotLight ? screenshotLight : screenshotDark;
-  const fallbackPoster =
-    useLightAsset && screenshotLight ? screenshotLight : poster || activeScreenshot;
-
-  const canAttemptRive =
-    slotType === "rive" &&
-    !reducedMotion &&
-    Boolean(slotSrc) &&
-    !riveFailed &&
-    Boolean(riveLoader ?? resolveGlobalRiveLoader());
-  const canRenderVideo =
-    slotType === "video-sequence" && !reducedMotion && Boolean(slotSrc) && !videoFailed;
-
-  const activeMode =
-    canAttemptRive && riveReady
-      ? "rive"
-      : canRenderVideo
-        ? "video-sequence"
-        : slotType === "css-specular"
-          ? "css-specular"
-          : "static-fallback";
+  useEffect(() => {
+    if (specularRef.current) {
+      specularRef.current.style.background = buildRestSpecularGradient(useLightAsset);
+    }
+  }, [useLightAsset]);
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (reducedMotion || slotType !== "css-specular") return;
+    if (reducedMotion || slotType !== "css-specular" || !specularRef.current) return;
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
     const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
-    setPointer({ x, y, active: true });
+    specularRef.current.style.background = `radial-gradient(560px circle at ${x}% ${y}%, rgba(255, 255, 255, ${useLightAsset ? "0.28" : "0.11"}), transparent 58%)`;
   }
 
   function handlePointerLeave() {
-    setPointer((prev) => ({ ...prev, active: false }));
+    if (!specularRef.current) return;
+    specularRef.current.style.background = buildRestSpecularGradient(useLightAsset);
   }
 
   const stageStyle: CSSProperties = {
     aspectRatio,
-  };
-
-  const specularOverlayStyle: CSSProperties = {
-    background: pointer.active
-      ? `radial-gradient(560px circle at ${pointer.x}% ${pointer.y}%, rgba(255, 255, 255, ${useLightAsset ? "0.28" : "0.11"}), transparent 58%)`
-      : `linear-gradient(135deg, rgba(255, 255, 255, ${useLightAsset ? "0.18" : "0.075"}) 0%, rgba(255, 255, 255, 0.015) 38%, transparent 64%)`,
   };
 
   const frameClasses = useLightAsset
@@ -255,7 +320,7 @@ export function ProductVisualStage({
       ref={containerRef}
       data-visual-stage={slotType}
       data-visual-mode={activeMode}
-      data-stage-surface={useLightAsset ? "light" : "dark"}
+      data-stage-surface={surface}
       data-product-name={name}
       style={stageStyle}
       onPointerMove={handlePointerMove}
@@ -269,8 +334,9 @@ export function ProductVisualStage({
 
       {!reducedMotion && slotType === "css-specular" && (
         <div
+          ref={specularRef}
           aria-hidden="true"
-          style={specularOverlayStyle}
+          style={{ background: buildRestSpecularGradient(useLightAsset) }}
           className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-200"
         />
       )}
@@ -278,8 +344,10 @@ export function ProductVisualStage({
       {canAttemptRive && (
         <canvas
           ref={canvasRef}
+          role="img"
           aria-label={alt}
-          className={`absolute inset-0 h-full w-full ${riveReady ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+          aria-hidden={!riveReady || undefined}
+          className={`absolute inset-0 h-full w-full ${riveReady ? "opacity-100" : "pointer-events-none opacity-0"}`}
         />
       )}
 

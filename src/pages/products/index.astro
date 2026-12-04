@@ -56,7 +56,10 @@ const products = filterProducts(allProducts, { locale });
             class="mirror-surface group grid gap-6 rounded-2xl p-5 sm:p-7 lg:grid-cols-12 lg:items-center"
           >
             <div class="lg:col-span-7">
-              <a href={detailHref} class="block focus:outline-none">
+              <a
+                href={detailHref}
+                class="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor/70 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+              >
                 <ProductVisualStage
                   client:load
                   name={product.data.name}

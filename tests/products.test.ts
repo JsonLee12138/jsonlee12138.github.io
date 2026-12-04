@@ -7,6 +7,11 @@ import zhHome from "../src/locales/zh/home.json";
 import zhProducts from "../src/locales/zh/products.json";
 import { createTranslator } from "../src/i18n";
 import {
+  normalizeAspectRatio,
+  resolveStageSurfaceAndMedia,
+  resolveVisualStageMode,
+} from "../src/components/visual/ProductVisualStage";
+import {
   buildProductExternalLinks,
   filterProducts,
   getProductBilingualPaths,
@@ -131,6 +136,18 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
       productFrontmatterSchema.safeParse({
         ...validSample,
         screenshotDark: "relative/path.webp",
+      }).success,
+    ).toBe(false);
+    expect(
+      productFrontmatterSchema.safeParse({
+        ...validSample,
+        screenshotDark: "//evil.example.com/a.webp",
+      }).success,
+    ).toBe(false);
+    expect(
+      productFrontmatterSchema.safeParse({
+        ...validSample,
+        links: { website: "javascript:alert(1)" },
       }).success,
     ).toBe(false);
   });
@@ -303,5 +320,146 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
     expect(source).toContain("prefers-reduced-motion: reduce");
     expect(source).toContain("IntersectionObserver");
     expect(source).toContain("visibilitychange");
+  });
+
+  it("resolves ProductVisualStage surface, light/dark media, aspect ratio, and fallback modes deterministically", () => {
+    expect(normalizeAspectRatio()).toBe("16 / 10");
+    expect(normalizeAspectRatio("16/9")).toBe("16 / 9");
+    expect(normalizeAspectRatio("invalid")).toBe("16 / 10");
+
+    // Ruum in dark vs light mode
+    expect(
+      resolveStageSurfaceAndMedia({
+        theme: "dark",
+        screenshotDark: "/images/products/ruum-dark.webp",
+        screenshotLight: "/images/products/ruum-light.webp",
+      }),
+    ).toEqual({
+      useLightAsset: false,
+      surface: "dark",
+      activeScreenshot: "/images/products/ruum-dark.webp",
+      fallbackPoster: "/images/products/ruum-dark.webp",
+    });
+
+    expect(
+      resolveStageSurfaceAndMedia({
+        theme: "light",
+        screenshotDark: "/images/products/ruum-dark.webp",
+        screenshotLight: "/images/products/ruum-light.webp",
+        poster: "/images/products/ruum-dark.webp",
+      }),
+    ).toEqual({
+      useLightAsset: true,
+      surface: "light",
+      activeScreenshot: "/images/products/ruum-light.webp",
+      fallbackPoster: "/images/products/ruum-light.webp",
+    });
+
+    // Product without screenshotLight keeps intentional dark mirror frame in light theme
+    expect(
+      resolveStageSurfaceAndMedia({
+        theme: "light",
+        screenshotDark: "/images/products/tuulik-dark.webp",
+      }),
+    ).toEqual({
+      useLightAsset: false,
+      surface: "dark",
+      activeScreenshot: "/images/products/tuulik-dark.webp",
+      fallbackPoster: "/images/products/tuulik-dark.webp",
+    });
+
+    // Rive mode resolution & fallbacks
+    expect(
+      resolveVisualStageMode({
+        slotType: "rive",
+        slotSrc: "/animations/ruum.riv",
+        reducedMotion: false,
+        hasRiveLoader: true,
+        riveReady: true,
+        riveFailed: false,
+        videoFailed: false,
+      }),
+    ).toEqual({
+      canAttemptRive: true,
+      canRenderVideo: false,
+      activeMode: "rive",
+    });
+
+    expect(
+      resolveVisualStageMode({
+        slotType: "rive",
+        slotSrc: "/animations/ruum.riv",
+        reducedMotion: false,
+        hasRiveLoader: false,
+        riveReady: false,
+        riveFailed: false,
+        videoFailed: false,
+      }).activeMode,
+    ).toBe("static-fallback");
+
+    expect(
+      resolveVisualStageMode({
+        slotType: "rive",
+        slotSrc: "/animations/ruum.riv",
+        reducedMotion: true,
+        hasRiveLoader: true,
+        riveReady: true,
+        riveFailed: false,
+        videoFailed: false,
+      }),
+    ).toEqual({
+      canAttemptRive: false,
+      canRenderVideo: false,
+      activeMode: "static-fallback",
+    });
+
+    expect(
+      resolveVisualStageMode({
+        slotType: "rive",
+        slotSrc: "/animations/ruum.riv",
+        reducedMotion: false,
+        hasRiveLoader: true,
+        riveReady: false,
+        riveFailed: true,
+        videoFailed: false,
+      }),
+    ).toEqual({
+      canAttemptRive: false,
+      canRenderVideo: false,
+      activeMode: "static-fallback",
+    });
+
+    // Video sequence resolution & fallbacks
+    expect(
+      resolveVisualStageMode({
+        slotType: "video-sequence",
+        slotSrc: "/videos/tuulik.webm",
+        reducedMotion: false,
+        hasRiveLoader: false,
+        riveReady: false,
+        riveFailed: false,
+        videoFailed: false,
+      }),
+    ).toEqual({
+      canAttemptRive: false,
+      canRenderVideo: true,
+      activeMode: "video-sequence",
+    });
+
+    expect(
+      resolveVisualStageMode({
+        slotType: "video-sequence",
+        slotSrc: "/videos/tuulik.webm",
+        reducedMotion: false,
+        hasRiveLoader: false,
+        riveReady: false,
+        riveFailed: false,
+        videoFailed: true,
+      }),
+    ).toEqual({
+      canAttemptRive: false,
+      canRenderVideo: false,
+      activeMode: "static-fallback",
+    });
   });
 });
