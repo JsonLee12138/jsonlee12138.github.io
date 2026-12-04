@@ -217,6 +217,21 @@ export function resolveCursorSectionKind(section?: string, route?: string): Curs
   return resolveSectionKindFromRoute(route ?? "/");
 }
 
+const WEEKLY_ROUTE_ISSUE_RE = /^(?:\/(?:en|zh))?\/weekly\/(?:issue-)?0*(\d+)(?:\/|$)/i;
+const WEEKLY_SECTION_ISSUE_RE = /^weekly-(?:issue-)?0*(\d+)$/i;
+
+export function extractWeeklyIssue(section?: string, route?: string): string | null {
+  const routeMatch = (route ?? "").trim().match(WEEKLY_ROUTE_ISSUE_RE);
+  if (routeMatch?.[1]) {
+    return routeMatch[1].padStart(2, "0");
+  }
+  const sectionMatch = (section ?? "").trim().match(WEEKLY_SECTION_ISSUE_RE);
+  if (sectionMatch?.[1]) {
+    return sectionMatch[1].padStart(2, "0");
+  }
+  return null;
+}
+
 function extractAuthUser(payload: unknown): PresenceAuthUser | null {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return null;
@@ -331,6 +346,7 @@ export class PresenceWsClient {
 
   private readonly subscribers = new Set<() => void>();
   private readonly moveListeners = new Set<(sid: string, x: number, y: number) => void>();
+  private cachedPeers: PeerState[] = [];
   private cachedSnapshot: PresenceSnapshot | null = null;
 
   subscribe(listener: () => void): () => void {
@@ -352,7 +368,7 @@ export class PresenceWsClient {
       this.cachedSnapshot = {
         status: this.status,
         self: this.self,
-        peers: [...this.peersMap.values()],
+        peers: this.cachedPeers,
         onlineCount: this.onlineCount,
         currentRoute: this.currentRoute,
         currentSection: this.currentSection,
@@ -466,6 +482,10 @@ export class PresenceWsClient {
     });
   }
 
+  private refreshPeersCache(): void {
+    this.cachedPeers = [...this.peersMap.values()];
+  }
+
   private invalidateAndNotify(): void {
     this.cachedSnapshot = null;
     for (const listener of this.subscribers) {
@@ -506,14 +526,40 @@ export class PresenceWsClient {
     );
 
     window.addEventListener("storage", (event) => {
-      if (event.key === CURSORS_HIDDEN_STORAGE_KEY) {
+      const isClear = event.key === null;
+      let changed = false;
+
+      if (isClear || event.key === CURSORS_HIDDEN_STORAGE_KEY) {
         const nextHidden = readHiddenPreference();
         if (nextHidden !== this.hidden) {
           this.hidden = nextHidden;
-          this.invalidateAndNotify();
+          changed = true;
         }
-      } else if (event.key === CURSORS_PREF_STORAGE_KEY) {
-        this.savedPref = readStoredPref();
+      }
+
+      if (isClear || event.key === CURSORS_PREF_STORAGE_KEY) {
+        const nextPref = readStoredPref();
+        this.savedPref = nextPref;
+        if (this.self) {
+          this.self = {
+            ...this.self,
+            style: nextPref.style ?? this.self.style,
+            color: nextPref.color ?? this.self.color,
+            name: nextPref.name ?? this.self.name,
+          };
+        }
+        if (
+          event.key === CURSORS_PREF_STORAGE_KEY &&
+          (nextPref.style !== undefined ||
+            nextPref.color !== undefined ||
+            nextPref.name !== undefined)
+        ) {
+          this.transmitPref(nextPref);
+        }
+        changed = true;
+      }
+
+      if (changed) {
         this.invalidateAndNotify();
       }
     });
@@ -623,6 +669,7 @@ export class PresenceWsClient {
       this.ws = null;
       this.self = null;
       this.peersMap.clear();
+      this.refreshPeersCache();
       this.onlineCount = 0;
       this.status = "degraded";
       this.invalidateAndNotify();
@@ -699,8 +746,14 @@ export class PresenceWsClient {
             this.peersMap.set(peer.sid, { ...peer, lastUpdatedAt: now });
           }
         }
+        this.refreshPeersCache();
 
-        if (!this.savedPref.name && this.authUser && !frame.self.auth) {
+        if (
+          !this.savedPref.name &&
+          this.authUser &&
+          !frame.self.auth &&
+          frame.self.name !== this.authUser.displayName
+        ) {
           this.self = {
             ...this.self,
             name: this.authUser.displayName,
@@ -725,6 +778,7 @@ export class PresenceWsClient {
         }
         const isNew = !this.peersMap.has(frame.peer.sid);
         this.peersMap.set(frame.peer.sid, { ...frame.peer, lastUpdatedAt: now });
+        this.refreshPeersCache();
         if (frame.t === "join" && isNew) {
           this.onlineCount = Math.max(
             this.peersMap.size + (this.self ? 1 : 0),
@@ -743,6 +797,9 @@ export class PresenceWsClient {
           return;
         }
         const removed = this.peersMap.delete(frame.sid);
+        if (removed) {
+          this.refreshPeersCache();
+        }
         const nextCount = Math.max(this.peersMap.size + (this.self ? 1 : 0), this.onlineCount - 1);
         const countChanged = nextCount !== this.onlineCount;
         this.onlineCount = nextCount;

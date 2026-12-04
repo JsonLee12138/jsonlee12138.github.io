@@ -16,6 +16,7 @@ import {
   CURSORS_HIDDEN_STORAGE_KEY,
   CURSORS_PREF_STORAGE_KEY,
   PresenceWsClient,
+  extractWeeklyIssue,
   getPresenceClient,
   probeOptionalAuthUser,
   readHiddenPreference,
@@ -196,10 +197,15 @@ describe("Cursor panel i18n, section labels, and 8 cursor glyphs", () => {
     expect(resolveSectionLabel(tEn, "product-lernstoff", "/")).toBe("Viewing Lernstoff");
     expect(resolveSectionLabel(tEn, "product-jolio", "/")).toBe("Viewing Jolio");
     expect(resolveSectionLabel(tEn, "products-gallery", "/products")).toBe("Exploring Products");
-    expect(resolveSectionLabel(tEn, "weekly", "/weekly/001")).toBe("Reading Weekly");
+    expect(resolveSectionLabel(tEn, "weekly", "/weekly")).toBe("Reading Weekly");
+    expect(resolveSectionLabel(tEn, "weekly", "/weekly/001")).toBe("Reading Weekly #01");
+    expect(resolveSectionLabel(tEn, "weekly-012", "/")).toBe("Reading Weekly #12");
+    expect(extractWeeklyIssue("weekly", "/zh/weekly/007")).toBe("07");
+    expect(extractWeeklyIssue("weekly", "/weekly")).toBeNull();
     expect(resolveSectionLabel(tEn, "essays", "/essays/notes")).toBe("Browsing Essays");
     expect(resolveSectionLabel(tEn, "home-hero", "/")).toBe("Exploring Home");
-    expect(resolveSectionLabel(tZh, "weekly", "/zh/weekly/001")).toBe("阅读好物周刊");
+    expect(resolveSectionLabel(tZh, "weekly", "/zh/weekly")).toBe("阅读好物周刊");
+    expect(resolveSectionLabel(tZh, "weekly", "/zh/weekly/001")).toBe("阅读好物周刊 #01");
     expect(resolveSectionLabel(tZh, "essays", "/zh/essays/notes")).toBe("浏览思考随笔");
     expect(resolveSectionLabel(tZh, "home", "/zh")).toBe("探索首页");
 
@@ -259,10 +265,54 @@ describe("Cursor panel i18n, section labels, and 8 cursor glyphs", () => {
     expect(html).toContain('data-cursor-panel="true"');
     expect(html).toContain('data-panel-open="false"');
     expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("aria-controls=");
     expect(html).toContain('aria-label="Customize virtual cursor"');
     expect(html).toContain("3 exploring");
     expect(html).toContain("h-10 w-10 md:h-auto md:w-auto");
     expect(html).not.toContain('data-cursor-name-input="true"');
+
+    // Expanded dark panel asserts 8 styles, 10 swatches, maxLength=20 input, role=switch, WCAG AA classes
+    const expandedDarkHtml = renderToStaticMarkup(
+      createElement(CursorPanel, {
+        t: tEn,
+        theme: "dark",
+        status: "connected",
+        self: {
+          sid: "self1",
+          style: 2,
+          color: 1,
+          name: "Mac · Quiet Owl #12",
+          auth: false,
+          route: "/weekly/001",
+          section: "weekly",
+          x: 0.5,
+          y: 0.5,
+        },
+        pref: { style: 2, color: 1 },
+        authUser: null,
+        onlineCount: 3,
+        currentRoute: "/weekly/001",
+        currentSection: "weekly",
+        hiddenByUser: false,
+        reducedMotion: false,
+        defaultOpen: true,
+        onUpdatePref: () => {},
+        onToggleHidden: () => {},
+      }),
+    );
+    expect(expandedDarkHtml).toContain('data-panel-open="true"');
+    expect(expandedDarkHtml).toContain('aria-expanded="true"');
+    expect(expandedDarkHtml).toContain("aria-controls=");
+    expect(expandedDarkHtml).toContain("Reading Weekly #01");
+    expect(expandedDarkHtml).toContain('data-cursor-style-option="7"');
+    expect(expandedDarkHtml).toContain('data-cursor-color-option="9"');
+    expect(expandedDarkHtml).toContain('data-cursor-name-input="true"');
+    expect(expandedDarkHtml).toContain('maxLength="20"');
+    expect(expandedDarkHtml).toContain('role="switch"');
+    expect(expandedDarkHtml).toContain('aria-checked="false"');
+    expect(expandedDarkHtml).toContain("border-white/25");
+    expect(expandedDarkHtml).not.toContain("opacity-55");
+    expect(expandedDarkHtml).not.toContain("dark:border-white/20");
 
     // Light theme + hiddenByUser + zh translation renders high-contrast light surface
     const tZh = createIslandTranslator(pickNamespaceMessages("zh", "cursors"));
@@ -289,6 +339,7 @@ describe("Cursor panel i18n, section labels, and 8 cursor glyphs", () => {
         currentSection: "product-ruum",
         hiddenByUser: true,
         reducedMotion: true,
+        defaultOpen: true,
         onUpdatePref: () => {},
         onToggleHidden: () => {},
       }),
@@ -296,6 +347,19 @@ describe("Cursor panel i18n, section labels, and 8 cursor glyphs", () => {
     expect(zhLightHtml).toContain('data-theme="light"');
     expect(zhLightHtml).toContain("5 人正在探索");
     expect(zhLightHtml).toContain("#047857");
+    expect(zhLightHtml).toContain('aria-checked="true"');
+    expect(zhLightHtml).toContain("border-black/20");
+    expect(zhLightHtml).not.toContain("opacity-55");
+  });
+
+  it("verifies Escape cancellation guard and WCAG AA peer pill contract in panel/layer sources", () => {
+    const panelSrc = readFileSync(resolve(root, "src/components/cursors/CursorPanel.tsx"), "utf8");
+    const layerSrc = readFileSync(resolve(root, "src/components/cursors/CursorLayer.tsx"), "utf8");
+    expect(panelSrc).toContain("skipBlurFlushRef.current = true");
+    expect(panelSrc).toContain("setDraftName(activeName)");
+    expect(panelSrc).not.toContain("opacity-55");
+    expect(panelSrc).not.toContain("dark:border-white/20");
+    expect(layerSrc).not.toContain("opacity-55");
   });
 });
 
@@ -367,6 +431,122 @@ describe("PresenceWsClient preferences, hidden toggle, hover section, and Phase 
     expect(readStoredPref()).toEqual({});
     writeStoredPref({});
     expect(storage.getItem(CURSORS_PREF_STORAGE_KEY)).toBeNull();
+  });
+
+  it("syncs cross-tab storage events (pref & hidden) to live socket and handles localStorage.clear() (key === null)", () => {
+    const storage = createMemoryStorage();
+    const env = setupMockBrowserEnv({
+      storage,
+      fetchImpl: vi.fn().mockResolvedValue({ ok: false, status: 404 }),
+    });
+
+    const client = new PresenceWsClient();
+    client.start();
+    const ws = env.createdSockets[0];
+    ws.readyState = env.MockBrowserWebSocket.OPEN;
+    ws.emit("open");
+    ws.emit("message", {
+      data: JSON.stringify({
+        t: "welcome",
+        self: {
+          sid: "s1",
+          style: 0,
+          color: 0,
+          name: "Mac · Quiet Owl #10",
+          auth: false,
+          route: "/",
+          section: "home",
+          x: 0.5,
+          y: 0.5,
+        },
+        peers: [],
+        onlineCount: 1,
+      }),
+    });
+    ws.sent = [];
+
+    // Another tab writes blog:cursors:pref
+    storage.setItem(
+      CURSORS_PREF_STORAGE_KEY,
+      JSON.stringify({ style: 3, color: 5, name: "CrossTabUser" }),
+    );
+    for (const cb of env.winListeners.get("storage") ?? []) {
+      cb({ key: CURSORS_PREF_STORAGE_KEY } as unknown as Event);
+    }
+
+    expect(client.getSnapshot().pref).toEqual({ style: 3, color: 5, name: "CrossTabUser" });
+    expect(client.getSnapshot().self?.style).toBe(3);
+    expect(client.getSnapshot().self?.color).toBe(5);
+    expect(client.getSnapshot().self?.name).toBe("CrossTabUser");
+    expect(JSON.parse(ws.sent[0])).toEqual({
+      t: "pref",
+      style: 3,
+      color: 5,
+      name: "CrossTabUser",
+    });
+
+    // Another tab sets blog:cursors:hidden = "1"
+    storage.setItem(CURSORS_HIDDEN_STORAGE_KEY, "1");
+    for (const cb of env.winListeners.get("storage") ?? []) {
+      cb({ key: CURSORS_HIDDEN_STORAGE_KEY } as unknown as Event);
+    }
+    expect(client.getSnapshot().hidden).toBe(true);
+
+    // Another tab invokes localStorage.clear() (event.key === null)
+    storage.clear();
+    for (const cb of env.winListeners.get("storage") ?? []) {
+      cb({ key: null } as unknown as Event);
+    }
+    expect(client.getSnapshot().hidden).toBe(false);
+    expect(client.getSnapshot().pref).toEqual({});
+  });
+
+  it("keeps snapshot.peers referentially stable across section-only changes", () => {
+    vi.useFakeTimers();
+    const env = setupMockBrowserEnv({
+      pathname: "/",
+      sectionAttr: "home-hero",
+      fetchImpl: vi.fn().mockResolvedValue({ ok: false, status: 404 }),
+    });
+    const client = new PresenceWsClient();
+    client.start();
+    const ws = env.createdSockets[0];
+    ws.readyState = env.MockBrowserWebSocket.OPEN;
+    ws.emit("open");
+    ws.emit("message", {
+      data: JSON.stringify({
+        t: "welcome",
+        self: {
+          sid: "s1",
+          style: 0,
+          color: 0,
+          name: "Mac · Quiet Owl #10",
+          auth: false,
+          route: "/",
+          section: "home",
+          x: 0.5,
+          y: 0.5,
+        },
+        peers: [
+          {
+            sid: "p1",
+            style: 1,
+            color: 2,
+            name: "Peer 1",
+            auth: false,
+            route: "/",
+            section: "home",
+            x: 0.2,
+            y: 0.2,
+          },
+        ],
+        onlineCount: 2,
+      }),
+    });
+
+    const peersBefore = client.getSnapshot().peers;
+    client.setHidden(true);
+    expect(client.getSnapshot().peers).toBe(peersBefore);
   });
 
   it("updates section awareness from hovered [data-cursor-section] with 250ms debounce", () => {

@@ -45,6 +45,7 @@
     "productJolio": "Viewing Jolio",
     "products": "Exploring Products",
     "weekly": "Reading Weekly",
+    "weeklyIssue": "Reading Weekly #{issue}",
     "essays": "Browsing Essays",
     "home": "Exploring Home"
   }

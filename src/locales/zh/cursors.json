@@ -45,6 +45,7 @@
     "productJolio": "正在浏览 Jolio",
     "products": "探索产品矩阵",
     "weekly": "阅读好物周刊",
+    "weeklyIssue": "阅读好物周刊 #{issue}",
     "essays": "浏览思考随笔",
     "home": "探索首页"
   }

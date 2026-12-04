@@ -104,9 +104,9 @@ export type ParseClientFrameResult =
 
 const textEncoder = new TextEncoder();
 
-// Zero-width space/joiners, soft hyphens, line separators, bidirectional overrides, and angle brackets
-const UNSAFE_FORMAT_RE =
-  /(?:[\u00AD\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF<>]|\u034F)/g;
+// Zero-width space/joiners, soft hyphens, line separators, bidirectional overrides
+const UNSAFE_HIDDEN_RE = /(?:[\u00AD\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]|\u034F)/g;
+const ANGLE_BRACKETS_RE = /[<>]/g;
 const SCRIPT_BLOCK_RE = /<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi;
 const STYLE_BLOCK_RE = /<style\b[^>]*>[\s\S]*?(?:<\/style\s*>|$)/gi;
 const CLOSING_HTML_TAG_RE = /<\/[a-zA-Z][^>]*>/g;
@@ -115,24 +115,27 @@ const KNOWN_HTML_TAG_RE =
   /<(?:script|style|iframe|object|embed|svg|img|link|meta|form|input|button|textarea|select|div|span|p|a|b|i|u|s|em|strong|small|code|pre|h[1-6]|body|html|head|title|br|hr|ul|ol|li|table|tr|td|th)\b[^>]*>/gi;
 
 function stripUnsafeText(raw: string, stripHtmlTags = false): string {
+  // Strip control & zero-width characters first so obfuscated tags like <sc\u200Bript> cannot evade tag removal.
+  let out = "";
+  for (let i = 0; i < raw.length; i += 1) {
+    const code = raw.charCodeAt(i);
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) {
+      continue;
+    }
+    out += raw[i];
+  }
+  const normalized = out.replace(UNSAFE_HIDDEN_RE, "");
+
   const withoutTags = stripHtmlTags
-    ? raw
+    ? normalized
         .replace(SCRIPT_BLOCK_RE, "")
         .replace(STYLE_BLOCK_RE, "")
         .replace(CLOSING_HTML_TAG_RE, "")
         .replace(ATTR_HTML_TAG_RE, "")
         .replace(KNOWN_HTML_TAG_RE, "")
-    : raw;
+    : normalized;
 
-  let out = "";
-  for (let i = 0; i < withoutTags.length; i += 1) {
-    const code = withoutTags.charCodeAt(i);
-    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) {
-      continue;
-    }
-    out += withoutTags[i];
-  }
-  return out.replace(UNSAFE_FORMAT_RE, "");
+  return withoutTags.replace(ANGLE_BRACKETS_RE, "");
 }
 
 const ANON_ADJECTIVES = [
@@ -192,10 +195,26 @@ export function allocateUniqueStyleAndColor(existing: Iterable<{ style: number; 
     }
   }
 
-  let bestStyle = 0;
-  for (let s = 1; s < CURSOR_STYLE_COUNT; s += 1) {
-    if (styleCounts[s] < styleCounts[bestStyle]) {
+  let bestStyle = -1;
+  for (let s = 0; s < CURSOR_STYLE_COUNT; s += 1) {
+    let hasFreeColor = false;
+    for (let c = 0; c < CURSOR_COLOR_COUNT; c += 1) {
+      if (!occupiedPairs.has(`${s}:${c}`)) {
+        hasFreeColor = true;
+        break;
+      }
+    }
+    if (hasFreeColor && (bestStyle === -1 || styleCounts[s] < styleCounts[bestStyle])) {
       bestStyle = s;
+    }
+  }
+
+  if (bestStyle === -1) {
+    bestStyle = 0;
+    for (let s = 1; s < CURSOR_STYLE_COUNT; s += 1) {
+      if (styleCounts[s] < styleCounts[bestStyle]) {
+        bestStyle = s;
+      }
     }
   }
 

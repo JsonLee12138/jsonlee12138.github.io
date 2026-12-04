@@ -11,7 +11,11 @@ import {
   type PresenceAuthUser,
   type PresencePeer,
 } from "../../lib/presence/protocol";
-import { resolveCursorSectionKind, type PresenceConnectionStatus } from "./ws-client";
+import {
+  extractWeeklyIssue,
+  resolveCursorSectionKind,
+  type PresenceConnectionStatus,
+} from "./ws-client";
 
 export const NAME_BROADCAST_DEBOUNCE_MS = 200;
 
@@ -197,8 +201,10 @@ export function resolveSectionLabel(
       return t("cursors.sections.productJolio");
     case "products":
       return t("cursors.sections.products");
-    case "weekly":
-      return t("cursors.sections.weekly");
+    case "weekly": {
+      const issue = extractWeeklyIssue(section, route);
+      return issue ? t("cursors.sections.weeklyIssue", { issue }) : t("cursors.sections.weekly");
+    }
     case "essays":
       return t("cursors.sections.essays");
     default:
@@ -218,6 +224,7 @@ export interface CursorPanelProps {
   currentSection: string;
   hiddenByUser: boolean;
   reducedMotion: boolean;
+  defaultOpen?: boolean;
   onUpdatePref: (next: CursorPrefInput) => void;
   onToggleHidden: (hidden: boolean) => void;
 }
@@ -236,10 +243,11 @@ export function CursorPanel({
   currentSection,
   hiddenByUser,
   reducedMotion,
+  defaultOpen = false,
   onUpdatePref,
   onToggleHidden,
 }: CursorPanelProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const activeStyle = pref.style ?? self?.style ?? 0;
   const activeColor = pref.color ?? self?.color ?? 0;
   const activeName = pref.name ?? self?.name ?? authUser?.displayName ?? "Guest";
@@ -255,6 +263,7 @@ export function CursorPanel({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
+  const skipBlurFlushRef = useRef(false);
 
   useEffect(() => {
     if (!isEditingName) {
@@ -278,6 +287,13 @@ export function CursorPanel({
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
+        if (debounceTimerRef.current !== null && typeof window !== "undefined") {
+          window.clearTimeout(debounceTimerRef.current);
+          debounceTimerRef.current = null;
+        }
+        skipBlurFlushRef.current = true;
+        setIsEditingName(false);
+        setDraftName(activeName);
         setIsOpen(false);
         triggerRef.current?.focus({ preventScroll: true });
       }
@@ -296,7 +312,7 @@ export function CursorPanel({
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [isOpen]);
+  }, [isOpen, activeName]);
 
   const flushDraftName = (rawValue: string) => {
     if (debounceTimerRef.current !== null && typeof window !== "undefined") {
@@ -340,7 +356,13 @@ export function CursorPanel({
     } else if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
+      if (debounceTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      skipBlurFlushRef.current = true;
       setIsEditingName(false);
+      setDraftName(activeName);
       setIsOpen(false);
       triggerRef.current?.focus({ preventScroll: true });
     }
@@ -439,9 +461,7 @@ export function CursorPanel({
                   aria-hidden="true"
                 />
                 <span className="truncate text-ink">{activeName}</span>
-                <span className="opacity-55 truncate text-ink-secondary">
-                  {currentSectionLabel}
-                </span>
+                <span className="truncate text-ink-muted">{currentSectionLabel}</span>
               </div>
             </div>
             {isAuthenticated && (
@@ -519,7 +539,9 @@ export function CursorPanel({
                     }`}
                   >
                     <span
-                      className="h-3.5 w-3.5 rounded-full border border-black/20 dark:border-white/20"
+                      className={`h-3.5 w-3.5 rounded-full border ${
+                        theme === "light" ? "border-black/20" : "border-white/25"
+                      }`}
                       style={{ backgroundColor: swatchColor }}
                       aria-hidden="true"
                     />
@@ -545,10 +567,17 @@ export function CursorPanel({
               value={draftName}
               maxLength={MAX_NAME_LENGTH}
               placeholder={t("cursors.panel.namePlaceholder")}
-              onFocus={() => setIsEditingName(true)}
+              onFocus={() => {
+                skipBlurFlushRef.current = false;
+                setIsEditingName(true);
+              }}
               onChange={(event) => handleNameChange(event.target.value)}
               onBlur={() => {
                 setIsEditingName(false);
+                if (skipBlurFlushRef.current) {
+                  skipBlurFlushRef.current = false;
+                  return;
+                }
                 flushDraftName(draftName);
               }}
               onKeyDown={handleNameKeyDown}
@@ -598,7 +627,7 @@ export function CursorPanel({
         type="button"
         data-cursor-panel-trigger="true"
         aria-expanded={isOpen}
-        aria-controls={panelId}
+        aria-controls={isOpen ? panelId : undefined}
         aria-label={isOpen ? t("cursors.panel.closeLabel") : t("cursors.panel.triggerLabel")}
         onClick={() => setIsOpen((prev) => !prev)}
         style={surfaceStyle}

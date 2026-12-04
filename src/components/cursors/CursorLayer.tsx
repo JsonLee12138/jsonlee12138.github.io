@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Locale, MessageKey } from "../../i18n";
 import { createIslandTranslator } from "../../i18n/react";
 import { getCursorAccentColor } from "../../lib/presence/protocol";
@@ -181,6 +181,11 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
     };
   }, [initialLocale]);
 
+  const visiblePeers: PeerState[] = useMemo(
+    () => (suppressed ? [] : selectVisiblePeers(snapshot.peers, snapshot.currentRoute, isMobile)),
+    [suppressed, snapshot.peers, snapshot.currentRoute, isMobile],
+  );
+
   useEffect(() => {
     if (suppressed) {
       tracksRef.current.clear();
@@ -218,7 +223,7 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
         return;
       }
 
-      const bounds = getMainContentBounds();
+      const bounds = boundsRef.current ?? getMainContentBounds();
       boundsRef.current = bounds;
       const dt = Math.min(0.064, Math.max(0.001, (now - lastFrameTimeRef.current) / 1000));
       lastFrameTimeRef.current = now;
@@ -247,7 +252,7 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
     const initialBounds = getMainContentBounds();
     boundsRef.current = initialBounds;
     const activeSids = new Set<string>();
-    for (const peer of snapshot.peers) {
+    for (const peer of visiblePeers) {
       activeSids.add(peer.sid);
       const existing = tracksRef.current.get(peer.sid);
       if (existing) {
@@ -273,27 +278,20 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
       }
     }
 
-    if (snapshot.peers.length > 0) {
+    if (visiblePeers.length > 0) {
       scheduleAnimation();
     }
 
     const unsubscribeMove = client.onPeerMove((sid, x, y) => {
-      if (suppressed) {
+      if (suppressed || !tracksRef.current.has(sid)) {
         return;
       }
       const existing = tracksRef.current.get(sid);
       if (existing) {
         existing.targetX = x;
         existing.targetY = y;
-      } else {
-        tracksRef.current.set(sid, {
-          currentX: x,
-          currentY: y,
-          targetX: x,
-          targetY: y,
-        });
+        scheduleAnimation();
       }
-      scheduleAnimation();
     });
 
     const onVisibility = () => {
@@ -318,11 +316,7 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
         rafIdRef.current = null;
       }
     };
-  }, [client, suppressed, snapshot.peers]);
-
-  const visiblePeers: PeerState[] = suppressed
-    ? []
-    : selectVisiblePeers(snapshot.peers, snapshot.currentRoute, isMobile);
+  }, [client, suppressed, visiblePeers]);
 
   return (
     <>
@@ -395,7 +389,9 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
                     style={{ backgroundColor: accentColor }}
                   />
                   <span>{peer.name}</span>
-                  <span className="opacity-55">{sectionLabel}</span>
+                  <span style={{ color: theme === "light" ? "#484b54" : "#a6a8b1" }}>
+                    {sectionLabel}
+                  </span>
                 </div>
               </div>
             </div>

@@ -147,6 +147,8 @@ describe("Presence protocol & client coordinate helpers", () => {
 
   it("strips HTML/script tags, zero-width & control chars, clamps 1..20 chars, and maps dark/light palette", () => {
     expect(sanitizeName("<script>alert(1)</script>")).toBeNull();
+    expect(sanitizeName("<sc\u200Bript>alert(1)</script>")).toBeNull();
+    expect(sanitizeName("<sc\u200Bript>alert(1)</script>Neo")).toBe("Neo");
     expect(sanitizeName("<script>alert(1)</script>Neo")).toBe("Neo");
     expect(sanitizeName('<img src=x onerror="alert(1)">Bob')).toBe("Bob");
     expect(sanitizeName("<b>Json</b>\u200B\u202E\u0000")).toBe("Json");
@@ -184,6 +186,17 @@ describe("Presence protocol & client coordinate helpers", () => {
     expect(pairs.size).toBe(16);
     expect(allocated[8].style).not.toBeUndefined();
     expect(allocated[8].color).not.toBe(allocated[0].color);
+
+    // Skewed room: if style 0 has all 10 colors occupied while styles 1..7 have fewer, pick an available style
+    const skewed: Array<{ style: number; color: number }> = [];
+    for (let c = 0; c < CURSOR_COLOR_COUNT; c += 1) {
+      skewed.push({ style: 0, color: c });
+    }
+    const nextAfterSkew = allocateUniqueStyleAndColor(skewed);
+    expect(nextAfterSkew.style).not.toBe(0);
+    expect(
+      skewed.some((p) => p.style === nextAfterSkew.style && p.color === nextAfterSkew.color),
+    ).toBe(false);
   });
 });
 
