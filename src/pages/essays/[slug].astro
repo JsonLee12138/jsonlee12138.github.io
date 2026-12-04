@@ -1,7 +1,8 @@
 ---
 import type { MarkdownHeading } from "astro";
 import { getCollection, render, type CollectionEntry } from "astro:content";
-import { createTranslator, localePath } from "../../i18n";
+import { UnifiedComments } from "../../components/comments/UnifiedComments";
+import { createTranslator, localePath, pickNamespaceMessages } from "../../i18n";
 import ReadingLayout from "../../layouts/ReadingLayout.astro";
 import {
   buildEditorialDetailRoutes,
@@ -32,6 +33,9 @@ const readingTimeMinutes = estimateReadingTimeMinutes(
   entry.body ?? "",
   entry.data.readingTimeOverride,
 );
+const commentSlug = `essays/${slug}`;
+const discussionTerm = entry.data.githubDiscussionTerm ?? commentSlug;
+const commentMessages = pickNamespaceMessages(locale, "comments");
 ---
 
 <ReadingLayout
@@ -82,10 +86,19 @@ const readingTimeMinutes = estimateReadingTimeMinutes(
   <div
     slot="comments"
     id="comments-mount"
-    data-comment-slug={`essays/${slug}`}
+    data-comment-slug={commentSlug}
     data-content-type="essays"
     data-locale={locale}
-  />
+    data-discussion-term={discussionTerm}
+  >
+    <UnifiedComments
+      client:visible
+      slug={commentSlug}
+      locale={locale}
+      discussionTerm={discussionTerm}
+      messages={commentMessages}
+    />
+  </div>
 </ReadingLayout>
 
 <style>

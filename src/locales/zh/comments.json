@@ -1,0 +1,33 @@
+{
+  "header": {
+    "count": "{count} 条评论",
+    "sources": "站内 {d1Count} · GitHub {githubCount}",
+    "sortLabel": "排序方式",
+    "sortOldest": "按时间正序",
+    "sortNewest": "最新优先",
+    "openDiscussion": "前往 GitHub 讨论"
+  },
+  "status": {
+    "loading": "正在加载讨论...",
+    "degraded": "GitHub Discussions 同步暂不可用，当前展示缓存或站内评论。",
+    "error": "暂时无法加载评论，请稍后重试。",
+    "retry": "重试"
+  },
+  "empty": {
+    "title": "暂无评论",
+    "description": "欢迎留下你的思考，或前往 GitHub Discussions 参与讨论。"
+  },
+  "item": {
+    "viaGithub": "via GitHub",
+    "authorGithub": "GitHub",
+    "authorGoogle": "Google",
+    "authorGuest": "访客",
+    "viewSource": "原帖",
+    "repliesCount": "{count} 条回复",
+    "replyButton": "回复"
+  },
+  "compose": {
+    "upcomingNotice": "站内原生评论发布与 OAuth 登录即将上线。",
+    "discussOnGithub": "前往 GitHub Discussions 讨论"
+  }
+}

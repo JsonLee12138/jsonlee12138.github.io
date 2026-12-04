@@ -1,0 +1,33 @@
+{
+  "header": {
+    "count": "{count} comments",
+    "sources": "On-site {d1Count} · GitHub {githubCount}",
+    "sortLabel": "Sort order",
+    "sortOldest": "Chronological",
+    "sortNewest": "Newest first",
+    "openDiscussion": "Open on GitHub"
+  },
+  "status": {
+    "loading": "Loading discussion...",
+    "degraded": "GitHub Discussions sync is temporarily unavailable; showing cached or on-site comments.",
+    "error": "Unable to load comments right now.",
+    "retry": "Retry"
+  },
+  "empty": {
+    "title": "No comments yet",
+    "description": "Share a thoughtful note or join the thread on GitHub Discussions."
+  },
+  "item": {
+    "viaGithub": "via GitHub",
+    "authorGithub": "GitHub",
+    "authorGoogle": "Google",
+    "authorGuest": "Guest",
+    "viewSource": "Source",
+    "repliesCount": "{count} replies",
+    "replyButton": "Reply"
+  },
+  "compose": {
+    "upcomingNotice": "On-site comment posting and OAuth sign-in are coming in the next milestone.",
+    "discussOnGithub": "Discuss on GitHub"
+  }
+}

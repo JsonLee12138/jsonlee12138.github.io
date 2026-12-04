@@ -1,9 +1,11 @@
 import enCommon from "../locales/en/common.json";
+import enComments from "../locales/en/comments.json";
 import enCursors from "../locales/en/cursors.json";
 import enEditorial from "../locales/en/editorial.json";
 import enHome from "../locales/en/home.json";
 import enProducts from "../locales/en/products.json";
 import zhCommon from "../locales/zh/common.json";
+import zhComments from "../locales/zh/comments.json";
 import zhCursors from "../locales/zh/cursors.json";
 import zhEditorial from "../locales/zh/editorial.json";
 import zhHome from "../locales/zh/home.json";
@@ -25,6 +27,7 @@ const RESOURCES = {
     editorial: enEditorial,
     products: enProducts,
     cursors: enCursors,
+    comments: enComments,
   },
   zh: {
     common: zhCommon,
@@ -32,6 +35,7 @@ const RESOURCES = {
     editorial: zhEditorial,
     products: zhProducts,
     cursors: zhCursors,
+    comments: zhComments,
   },
 } as const;
 
