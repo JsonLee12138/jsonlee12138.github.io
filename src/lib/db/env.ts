@@ -39,6 +39,7 @@ export interface BlogEnv {
   GITHUB_CLIENT_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  OAUTH_STATE_SECRET?: string;
   GITHUB_TOKEN?: string;
   GITHUB_REPO?: string;
   RESEND_API_KEY?: string;
@@ -56,4 +57,42 @@ export function requireDatabase(env: Pick<BlogEnv, "DB">): D1Database {
     throw new Error("D1 binding `DB` is not configured in the Worker environment.");
   }
   return env.DB;
+}
+
+export interface WorkerRuntimeContext {
+  env: BlogEnv;
+  ctx?: Pick<ExecutionContext, "waitUntil">;
+}
+
+/**
+ * Resolve Worker `env` and `cfContext` (`waitUntil`) across both Cloudflare Worker
+ * production runtime (`cloudflare:workers` + `locals.cfContext`) and Vitest stubs (`locals.env`).
+ */
+export async function resolveWorkerRuntime(locals: unknown): Promise<WorkerRuntimeContext> {
+  const localsObj =
+    locals && typeof locals === "object" ? (locals as Record<string, unknown>) : null;
+  const cfContext =
+    localsObj && "cfContext" in localsObj
+      ? (localsObj.cfContext as ExecutionContext | undefined)
+      : undefined;
+
+  if (localsObj && "env" in localsObj && localsObj.env && typeof localsObj.env === "object") {
+    return {
+      env: localsObj.env as BlogEnv,
+      ctx: cfContext,
+    };
+  }
+
+  try {
+    const cfWorkers = await import("cloudflare:workers");
+    return {
+      env: ((cfWorkers as { env?: BlogEnv }).env ?? {}) as BlogEnv,
+      ctx: cfContext,
+    };
+  } catch {
+    return {
+      env: {},
+      ctx: cfContext,
+    };
+  }
 }

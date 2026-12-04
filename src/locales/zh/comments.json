@@ -26,8 +26,37 @@
     "repliesCount": "{count} 条回复",
     "replyButton": "回复"
   },
+  "auth": {
+    "signInPrompt": "可选登录以展示身份徽章并同步实时光标昵称",
+    "signInGithub": "使用 GitHub 登录",
+    "signInGoogle": "使用 Google 登录",
+    "signedInAs": "已登录：{name}",
+    "signOut": "退出登录",
+    "signingOut": "正在退出...",
+    "signOutError": "暂时无法退出登录，请稍后重试。"
+  },
+  "turnstile": {
+    "label": "人机校验",
+    "notConfigured": "当前本地预览环境未配置 Turnstile Site Key，线上提交时需完成人机校验。",
+    "expired": "校验已过期，请重新完成人机验证。"
+  },
   "compose": {
-    "upcomingNotice": "站内原生评论发布与 OAuth 登录即将上线。",
-    "discussOnGithub": "前往 GitHub Discussions 讨论"
+    "title": "发表评论",
+    "postingAs": "将以 {name}（{provider}）身份发表",
+    "anonymousHint": "以访客身份发表 —— 无需登录",
+    "nameLabel": "显示名称（可选）",
+    "namePlaceholder": "匿名访客",
+    "bodyLabel": "评论内容（支持基础 Markdown）",
+    "bodyPlaceholder": "写下你的想法…",
+    "charCount": "{count} / {max}",
+    "replyingTo": "正在回复 {author}",
+    "cancelReply": "取消回复",
+    "submit": "提交评论",
+    "submitting": "提交中...",
+    "submittedPending": "评论已提交并进入审核队列，审核通过后将立即展示。",
+    "rateLimited": "提交过于频繁，请等待 {seconds} 秒后再试。",
+    "turnstileFailed": "人机校验未通过，请完成 Turnstile 验证后重试。",
+    "bodyRequired": "请输入评论内容后再提交。",
+    "submitError": "暂时无法提交评论，请稍后重试。"
   }
 }

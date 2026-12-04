@@ -26,8 +26,37 @@
     "repliesCount": "{count} replies",
     "replyButton": "Reply"
   },
+  "auth": {
+    "signInPrompt": "Optional sign-in for a verified badge and live cursor nickname sync",
+    "signInGithub": "Sign in with GitHub",
+    "signInGoogle": "Sign in with Google",
+    "signedInAs": "Signed in as {name}",
+    "signOut": "Sign out",
+    "signingOut": "Signing out...",
+    "signOutError": "Unable to sign out right now. Please try again."
+  },
+  "turnstile": {
+    "label": "Human verification",
+    "notConfigured": "Turnstile verification is not configured in this local preview; live submissions require a valid Turnstile token.",
+    "expired": "Verification expired. Please complete Turnstile again."
+  },
   "compose": {
-    "upcomingNotice": "On-site comment posting and OAuth sign-in are coming in the next milestone.",
-    "discussOnGithub": "Discuss on GitHub"
+    "title": "Leave a comment",
+    "postingAs": "Posting as {name} ({provider})",
+    "anonymousHint": "Posting as guest — no sign-in required",
+    "nameLabel": "Display name (optional)",
+    "namePlaceholder": "Anonymous",
+    "bodyLabel": "Comment (Markdown supported)",
+    "bodyPlaceholder": "Share your thoughts...",
+    "charCount": "{count}/{max}",
+    "replyingTo": "Replying to {author}",
+    "cancelReply": "Cancel reply",
+    "submit": "Post comment",
+    "submitting": "Submitting...",
+    "submittedPending": "Comment submitted and queued for moderation. It will appear once approved.",
+    "rateLimited": "Too many comments submitted. Please wait {seconds}s and try again.",
+    "turnstileFailed": "Human verification failed. Please complete the Turnstile check and try again.",
+    "bodyRequired": "Please write a comment before submitting.",
+    "submitError": "Unable to submit your comment right now. Please try again."
   }
 }

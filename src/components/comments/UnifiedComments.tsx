@@ -7,6 +7,9 @@ import type {
   UnifiedComment,
   UnifiedCommentReply,
 } from "../../lib/db/comments-read";
+import { getPresenceClient } from "../cursors/ws-client";
+import { AuthButtons, type AuthUserInfo } from "./AuthButtons";
+import { CommentForm } from "./CommentForm";
 
 export const DEFAULT_DISCUSSIONS_URL =
   "https://github.com/JsonLee12138/jsonlee12138.github.io/discussions";
@@ -32,6 +35,7 @@ export interface UnifiedCommentsProps {
   composerSlot?: ReactNode;
   renderComposer?: (ctx: UnifiedCommentsComposerContext) => ReactNode;
   enableReply?: boolean;
+  turnstileSiteKey?: string;
   discussionsHomeUrl?: string;
 }
 
@@ -185,7 +189,8 @@ export function UnifiedComments({
   renderAuthBar,
   composerSlot,
   renderComposer,
-  enableReply = false,
+  enableReply = true,
+  turnstileSiteKey,
   discussionsHomeUrl = DEFAULT_DISCUSSIONS_URL,
 }: UnifiedCommentsProps) {
   const t = useMemo(() => createIslandTranslator(messages), [messages]);
@@ -194,7 +199,49 @@ export function UnifiedComments({
   const [error, setError] = useState<boolean>(false);
   const [sortOrder, setSortOrder] = useState<CommentSortOrder>("oldest");
   const [replyToId, setReplyToId] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUserInfo | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof fetch !== "function") {
+      return;
+    }
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          return;
+        }
+        const payload = (await response.json()) as {
+          authenticated?: boolean;
+          user?: AuthUserInfo | null;
+        };
+        if (controller.signal.aborted) {
+          return;
+        }
+        if (payload.authenticated && payload.user) {
+          setAuthUser(payload.user);
+          getPresenceClient().syncAuthState({
+            userId: payload.user.id,
+            displayName: payload.user.displayName,
+          });
+        } else {
+          setAuthUser(null);
+        }
+      } catch {
+        // Gracefully remain in anonymous state when /api/auth/me is unavailable.
+      }
+    })();
+    return () => {
+      controller.abort();
+    };
+  }, []);
 
   const loadComments = useCallback(async () => {
     abortControllerRef.current?.abort();
@@ -252,6 +299,14 @@ export function UnifiedComments({
     [data, sortOrder],
   );
 
+  const replyToTarget = useMemo(() => {
+    if (!replyToId || !data) {
+      return null;
+    }
+    const found = data.items.find((item) => item.id === replyToId && item.source === "d1");
+    return found ? { id: found.id, authorName: found.authorName } : null;
+  }, [data, replyToId]);
+
   const meta = data?.meta ?? {
     total: 0,
     d1Count: 0,
@@ -261,16 +316,34 @@ export function UnifiedComments({
   };
 
   const githubDiscussionLink = meta.discussionUrl ?? discussionsHomeUrl;
-  const resolvedAuthBar = renderAuthBar ? renderAuthBar() : authSlot;
-  const resolvedComposer = renderComposer
-    ? renderComposer({
-        slug,
-        locale,
-        replyToId,
-        clearReplyTo: () => setReplyToId(null),
-        refreshComments: () => loadComments(),
-      })
-    : composerSlot;
+  const resolvedAuthBar = renderAuthBar ? (
+    renderAuthBar()
+  ) : authSlot !== undefined ? (
+    authSlot
+  ) : (
+    <AuthButtons messages={messages} user={authUser} onUserChange={setAuthUser} />
+  );
+  const resolvedComposer = renderComposer ? (
+    renderComposer({
+      slug,
+      locale,
+      replyToId,
+      clearReplyTo: () => setReplyToId(null),
+      refreshComments: () => loadComments(),
+    })
+  ) : composerSlot !== undefined ? (
+    composerSlot
+  ) : (
+    <CommentForm
+      slug={slug}
+      locale={locale}
+      messages={messages}
+      authUser={authUser}
+      replyTo={replyToTarget}
+      onClearReply={() => setReplyToId(null)}
+      turnstileSiteKey={turnstileSiteKey}
+    />
+  );
 
   return (
     <div data-unified-comments="true" data-comment-slug={slug} className="space-y-6">
@@ -345,23 +418,8 @@ export function UnifiedComments({
         </div>
       )}
 
-      {/* Composer slot (JSO-434) or clean upcoming notice */}
-      {resolvedComposer ? (
-        <div data-comments-composer-slot="true">{resolvedComposer}</div>
-      ) : (
-        <div className="mirror-surface flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3.5">
-          <p className="text-xs text-ink-secondary">{t("comments.compose.upcomingNotice")}</p>
-          <a
-            href={githubDiscussionLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-xs text-ink transition-colors hover:text-phosphor"
-          >
-            <span>{t("comments.compose.discussOnGithub")}</span>
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      )}
+      {/* Composer slot (JSO-434) */}
+      {resolvedComposer && <div data-comments-composer-slot="true">{resolvedComposer}</div>}
 
       {/* Loading state */}
       {loading && (

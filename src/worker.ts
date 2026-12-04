@@ -2,6 +2,7 @@ import { handle } from "@astrojs/cloudflare/handler";
 import type { BlogEnv } from "./lib/db/env";
 import { runScheduledMaintenance } from "./lib/moderation/scheduled";
 import { handlePresenceUpgrade, type PresenceUpgradeEnv } from "./lib/presence/upgrade";
+import { resolvePresenceAuthUser } from "./lib/security/session";
 
 export { CursorRoom } from "./durable-objects/cursor-room";
 
@@ -23,7 +24,9 @@ export default {
     }
 
     if (url.pathname === "/api/presence/ws") {
-      return handlePresenceUpgrade(request, env as Env & PresenceUpgradeEnv);
+      return handlePresenceUpgrade(request, env as Env & PresenceUpgradeEnv, {
+        resolveAuthUser: resolvePresenceAuthUser,
+      });
     }
 
     return handle(request, env, ctx);

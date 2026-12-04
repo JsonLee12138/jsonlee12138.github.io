@@ -10,7 +10,10 @@ const DEFAULT_SITE_ORIGIN = "https://jsonlee12138.com";
 const DEV_IP_HASH_FALLBACK = "blog-presence-dev-fallback-secret";
 const LOCAL_DEV_CLIENT_IP = "local-dev-anonymous";
 
-export type PresenceUpgradeEnv = Pick<BlogEnv, "CURSOR_ROOM" | "SITE_ORIGIN" | "IP_HASH_SECRET">;
+export type PresenceUpgradeEnv = Pick<
+  BlogEnv,
+  "CURSOR_ROOM" | "SITE_ORIGIN" | "IP_HASH_SECRET" | "DB"
+>;
 
 export type PresenceAuthResolver = (
   request: Request,

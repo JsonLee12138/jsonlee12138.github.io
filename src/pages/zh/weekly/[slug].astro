@@ -39,6 +39,8 @@ const picks: WeeklyPick[] = entry.data.picks ?? [];
 const commentSlug = `weekly/${slug}`;
 const discussionTerm = entry.data.githubDiscussionTerm ?? commentSlug;
 const commentMessages = pickNamespaceMessages(locale, "comments");
+const turnstileSiteKey =
+  import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || "";
 ---
 
 <ReadingLayout
@@ -152,6 +154,8 @@ const commentMessages = pickNamespaceMessages(locale, "comments");
       locale={locale}
       discussionTerm={discussionTerm}
       messages={commentMessages}
+      enableReply={true}
+      turnstileSiteKey={turnstileSiteKey}
     />
   </div>
 </ReadingLayout>

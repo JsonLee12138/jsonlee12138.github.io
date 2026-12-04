@@ -467,19 +467,58 @@ export class PresenceWsClient {
       if (!user) {
         return;
       }
-      this.authUser = user;
-      if (!this.savedPref.name) {
-        if (this.self && (!this.self.auth || this.self.name !== user.displayName)) {
-          this.self = {
-            ...this.self,
-            name: user.displayName,
-            auth: true,
-          };
-          this.transmitPref({ name: user.displayName });
-        }
-      }
-      this.invalidateAndNotify();
+      this.syncAuthState(user);
     });
+  }
+
+  /**
+   * Synchronize client presence state when auth status changes (e.g. sign-in or
+   * same-page sign-out), reconnecting the socket on logout so server-trusted
+   * `X-Presence-Auth-User` identity is dropped immediately.
+   */
+  syncAuthState(user: PresenceAuthUser | null): void {
+    this.authProbeStarted = true;
+
+    if (!user) {
+      const wasAuthenticated = Boolean(this.authUser || this.self?.auth);
+      this.authUser = null;
+
+      if (wasAuthenticated && this.ws) {
+        const oldSocket = this.ws;
+        this.stopHeartbeat();
+        this.cancelPendingMove();
+        this.ws = null;
+        this.self = null;
+        this.peersMap.clear();
+        this.refreshPeersCache();
+        this.onlineCount = 0;
+        this.reconnectAttempt = 0;
+        try {
+          oldSocket.close(1000, "auth_logout");
+        } catch {
+          // Ignore close errors on torn-down sockets.
+        }
+        this.invalidateAndNotify();
+        this.ensureConnected();
+        return;
+      }
+
+      this.invalidateAndNotify();
+      return;
+    }
+
+    this.authUser = user;
+    if (!this.savedPref.name) {
+      if (this.self && (!this.self.auth || this.self.name !== user.displayName)) {
+        this.self = {
+          ...this.self,
+          name: user.displayName,
+          auth: true,
+        };
+        this.transmitPref({ name: user.displayName });
+      }
+    }
+    this.invalidateAndNotify();
   }
 
   private refreshPeersCache(): void {
