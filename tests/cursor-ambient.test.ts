@@ -1,4 +1,5 @@
-import { createElement } from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -584,5 +585,471 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
       createElement(CursorLayer, { messagesByLocale, initialLocale: "zh" }),
     );
     expect(hiddenHtml).not.toContain("data-cursor-peer=");
+  });
+});
+
+function createMinimalDomHarness(options?: {
+  innerWidth?: number;
+  reducedMotion?: boolean;
+  visibilityState?: DocumentVisibilityState;
+  hiddenFlag?: string;
+}) {
+  class MiniNode {
+    nodeType: number;
+    parentNode: MiniNode | null = null;
+    childNodes: MiniNode[] = [];
+    ownerDocument: MiniDocument;
+    constructor(nodeType: number, ownerDocument: MiniDocument) {
+      this.nodeType = nodeType;
+      this.ownerDocument = ownerDocument;
+    }
+    get nodeName(): string {
+      return "#node";
+    }
+    appendChild(child: MiniNode): MiniNode {
+      if (child.parentNode) {
+        child.parentNode.removeChild(child);
+      }
+      child.parentNode = this;
+      this.childNodes.push(child);
+      return child;
+    }
+    insertBefore(child: MiniNode, ref: MiniNode | null): MiniNode {
+      if (!ref) {
+        return this.appendChild(child);
+      }
+      if (child.parentNode) {
+        child.parentNode.removeChild(child);
+      }
+      const idx = this.childNodes.indexOf(ref);
+      child.parentNode = this;
+      if (idx === -1) {
+        this.childNodes.push(child);
+      } else {
+        this.childNodes.splice(idx, 0, child);
+      }
+      return child;
+    }
+    removeChild(child: MiniNode): MiniNode {
+      const idx = this.childNodes.indexOf(child);
+      if (idx !== -1) {
+        this.childNodes.splice(idx, 1);
+      }
+      child.parentNode = null;
+      return child;
+    }
+  }
+
+  class MiniText extends MiniNode {
+    nodeValue: string;
+    constructor(text: string, ownerDocument: MiniDocument) {
+      super(3, ownerDocument);
+      this.nodeValue = text;
+    }
+  }
+
+  class MiniElement extends MiniNode {
+    tagName: string;
+    namespaceURI: string;
+    attributes = new Map<string, string>();
+    style: Record<string, string> = {};
+    dataset: Record<string, string> = {};
+    className = "";
+    private listeners = new Map<string, Set<EventListener>>();
+
+    constructor(tagName: string, ownerDocument: MiniDocument, ns = "http://www.w3.org/1999/xhtml") {
+      super(1, ownerDocument);
+      this.tagName = tagName.toUpperCase();
+      this.namespaceURI = ns;
+    }
+    get localName(): string {
+      return this.tagName.toLowerCase();
+    }
+    override get nodeName(): string {
+      return this.tagName;
+    }
+    setAttribute(name: string, value: string): void {
+      const str = String(value);
+      this.attributes.set(name, str);
+      if (name === "class") {
+        this.className = str;
+      }
+      if (name.startsWith("data-")) {
+        const camel = name.slice(5).replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase());
+        this.dataset[camel] = str;
+      }
+    }
+    getAttribute(name: string): string | null {
+      return this.attributes.get(name) ?? null;
+    }
+    removeAttribute(name: string): void {
+      this.attributes.delete(name);
+    }
+    addEventListener(type: string, cb: EventListener): void {
+      if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+      this.listeners.get(type)!.add(cb);
+    }
+    removeEventListener(type: string, cb: EventListener): void {
+      this.listeners.get(type)?.delete(cb);
+    }
+    focus(): void {}
+    getBoundingClientRect() {
+      return { left: 0, top: 0, right: 375, bottom: 600, width: 375, height: 600 };
+    }
+    findAll(predicate: (el: MiniElement) => boolean): MiniElement[] {
+      const found: MiniElement[] = [];
+      const walk = (node: MiniNode) => {
+        if (node instanceof MiniElement) {
+          if (predicate(node)) {
+            found.push(node);
+          }
+          for (const child of node.childNodes) {
+            walk(child);
+          }
+        }
+      };
+      walk(this);
+      return found;
+    }
+  }
+
+  class MiniDocument {
+    nodeType = 9;
+    visibilityState: DocumentVisibilityState = options?.visibilityState ?? "visible";
+    documentElement: MiniElement;
+    body: MiniElement;
+    activeElement: MiniElement | null = null;
+    defaultView: unknown = null;
+    private docListeners = new Map<string, Set<EventListener>>();
+
+    constructor() {
+      this.documentElement = new MiniElement("html", this);
+      this.documentElement.setAttribute("lang", "en");
+      this.documentElement.dataset.theme = "dark";
+      this.body = new MiniElement("body", this);
+    }
+    createElement(tag: string): MiniElement {
+      return new MiniElement(tag, this);
+    }
+    createElementNS(ns: string, tag: string): MiniElement {
+      return new MiniElement(tag, this, ns);
+    }
+    createTextNode(text: string): MiniText {
+      return new MiniText(text, this);
+    }
+    createComment(): MiniNode {
+      return new MiniNode(8, this);
+    }
+    querySelector(): MiniElement | null {
+      return null;
+    }
+    querySelectorAll(): MiniElement[] {
+      return [];
+    }
+    getElementById(): MiniElement | null {
+      return null;
+    }
+    addEventListener(type: string, cb: EventListener): void {
+      if (!this.docListeners.has(type)) this.docListeners.set(type, new Set());
+      this.docListeners.get(type)!.add(cb);
+    }
+    removeEventListener(type: string, cb: EventListener): void {
+      this.docListeners.get(type)?.delete(cb);
+    }
+    emit(type: string): void {
+      for (const cb of this.docListeners.get(type) ?? []) {
+        cb({ type } as Event);
+      }
+    }
+  }
+
+  const store = new Map<string, string>();
+  if (options?.hiddenFlag) {
+    store.set(CURSORS_HIDDEN_STORAGE_KEY, options.hiddenFlag);
+  }
+  const storage: Storage = {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (k) => store.get(k) ?? null,
+    key: (i) => Array.from(store.keys())[i] ?? null,
+    removeItem: (k) => {
+      store.delete(k);
+    },
+    setItem: (k, v) => {
+      store.set(k, String(v));
+    },
+  };
+
+  const doc = new MiniDocument();
+  const container = doc.createElement("div");
+  let rafId = 1;
+  let rafCount = 0;
+  const rafCallbacks = new Map<number, (t: number) => void>();
+  const socketListeners = new Map<string, Set<(event: unknown) => void>>();
+
+  class MockWs {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSING = 2;
+    static CLOSED = 3;
+    readyState = MockWs.OPEN;
+    sent: string[] = [];
+    addEventListener(type: string, cb: (event: unknown) => void) {
+      if (!socketListeners.has(type)) socketListeners.set(type, new Set());
+      socketListeners.get(type)!.add(cb);
+    }
+    send(data: string) {
+      this.sent.push(data);
+    }
+  }
+
+  const win = {
+    location: { protocol: "https:", host: "jsonlee12138.com", pathname: "/" },
+    innerWidth: options?.innerWidth ?? 1280,
+    innerHeight: 720,
+    document: doc,
+    HTMLIFrameElement: class HTMLIFrameElement {},
+    matchMedia: (query: string) => ({
+      matches: query.includes("prefers-reduced-motion") ? Boolean(options?.reducedMotion) : false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+    requestAnimationFrame: (cb: (t: number) => void) => {
+      rafCount += 1;
+      const id = rafId;
+      rafId += 1;
+      rafCallbacks.set(id, cb);
+      return id;
+    },
+    cancelAnimationFrame: (id: number) => {
+      rafCallbacks.delete(id);
+    },
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+    setInterval: globalThis.setInterval.bind(globalThis),
+    clearInterval: globalThis.clearInterval.bind(globalThis),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+
+  doc.defaultView = win;
+
+  class FakeMutationObserver {
+    observe() {}
+    disconnect() {}
+  }
+
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("window", win);
+  vi.stubGlobal("document", doc);
+  vi.stubGlobal("navigator", { userAgent: "Macintosh" });
+  vi.stubGlobal("localStorage", storage);
+  vi.stubGlobal("WebSocket", MockWs);
+  vi.stubGlobal("MutationObserver", FakeMutationObserver);
+  vi.stubGlobal("Node", MiniNode);
+  vi.stubGlobal("Element", MiniElement);
+  vi.stubGlobal("HTMLElement", MiniElement);
+
+  const client = new PresenceWsClient();
+  (globalThis as Record<symbol, unknown>)[Symbol.for("jsonlee.blog.presence.wsClient")] = client;
+
+  return {
+    doc,
+    container,
+    client,
+    socketListeners,
+    rafCallbacks,
+    getRafCount: () => rafCount,
+    emitWsOpenAndWelcome: (peers: PeerState[] = []) => {
+      for (const cb of socketListeners.get("open") ?? []) cb({});
+      for (const cb of socketListeners.get("message") ?? []) {
+        cb({
+          data: JSON.stringify({
+            t: "welcome",
+            self: {
+              sid: "self-mount",
+              style: 0,
+              color: 0,
+              name: "Mac · Quiet Owl #10",
+              auth: false,
+              route: "/",
+              section: "home",
+              x: 0.5,
+              y: 0.5,
+            },
+            peers,
+            onlineCount: peers.length + 1,
+          }),
+        });
+      }
+    },
+    getPeerNodes: () => container.findAll((el) => el.getAttribute("data-cursor-peer") !== null),
+  };
+}
+
+describe("CursorLayer real client mount & re-render regression guards", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for("jsonlee.blog.presence.wsClient")];
+  });
+
+  it("never spawns desktop-count cursors on mobile first mount and keeps 0 rAF / 0 cursors when hidden, reduced-motion, or background tab", () => {
+    const messagesByLocale = {
+      en: pickNamespaceMessages("en", "cursors"),
+      zh: pickNamespaceMessages("zh", "cursors"),
+    };
+
+    // 1. Mobile viewport (< 768px): first sync spawns strictly 3 ambient cursors (never 5..6 desktop flash)
+    const mobileEnv = createMinimalDomHarness({ innerWidth: 375 });
+    const mobileRoot = createRoot(mobileEnv.container as unknown as Element);
+    act(() => {
+      mobileRoot.render(createElement(CursorLayer, { messagesByLocale, initialLocale: "en" }));
+    });
+    expect(mobileEnv.getPeerNodes()).toHaveLength(0);
+
+    act(() => {
+      mobileEnv.emitWsOpenAndWelcome([]);
+    });
+    const mobileCursors = mobileEnv.getPeerNodes();
+    expect(mobileCursors).toHaveLength(3);
+    expect(mobileCursors.every((el) => el.getAttribute("data-ambient-fading") !== "true")).toBe(
+      true,
+    );
+    act(() => {
+      mobileRoot.unmount();
+    });
+
+    // 2. Suppression cases: reducedMotion, blog:cursors:hidden = "1", background tab -> 0 cursors & 0 rAF calls
+    for (const suppressedCase of [
+      { reducedMotion: true },
+      { hiddenFlag: "1" },
+      { visibilityState: "hidden" as DocumentVisibilityState },
+    ]) {
+      vi.unstubAllGlobals();
+      delete (globalThis as Record<symbol, unknown>)[Symbol.for("jsonlee.blog.presence.wsClient")];
+
+      const env = createMinimalDomHarness(suppressedCase);
+      const root = createRoot(env.container as unknown as Element);
+      act(() => {
+        root.render(createElement(CursorLayer, { messagesByLocale, initialLocale: "en" }));
+      });
+      act(() => {
+        env.emitWsOpenAndWelcome([]);
+      });
+      expect(env.getPeerNodes()).toHaveLength(0);
+      expect(env.getRafCount()).toBe(0);
+      act(() => {
+        root.unmount();
+      });
+    }
+  });
+
+  it("preserves live ambient transform & fading opacity across re-renders and survives initialLocale prop updates", () => {
+    vi.useFakeTimers();
+    const messagesByLocale = {
+      en: pickNamespaceMessages("en", "cursors"),
+      zh: pickNamespaceMessages("zh", "cursors"),
+    };
+
+    const env = createMinimalDomHarness({ innerWidth: 1280 });
+    const root = createRoot(env.container as unknown as Element);
+
+    act(() => {
+      root.render(createElement(CursorLayer, { messagesByLocale, initialLocale: "en" }));
+    });
+    act(() => {
+      env.emitWsOpenAndWelcome([]);
+    });
+
+    const initialNodes = env.getPeerNodes();
+    expect(initialNodes.length).toBeGreaterThanOrEqual(5);
+    expect(initialNodes.length).toBeLessThanOrEqual(6);
+
+    // Advance one rAF step at +160ms so ambient cursors move from their spawn point
+    vi.advanceTimersByTime(160);
+    const rafEntries = Array.from(env.rafCallbacks.entries());
+    expect(rafEntries.length).toBe(1);
+    const [firstId, firstCb] = rafEntries[0]!;
+    env.rafCallbacks.delete(firstId);
+    act(() => {
+      firstCb(performance.now());
+    });
+
+    const firstSid = initialNodes[0]!.getAttribute("data-cursor-peer")!;
+    const transformAfterMove = initialNodes[0]!.style.transform;
+
+    // Trigger React re-render via initialLocale change (must NOT destroy coordinator or reset transform!)
+    act(() => {
+      root.render(createElement(CursorLayer, { messagesByLocale, initialLocale: "zh" }));
+    });
+    const nodesAfterLocale = env.getPeerNodes();
+    const matchingNode = nodesAfterLocale.find(
+      (el) => el.getAttribute("data-cursor-peer") === firstSid,
+    );
+    expect(matchingNode).toBeDefined();
+    expect(matchingNode!.style.transform).toBe(transformAfterMove);
+    expect(env.rafCallbacks.size).toBeGreaterThan(0);
+
+    // Trigger fade-out of an ambient cursor by adding 3 real peers, advance 200ms (opacity ~ 0.5),
+    // then force another React re-render and verify opacity is NOT reset back to 1
+    for (let i = 0; i < 3; i += 1) {
+      act(() => {
+        for (const cb of env.socketListeners.get("message") ?? []) {
+          cb({
+            data: JSON.stringify({
+              t: "join",
+              peer: {
+                sid: `real-join-${i}`,
+                style: i + 1,
+                color: i + 1,
+                name: `Real ${i}`,
+                auth: false,
+                route: "/",
+                section: "home",
+                x: 0.2,
+                y: 0.2,
+              },
+            }),
+          });
+        }
+      });
+    }
+
+    const fadingNode = env
+      .getPeerNodes()
+      .find((el) => el.getAttribute("data-ambient-fading") === "true");
+    expect(fadingNode).toBeDefined();
+    const fadingSid = fadingNode!.getAttribute("data-cursor-peer")!;
+
+    vi.advanceTimersByTime(200);
+    const stepEntry = Array.from(env.rafCallbacks.entries())[0]!;
+    env.rafCallbacks.delete(stepEntry[0]);
+    act(() => {
+      stepEntry[1](performance.now());
+    });
+
+    const opacityBeforeRerender = Number(
+      env.getPeerNodes().find((el) => el.getAttribute("data-cursor-peer") === fadingSid)!.style
+        .opacity,
+    );
+    expect(opacityBeforeRerender).toBeLessThan(0.95);
+    expect(opacityBeforeRerender).toBeGreaterThan(0.05);
+
+    // Force re-render -> inline ref must keep live fading opacity (never revert to 1)
+    act(() => {
+      root.render(createElement(CursorLayer, { messagesByLocale, initialLocale: "en" }));
+    });
+    const opacityAfterRerender = Number(
+      env.getPeerNodes().find((el) => el.getAttribute("data-cursor-peer") === fadingSid)!.style
+        .opacity,
+    );
+    expect(opacityAfterRerender).toBeCloseTo(opacityBeforeRerender, 3);
+
+    act(() => {
+      root.unmount();
+    });
   });
 });

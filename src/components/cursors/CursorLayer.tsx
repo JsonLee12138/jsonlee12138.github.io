@@ -17,6 +17,7 @@ import {
 
 export const DESKTOP_MAX_VISIBLE_PEERS = 8;
 export const MOBILE_MAX_VISIBLE_PEERS = 4;
+export const AMBIENT_CONNECT_GRACE_MS = 450;
 const MOBILE_BREAKPOINT_PX = 768;
 
 const SERVER_SNAPSHOT: PresenceSnapshot = {
@@ -130,7 +131,7 @@ function getAmbientSignature(cursors: readonly AmbientCursorState[]): string {
   return cursors
     .map(
       (cursor) =>
-        `${cursor.sid}:${cursor.style}:${cursor.color}:${cursor.section}:${cursor.fadingOut ? 1 : 0}`,
+        `${cursor.sid}:${cursor.style}:${cursor.color}:${cursor.route}:${cursor.section}:${cursor.fadingOut ? 1 : 0}`,
     )
     .join("|");
 }
@@ -158,6 +159,7 @@ export interface CursorSyncParams {
   isMobile: boolean;
   hiddenOrReduced: boolean;
   pageHidden: boolean;
+  ambientEnabled?: boolean;
   bounds: ContentBounds;
 }
 
@@ -201,6 +203,18 @@ export class CursorFrameCoordinator {
   getTrackCoords(sid: string): { x: number; y: number } | null {
     const track = this.tracks.get(sid);
     return track ? { x: track.currentX, y: track.currentY } : null;
+  }
+
+  getCursorRenderState(sid: string): { x: number; y: number; opacity: number } | null {
+    const track = this.tracks.get(sid);
+    if (track) {
+      return { x: track.currentX, y: track.currentY, opacity: 1 };
+    }
+    const ambient = this.ambientEngine.getCursorBySid(sid);
+    if (ambient) {
+      return { x: ambient.x, y: ambient.y, opacity: ambient.opacity };
+    }
+    return null;
   }
 
   refreshAnchors(route: string, bounds: ContentBounds): void {
@@ -277,13 +291,16 @@ export class CursorFrameCoordinator {
       }
     }
 
-    const ambientCursors = this.ambientEngine.syncContext({
-      route: params.route,
-      isMobile: params.isMobile,
-      suppressed: false,
-      realPeers: params.realPeers,
-      self: params.self,
-    });
+    const ambientEnabled = params.ambientEnabled ?? true;
+    const ambientCursors = ambientEnabled
+      ? this.ambientEngine.syncContext({
+          route: params.route,
+          isMobile: params.isMobile,
+          suppressed: false,
+          realPeers: params.realPeers,
+          self: params.self,
+        })
+      : (this.ambientEngine.clear(), []);
 
     for (const cursor of ambientCursors) {
       this.onTransform(cursor.sid, cursor.x, cursor.y, cursor.opacity, this.bounds);
@@ -344,6 +361,7 @@ export class CursorFrameCoordinator {
     this.stopLoop();
     this.tracks.clear();
     this.ambientEngine.clear();
+    this.lastAmbientSignature = "";
   }
 
   private emitAmbientIfChanged(cursors: AmbientCursorState[]): void {
@@ -397,7 +415,9 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState<boolean>(false);
-  const [isPageHidden, setIsPageHidden] = useState<boolean>(() => readIsPageHidden());
+  const [isPageHidden, setIsPageHidden] = useState<boolean>(false);
+  const [clientReady, setClientReady] = useState<boolean>(false);
+  const [connectGraceElapsed, setConnectGraceElapsed] = useState<boolean>(false);
   const [ambientCursors, setAmbientCursors] = useState<AmbientCursorState[]>([]);
 
   const nodeRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -409,6 +429,8 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
   const hiddenByUser = snapshot.hidden;
   const hiddenOrReduced = hiddenByUser || reducedMotion;
   const suppressed = hiddenOrReduced || isPageHidden;
+  const ambientReady =
+    snapshot.status === "connected" || snapshot.status === "degraded" || connectGraceElapsed;
   const activeMessages = messagesByLocale?.[locale] ?? messagesByLocale?.en ?? {};
   const t = createIslandTranslator(activeMessages);
 
@@ -441,6 +463,13 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
   }, [client]);
 
   useEffect(() => {
+    return () => {
+      coordinatorRef.current?.destroy();
+      coordinatorRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
     if (typeof document === "undefined") {
       return;
     }
@@ -455,6 +484,7 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
     setIsMobile(readIsMobileViewport());
     setIsPageHidden(readIsPageHidden());
     boundsRef.current = getMainContentBounds();
+    setClientReady(true);
 
     const observer = new MutationObserver(() => {
       syncDocumentState();
@@ -497,16 +527,41 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
       window.removeEventListener("resize", onResize);
       document.removeEventListener("astro:page-load", onPageLoad);
       document.removeEventListener("visibilitychange", onVisibility);
-      coordinatorRef.current?.destroy();
     };
   }, [initialLocale]);
 
+  useEffect(() => {
+    if (
+      !clientReady ||
+      suppressed ||
+      snapshot.status === "connected" ||
+      snapshot.status === "degraded"
+    ) {
+      return;
+    }
+    if (typeof window === "undefined") {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setConnectGraceElapsed(true);
+    }, AMBIENT_CONNECT_GRACE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [clientReady, suppressed, snapshot.status]);
+
   const visiblePeers: PeerState[] = useMemo(
-    () => (suppressed ? [] : selectVisiblePeers(snapshot.peers, snapshot.currentRoute, isMobile)),
-    [suppressed, snapshot.peers, snapshot.currentRoute, isMobile],
+    () =>
+      !clientReady || suppressed
+        ? []
+        : selectVisiblePeers(snapshot.peers, snapshot.currentRoute, isMobile),
+    [clientReady, suppressed, snapshot.peers, snapshot.currentRoute, isMobile],
   );
 
   useEffect(() => {
+    if (!clientReady) {
+      return;
+    }
     const coordinator = ensureCoordinator();
     if (!coordinator) {
       return;
@@ -522,6 +577,7 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
       isMobile,
       hiddenOrReduced,
       pageHidden: isPageHidden,
+      ambientEnabled: ambientReady,
       bounds,
     });
 
@@ -534,9 +590,11 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
     });
   }, [
     client,
+    clientReady,
     suppressed,
     hiddenOrReduced,
     isPageHidden,
+    ambientReady,
     visiblePeers,
     snapshot.peers,
     snapshot.self,
@@ -545,7 +603,7 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
   ]);
 
   const renderedCursors: RenderedCursorItem[] = useMemo(() => {
-    if (suppressed) {
+    if (!clientReady || suppressed) {
       return [];
     }
     const items: RenderedCursorItem[] = visiblePeers.map((peer) => ({
@@ -577,15 +635,7 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
       });
     }
     return items;
-  }, [suppressed, visiblePeers, ambientCursors]);
-
-  const ambientMap = useMemo(() => {
-    const map = new Map<string, AmbientCursorState>();
-    for (const cursor of ambientCursors) {
-      map.set(cursor.sid, cursor);
-    }
-    return map;
-  }, [ambientCursors]);
+  }, [clientReady, suppressed, visiblePeers, ambientCursors]);
 
   const pillStyle =
     theme === "light"
@@ -639,11 +689,10 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
                   nodeRefs.current.set(cursor.sid, el);
                   const bounds = boundsRef.current ?? getMainContentBounds();
                   boundsRef.current = bounds;
-                  const trackCoords = coordinatorRef.current?.getTrackCoords(cursor.sid);
-                  const ambientState = cursor.isAmbient ? ambientMap.get(cursor.sid) : undefined;
-                  const normX = trackCoords?.x ?? ambientState?.x ?? cursor.x;
-                  const normY = trackCoords?.y ?? ambientState?.y ?? cursor.y;
-                  const opacity = ambientState?.opacity ?? cursor.opacity;
+                  const live = coordinatorRef.current?.getCursorRenderState(cursor.sid);
+                  const normX = live?.x ?? cursor.x;
+                  const normY = live?.y ?? cursor.y;
+                  const opacity = live?.opacity ?? cursor.opacity;
                   const px = Math.round((bounds.left + normX * bounds.width) * 10) / 10;
                   const py = Math.round(normY * bounds.height * 10) / 10;
                   el.style.transform = `translate3d(${px}px, ${py}px, 0)`;

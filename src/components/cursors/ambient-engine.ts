@@ -293,6 +293,10 @@ export class AmbientCursorEngine {
     return this.cursors.length > 0;
   }
 
+  getCursorBySid(sid: string): AmbientCursorState | undefined {
+    return this.cursors.find((cursor) => cursor.sid === sid);
+  }
+
   getCursors(): AmbientCursorState[] {
     return this.cursors.map((cursor) => ({
       ...cursor,
@@ -393,7 +397,7 @@ export class AmbientCursorEngine {
       for (let i = 0; i < deficit; i += 1) {
         const pair = allocateUniqueStyleAndColor(occupiedBase);
         occupiedBase.push(pair);
-        const created = this.spawnCursor(pair, currentNow, i);
+        const created = this.spawnCursor(pair, currentNow);
         this.cursors.push(created);
       }
     }
@@ -502,7 +506,6 @@ export class AmbientCursorEngine {
   private spawnCursor(
     pair: { style: number; color: number },
     currentNow: number,
-    spawnOrdinal: number,
   ): AmbientCursorState {
     const seq = this.nextSeq;
     this.nextSeq += 1;
@@ -516,7 +519,7 @@ export class AmbientCursorEngine {
     const target = this.pickWaypointInAnchor(nextAnchor, start);
     const segment = buildNaturalBezierSegment(start, target, this.random);
 
-    const startMoving = (seq + spawnOrdinal) % 2 === 0;
+    const startMoving = seq % 2 === 0;
     if (startMoving) {
       const durationMs = this.pickMoveDurationMs(start, target);
       const staggerMs = Math.round(this.random() * 0.35 * durationMs);
