@@ -1,0 +1,63 @@
+---
+issueNumber: 1
+title: "Tools That Quietly Earn Their Keep"
+description: "Four everyday tools that remove friction without demanding your attention: local speech-to-text, deterministic shell cleaning, calm email triage, and selective notes."
+locale: "en"
+translationKey: "weekly-001"
+publishedAt: "2026-12-01"
+draft: false
+tags:
+  - everyday-ai
+  - local-first
+  - macOS
+  - productivity
+picks:
+  - name: "Ruum"
+    url: "https://ruum.jsonlee12138.com/"
+    verdict: "recommended"
+    oneLiner: "GPU-accelerated Treemap disk analyzer with safe AI-guided cleanup rules that never touch system invariants."
+    pricing: "open-source"
+  - name: "Handy"
+    url: "https://github.com/cjpais/Handy"
+    verdict: "recommended"
+    oneLiner: "Offline, push-to-talk speech-to-text running local Whisper models right on your machine."
+    pricing: "free"
+  - name: "OrbStack"
+    url: "https://orbstack.dev/"
+    verdict: "worth-trying"
+    oneLiner: "Fast, low-overhead Docker and Linux VM runner for macOS that stays silent until you actually need containers."
+    pricing: "freemium"
+  - name: "Zed"
+    url: "https://zed.dev/"
+    verdict: "watch"
+    oneLiner: "High-framerate Rust editor exploring collaborative editing and inline agent workflows without Electron bloat."
+    pricing: "open-source"
+---
+
+Welcome to the first issue of **Everyday AI Weekly**. Unlike news roundups that chase every model benchmark, this column tracks software and small AI helpers that quietly make daily life calmer and faster.
+
+## Why "Everyday AI" Starts Local
+
+Most people do not want another chat tab open all day. They want small, deterministic tools that finish one job cleanly and get out of the way.
+
+| Criterion       | Hype-driven AI app           | Calm everyday tool                |
+| --------------- | ---------------------------- | --------------------------------- |
+| Primary trigger | Demands constant prompting   | Triggered only when needed        |
+| Data boundary   | Uploads workspace by default | Local-first with explicit opt-in  |
+| Failure mode    | Hallucinates silently        | Fails loudly or falls back safely |
+
+## Quick Shell Check for Local Audio & Storage
+
+When testing local-first utilities on macOS, I keep a tiny sanity snippet to verify model cache footprint before keeping a tool in my daily dock:
+
+```bash
+du -sh ~/Library/Caches/* ~/.cache/* 2>/dev/null | sort -hr | head -n 10 && sysctl -n machdep.cpu.brand_string
+```
+
+### This Week's Principle
+
+If an assistant takes longer to configure than the chore it automates, delete it and keep the plain script.
+
+## Open Submissions
+
+If you built or rely on a calm everyday tool—open-source or indie—send it over via GitHub Issues so others can test it too.

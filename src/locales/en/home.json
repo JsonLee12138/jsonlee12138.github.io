@@ -21,6 +21,16 @@
     "viewAll": "View all products",
     "inspect": "Inspect"
   },
+  "writing": {
+    "heading": "Latest Writing",
+    "subheading": "Recent issues from Everyday AI Weekly and quiet engineering essays.",
+    "weeklyHeading": "Recent Weekly",
+    "essaysHeading": "Recent Essays",
+    "viewAllWeekly": "All weekly issues",
+    "viewAllEssays": "All essays",
+    "emptyWeekly": "No published weekly issues in this language yet.",
+    "emptyEssays": "No published essays in this language yet."
+  },
   "pillars": {
     "heading": "Digital Living Room",
     "productsTitle": "Products",
