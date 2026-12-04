@@ -25,5 +25,16 @@
     "rss": "RSS",
     "github": "GitHub",
     "x": "X"
+  },
+  "boot": {
+    "dialogLabel": "CRT 开机仪式",
+    "systemBadge": "CRT-84 // 引导自检",
+    "biosLine1": "JSONLEE PERSONAL SYSTEM · 版本 1994/2026",
+    "biosLine2": "内存自检 640K ... OK · 日常 AI 内核就绪",
+    "biosLine3": "「AI 不该只是为了在职场上替代人类——它应当安静地服务每个人的日常生活。」",
+    "biosLine4": "正在挂载数字客厅 ... 就绪",
+    "skipHint": "点击屏幕或按任意键跳过",
+    "replayButton": "重播开机",
+    "replayAriaLabel": "重播 CRT 开机仪式"
   }
 }

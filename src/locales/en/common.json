@@ -25,5 +25,16 @@
     "rss": "RSS",
     "github": "GitHub",
     "x": "X"
+  },
+  "boot": {
+    "dialogLabel": "CRT boot ceremony",
+    "systemBadge": "CRT-84 // BOOT ROM",
+    "biosLine1": "JSONLEE PERSONAL SYSTEM · REV 1994/2026",
+    "biosLine2": "MEMORY CHECK 640K ... OK · EVERYDAY AI KERNEL READY",
+    "biosLine3": "\"AI shouldn't exist to replace people at work — it should quietly serve everyone in everyday life.\"",
+    "biosLine4": "MOUNTING DIGITAL LIVING ROOM ... READY",
+    "skipHint": "Click or press any key to skip",
+    "replayButton": "Replay Boot",
+    "replayAriaLabel": "Replay CRT boot ceremony"
   }
 }

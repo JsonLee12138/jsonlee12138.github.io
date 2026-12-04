@@ -1,0 +1,321 @@
+/* 80/90s CRT boot pre-paint curtain (auto-cleared by CrtBootOverlay or 2600ms failsafe) */
+html[data-boot-pending="1"]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background-color: #000000;
+  pointer-events: auto;
+}
+
+html[data-boot-active="1"] {
+  overflow: hidden;
+}
+
+.crt-boot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background-color: #000000;
+  background-image: radial-gradient(
+    circle at 50% 48%,
+    rgba(88, 242, 182, 0.075) 0%,
+    rgba(0, 0, 0, 0.94) 68%,
+    #000000 100%
+  );
+  color: #f7f7f8;
+  font-family: var(--font-mono);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+  opacity: 1;
+  transition: opacity 550ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] {
+  opacity: 0;
+}
+
+.crt-boot-overlay[data-boot-skipping="true"] {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+/* Subtle horizontal CRT scanlines + edge vignette */
+.crt-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      rgba(0, 0, 0, 0.42) 1px,
+      rgba(0, 0, 0, 0.42) 3px
+    ),
+    radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.78) 100%);
+  opacity: 0.72;
+}
+
+/* Phase 1: Horizontal phosphor line power-on ignition */
+.crt-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%) scaleX(0.02);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(88, 242, 182, 0.7) 18%,
+    #ffffff 50%,
+    rgba(88, 242, 182, 0.7) 82%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 18px rgba(88, 242, 182, 0.85),
+    0 0 42px rgba(88, 242, 182, 0.4);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.crt-boot-overlay[data-boot-phase="POWER_ON"] .crt-beam {
+  animation: crt-power-ignition 350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Phase 2: BIOS POST 4-line phosphor readout */
+.crt-terminal {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 42rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  border-radius: 0.75rem;
+  background-color: rgba(5, 5, 7, 0.9);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.01) 35%,
+    transparent 100%
+  );
+  box-shadow:
+    0 24px 64px -20px rgba(0, 0, 0, 0.95),
+    0 0 40px -16px rgba(88, 242, 182, 0.22);
+  padding: 1.5rem 1.75rem;
+  opacity: 0;
+  transform: scale(0.985);
+  transition:
+    opacity 180ms ease-out,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.crt-boot-overlay[data-boot-phase="BIOS_POST"] .crt-terminal,
+.crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] .crt-terminal {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] .crt-terminal {
+  transform: scale(1.012);
+}
+
+.crt-terminal-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.125rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #a6a8b1;
+}
+
+.crt-terminal-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: #58f2b6;
+  box-shadow: 0 0 10px rgba(88, 242, 182, 0.85);
+}
+
+.crt-bios-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #d7dbe3;
+}
+
+.crt-bios-line {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.crt-boot-overlay[data-boot-phase="BIOS_POST"] .crt-bios-line,
+.crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] .crt-bios-line {
+  animation: crt-line-reveal 160ms ease-out forwards;
+}
+
+.crt-bios-line:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.crt-bios-line:nth-child(2) {
+  animation-delay: 220ms;
+}
+
+.crt-bios-line:nth-child(3) {
+  animation-delay: 480ms;
+  color: #58f2b6;
+  text-shadow: 0 0 12px rgba(88, 242, 182, 0.32);
+}
+
+.crt-bios-line:nth-child(4) {
+  animation-delay: 760ms;
+}
+
+.crt-cursor {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1em;
+  margin-left: 0.4ch;
+  vertical-align: -0.14em;
+  background-color: #58f2b6;
+  animation: crt-cursor-blink 680ms steps(2, start) infinite;
+}
+
+/* Phase 3: Glossy mirror specular wipe */
+.crt-mirror-sheen {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.05) 42%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(88, 242, 182, 0.14) 55%,
+    transparent 72%
+  );
+  transform: translateX(-110%);
+  opacity: 0;
+}
+
+.crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] .crt-mirror-sheen {
+  opacity: 1;
+  animation: crt-mirror-sweep 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.crt-skip-hint {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.3);
+  background-color: rgba(5, 5, 7, 0.85);
+  color: #a6a8b1;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.crt-skip-hint:hover,
+.crt-skip-hint:focus-visible {
+  color: #f7f7f8;
+  border-color: rgba(88, 242, 182, 0.65);
+  outline: none;
+}
+
+@keyframes crt-power-ignition {
+  0% {
+    opacity: 0.25;
+    transform: translateY(-50%) scaleX(0.02) scaleY(1);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(1) scaleY(1.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%) scaleX(1) scaleY(22);
+  }
+}
+
+@keyframes crt-line-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes crt-cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes crt-mirror-sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-boot-overlay,
+  .crt-terminal,
+  .crt-skip-hint {
+    transition-duration: 0.01ms;
+  }
+
+  .crt-beam,
+  .crt-bios-line,
+  .crt-cursor,
+  .crt-mirror-sheen {
+    animation: none !important;
+  }
+
+  .crt-boot-overlay[data-boot-phase="BIOS_POST"] .crt-bios-line,
+  .crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] .crt-bios-line {
+    opacity: 1;
+    transform: none;
+  }
+}

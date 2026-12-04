@@ -9,11 +9,15 @@ import "@fontsource/maple-mono/latin-500.css";
 import "@fontsource/newsreader/latin-400.css";
 import "../styles/tokens.css";
 import "../styles/mirror.css";
+import "../styles/crt.css";
 import { ClientRouter } from "astro:transitions";
+import { CrtBootOverlay } from "../components/boot/CrtBootOverlay";
+import { ReplayBootButton } from "../components/boot/ReplayBootButton";
 import {
   LOCALES,
   createTranslator,
   localePath,
+  pickNamespaceMessages,
   resolveLocaleSwitchTarget,
   resolveSectionFromSubpath,
   stripLocalePrefix,
@@ -50,6 +54,7 @@ const {
 } = Astro.props;
 
 const t = createTranslator(locale);
+const commonMessages = pickNamespaceMessages(locale, "common");
 const htmlLang = locale === "zh" ? "zh-CN" : "en";
 const switchLocale: Locale = locale === "en" ? "zh" : "en";
 const siteOrigin = (Astro.site?.toString() || "https://jsonlee12138.com").replace(/\/$/, "");
@@ -166,6 +171,22 @@ const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) {
             meta.setAttribute("content", theme === "dark" ? "#000000" : "#fafafa");
+          }
+
+          var skip =
+            Boolean(navigator.webdriver) ||
+            /bot|crawl|spider|slurp|bingpreview|mediapartners|lighthouse|headlesschrome|pagespeed|gtmetrix/i.test(
+              navigator.userAgent || "",
+            ) ||
+            (typeof window.matchMedia === "function" &&
+              window.matchMedia("(prefers-reduced-motion: reduce)").matches) ||
+            sessionStorage.getItem("blog:boot:played") === "1";
+
+          if (!skip) {
+            document.documentElement.dataset.bootPending = "1";
+            window.__blogBootFailsafe = window.setTimeout(function () {
+              delete document.documentElement.dataset.bootPending;
+            }, 2600);
           }
         } catch {}
       })();
@@ -335,11 +356,14 @@ const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
             {t("common.footer.x")}
           </a>
           <div class="flex items-center gap-3 empty:hidden" data-slot="replay-boot">
+            <ReplayBootButton client:load messages={commonMessages} />
             <slot name="footer-actions" />
           </div>
         </div>
       </div>
     </footer>
+
+    <CrtBootOverlay client:load messages={commonMessages} />
 
     <script>
       import {
@@ -399,6 +423,7 @@ const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
           if (!swapEvent.newDocument) return;
           swapEvent.newDocument.documentElement.dataset.theme = currentTheme;
           delete swapEvent.newDocument.documentElement.dataset.bootPending;
+          delete swapEvent.newDocument.documentElement.dataset.bootActive;
           const meta = swapEvent.newDocument.querySelector('meta[name="theme-color"]');
           if (meta) {
             meta.setAttribute("content", getThemeColor(currentTheme));
