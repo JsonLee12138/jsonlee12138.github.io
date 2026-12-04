@@ -253,7 +253,7 @@ export async function startOAuthTransaction(input: {
 
   const payloadB64 = toBase64Url(textEncoder.encode(JSON.stringify(txPayload)));
   const secret = resolveTxSigningSecret(input.env, creds.clientSecret);
-  const sig = await signHmacSha256Base64Url(secret, payloadB64);
+  const sig = await signHmacSha256Base64Url(secret, `oauth-tx:${payloadB64}`);
   const cookieValue = `${payloadB64}.${sig}`;
 
   const setCookieHeader = serializeCookie(OAUTH_TX_COOKIE_NAME, cookieValue, {
@@ -276,7 +276,7 @@ export async function startOAuthTransaction(input: {
   authorizeUrl.searchParams.set("code_challenge_method", "S256");
 
   if (input.provider === "github") {
-    authorizeUrl.searchParams.set("scope", "read:user user:email");
+    authorizeUrl.searchParams.set("scope", "read:user");
   } else {
     authorizeUrl.searchParams.set("response_type", "code");
     authorizeUrl.searchParams.set("scope", "openid profile email");
@@ -368,7 +368,7 @@ export async function verifyOAuthCallbackTx(input: {
   const payloadB64 = rawTxCookie.slice(0, dotIdx);
   const sig = rawTxCookie.slice(dotIdx + 1);
   const secret = resolveTxSigningSecret(input.env, creds.clientSecret);
-  const validSig = await verifyHmacSha256Base64Url(secret, payloadB64, sig);
+  const validSig = await verifyHmacSha256Base64Url(secret, `oauth-tx:${payloadB64}`, sig);
   if (!validSig) {
     return {
       ok: false,

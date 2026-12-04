@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AuthButtons } from "../src/components/comments/AuthButtons";
 import { CommentForm } from "../src/components/comments/CommentForm";
 import { UnifiedComments } from "../src/components/comments/UnifiedComments";
-import { probeOptionalAuthUser } from "../src/components/cursors/ws-client";
+import { PresenceWsClient, probeOptionalAuthUser } from "../src/components/cursors/ws-client";
 import { pickNamespaceMessages } from "../src/i18n";
 import type { BlogEnv } from "../src/lib/db/env";
 import { auditTypeScriptDbPortability } from "../src/lib/db/portability";
@@ -1239,6 +1239,204 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
         const source = readFileSync(resolve(dirPath, file), "utf8");
         expect(auditTypeScriptDbPortability(source, `src/lib/${dirName}/${file}`)).toEqual([]);
       }
+    }
+  });
+
+  it("omits non-UUID idempotency_key and placeholder remoteip from Turnstile siteverify and persists sanitized XSS-safe HTML", async () => {
+    const sqlite = createMigratedSqliteDb();
+    try {
+      const db = createD1Adapter(sqlite);
+      const env = createBaseEnv(db);
+      const capturedBodies: URLSearchParams[] = [];
+
+      const inspectTurnstileFetch: typeof fetch = async (_input, init) => {
+        capturedBodies.push(new URLSearchParams(String(init?.body ?? "")));
+        return new Response(JSON.stringify({ success: true, hostname: "jsonlee12138.com" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      };
+
+      // 1. Local dev / missing CF-Connecting-IP + client prefixed Idempotency-Key (`c_<uuid>`)
+      const noIpReq = new Request("https://jsonlee12138.com/api/comments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://jsonlee12138.com",
+          "Idempotency-Key": `c_${uuidv7()}`,
+        },
+        body: JSON.stringify({
+          contentSlug: TEST_SLUG,
+          locale: "en",
+          body: "Hello <script>alert(1)</script> and [x](javascript:alert(1))!",
+          authorName: "XSSProbe",
+          turnstileToken: "valid-turnstile-token",
+        }),
+      });
+
+      const res1 = await handleCommentsPost(noIpReq, env, {
+        resolveTarget: async () => ({ exists: true, discussionTerm: TEST_SLUG }),
+        turnstileFetch: inspectTurnstileFetch,
+      });
+      expect(res1.status).toBe(202);
+      const created1 = (await res1.json()) as { id: string };
+
+      expect(capturedBodies).toHaveLength(1);
+      expect(capturedBodies[0].get("secret")).toBe(env.TURNSTILE_SECRET_KEY);
+      expect(capturedBodies[0].get("response")).toBe("valid-turnstile-token");
+      expect(capturedBodies[0].has("idempotency_key")).toBe(false);
+      expect(capturedBodies[0].has("remoteip")).toBe(false);
+
+      // Verify persisted D1 row has sanitized HTML and turnstile_verified = 1
+      const persisted = sqlite
+        .prepare("SELECT body_sanitized_html, turnstile_verified FROM comments WHERE id = ?")
+        .get(created1.id) as { body_sanitized_html: string; turnstile_verified: number };
+      expect(persisted.turnstile_verified).toBe(1);
+      expect(persisted.body_sanitized_html).not.toContain("<script");
+      expect(persisted.body_sanitized_html).not.toContain("<a");
+      expect(persisted.body_sanitized_html).not.toContain("href=");
+      expect(persisted.body_sanitized_html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+
+      // 2. Request with real CF-Connecting-IP passes valid IP as remoteip while still omitting non-UUID Idempotency-Key
+      const withIpReq = buildCommentPostRequest({
+        idempotencyKey: `c_${uuidv7()}`,
+        ip: "203.0.113.42",
+      });
+      const res2 = await handleCommentsPost(withIpReq, env, {
+        resolveTarget: async () => ({ exists: true, discussionTerm: TEST_SLUG }),
+        turnstileFetch: inspectTurnstileFetch,
+      });
+      expect(res2.status).toBe(202);
+      expect(capturedBodies).toHaveLength(2);
+      expect(capturedBodies[1].get("remoteip")).toBe("203.0.113.42");
+      expect(capturedBodies[1].has("idempotency_key")).toBe(false);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("synchronizes PresenceWsClient auth state on login and tears down + reconnects socket on logout", async () => {
+    const sockets: Array<{
+      readyState: number;
+      sent: string[];
+      closed: Array<{ code?: number; reason?: string }>;
+      emit: (type: string, event?: unknown) => void;
+    }> = [];
+
+    class MockWs {
+      static CONNECTING = 0;
+      static OPEN = 1;
+      static CLOSING = 2;
+      static CLOSED = 3;
+
+      readyState = MockWs.CONNECTING;
+      sent: string[] = [];
+      closed: Array<{ code?: number; reason?: string }> = [];
+      private readonly listeners = new Map<string, Set<(event: unknown) => void>>();
+
+      constructor() {
+        sockets.push(this);
+      }
+
+      addEventListener(type: string, cb: (event: unknown) => void): void {
+        if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+        this.listeners.get(type)!.add(cb);
+      }
+
+      send(data: string): void {
+        this.sent.push(data);
+      }
+
+      close(code?: number, reason?: string): void {
+        this.readyState = MockWs.CLOSED;
+        this.closed.push({ code, reason });
+      }
+
+      emit(type: string, event: unknown = {}): void {
+        for (const cb of this.listeners.get(type) ?? []) {
+          cb(event);
+        }
+      }
+    }
+
+    vi.stubGlobal("window", {
+      location: { protocol: "https:", host: "jsonlee12138.com", pathname: "/" },
+      innerWidth: 1280,
+      innerHeight: 720,
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+      clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      setInterval: globalThis.setInterval.bind(globalThis),
+      clearInterval: globalThis.clearInterval.bind(globalThis),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    vi.stubGlobal("document", {
+      visibilityState: "visible",
+      documentElement: { lang: "en" },
+      querySelector: () => null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    vi.stubGlobal("navigator", { userAgent: "Macintosh; Intel Mac OS X 14_5" });
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {},
+    });
+    vi.stubGlobal("WebSocket", MockWs);
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(JSON.stringify({ authenticated: false, user: null }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+
+    try {
+      const client = new PresenceWsClient();
+      client.start();
+      expect(sockets).toHaveLength(1);
+
+      const firstWs = sockets[0];
+      firstWs.readyState = MockWs.OPEN;
+      firstWs.emit("open");
+      firstWs.emit("message", {
+        data: JSON.stringify({
+          t: "welcome",
+          self: {
+            sid: "s1",
+            style: 0,
+            color: 0,
+            name: "Mac · Owl #01",
+            auth: false,
+            route: "/",
+            section: "home",
+            x: 0.5,
+            y: 0.5,
+          },
+          peers: [],
+          onlineCount: 1,
+        }),
+      });
+
+      // Login sync updates authUser, self.name, self.auth, and broadcasts pref
+      client.syncAuthState({ userId: "usr_1", displayName: "JsonLee" });
+      expect(client.getSnapshot().authUser).toEqual({ userId: "usr_1", displayName: "JsonLee" });
+      expect(client.getSnapshot().self?.auth).toBe(true);
+      expect(client.getSnapshot().self?.name).toBe("JsonLee");
+      expect(firstWs.sent.some((f) => f.includes('"t":"pref"') && f.includes("JsonLee"))).toBe(
+        true,
+      );
+
+      // Logout sync clears authUser & self, closes old authenticated socket, and opens a fresh anonymous socket
+      client.syncAuthState(null);
+      expect(client.getSnapshot().authUser).toBeNull();
+      expect(client.getSnapshot().self).toBeNull();
+      expect(firstWs.closed).toEqual([{ code: 1000, reason: "auth_logout" }]);
+      expect(sockets).toHaveLength(2);
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

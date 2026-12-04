@@ -323,7 +323,8 @@ export async function handleCommentsPost(
   }
 
   // Step 2: Optional session lookup -> actorScope
-  const clientIp = request.headers.get("CF-Connecting-IP")?.trim() || "local-dev-anonymous";
+  const cfConnectingIp = request.headers.get("CF-Connecting-IP")?.trim() || undefined;
+  const clientIp = cfConnectingIp || "local-dev-anonymous";
   const ipHash = await computePresenceIpHash(clientIp, env.IP_HASH_SECRET);
   const nowFn = options.now ?? (() => new Date());
   const session = await resolveSessionFromRequest(request, env, { now: nowFn });
@@ -390,8 +391,7 @@ export async function handleCommentsPost(
       secretKey: env.TURNSTILE_SECRET_KEY,
       siteOrigin: env.SITE_ORIGIN,
       requestUrl: request.url,
-      remoteIp: clientIp,
-      idempotencyKey: rawIdempotencyKey,
+      remoteIp: cfConnectingIp,
     },
     {
       fetch: options.turnstileFetch,
@@ -403,7 +403,6 @@ export async function handleCommentsPost(
       {
         error: "Turnstile verification failed.",
         code: "turnstile_failed",
-        reason: turnstileResult.reason,
       },
       403,
     );

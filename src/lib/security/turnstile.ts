@@ -13,6 +13,8 @@ const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/sit
 const DEFAULT_SITE_ORIGIN = "https://jsonlee12138.com";
 export const TURNSTILE_TIMEOUT_MS = 5000;
 const MAX_TURNSTILE_TOKEN_LENGTH = 2048;
+const RFC4122_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface TurnstileVerifyInput {
   token: string | null | undefined;
@@ -135,11 +137,13 @@ export async function verifyTurnstileToken(
   const form = new URLSearchParams();
   form.set("secret", secretKey);
   form.set("response", token);
-  if (input.remoteIp && input.remoteIp.trim()) {
-    form.set("remoteip", input.remoteIp.trim());
+  const trimmedRemoteIp = input.remoteIp?.trim();
+  if (trimmedRemoteIp && (trimmedRemoteIp.includes(".") || trimmedRemoteIp.includes(":"))) {
+    form.set("remoteip", trimmedRemoteIp);
   }
-  if (input.idempotencyKey && input.idempotencyKey.trim()) {
-    form.set("idempotency_key", input.idempotencyKey.trim());
+  const trimmedIdem = input.idempotencyKey?.trim();
+  if (trimmedIdem && RFC4122_UUID_RE.test(trimmedIdem)) {
+    form.set("idempotency_key", trimmedIdem);
   }
 
   let response: Response;

@@ -226,6 +226,11 @@ export function CommentForm({
       return;
     }
 
+    if (normalizedSiteKey && !turnstileToken) {
+      setFeedback({ kind: "error", text: t("comments.compose.turnstileFailed") });
+      return;
+    }
+
     setSubmitting(true);
     setFeedback(null);
 
