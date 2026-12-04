@@ -1,0 +1,165 @@
+---
+import BaseLayout from "./BaseLayout.astro";
+import { createTranslator, localePath, type Locale } from "../i18n";
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  subpath?: string;
+  alternatePaths?: Partial<Record<Locale, string>>;
+  hasTargetTranslation?: boolean;
+  publishedAt?: string;
+  updatedAt?: string;
+  readingTimeMinutes?: number;
+  backHref?: string;
+  backLabel?: string;
+  contentLocale?: Locale;
+  originalHref?: string;
+  eyebrow?: string;
+  tags?: string[];
+}
+
+const {
+  locale,
+  title,
+  description,
+  subpath,
+  alternatePaths,
+  hasTargetTranslation = true,
+  publishedAt,
+  updatedAt,
+  readingTimeMinutes,
+  backHref,
+  backLabel,
+  contentLocale,
+  originalHref,
+  eyebrow,
+  tags = [],
+} = Astro.props;
+
+const t = createTranslator(locale);
+const resolvedBackHref = backHref ?? localePath(locale);
+const resolvedBackLabel = backLabel ?? t("editorial.nav.backFallback");
+const showMonolingualNotice = Boolean(contentLocale && contentLocale !== locale);
+const sourceLocaleName = contentLocale === "zh" ? "中文" : "English";
+const hasTocSlot = Astro.slots.has("toc");
+const hasCommentsSlot = Astro.slots.has("comments");
+---
+
+<BaseLayout
+  locale={locale}
+  title={title}
+  description={description}
+  subpath={subpath}
+  alternatePaths={alternatePaths}
+  hasTargetTranslation={hasTargetTranslation}
+  ogType="article"
+  publishedTime={publishedAt}
+  quietMode={true}
+>
+  <article class="mx-auto w-full max-w-[68ch]">
+    <div class="mb-8 flex items-center justify-between gap-4">
+      <a
+        href={resolvedBackHref}
+        class="inline-flex items-center gap-1.5 font-mono text-xs text-ink-secondary hover:text-ink transition-colors"
+      >
+        <span aria-hidden="true">←</span>
+        <span>{resolvedBackLabel}</span>
+      </a>
+    </div>
+
+    {
+      showMonolingualNotice && (
+        <aside class="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-hairline bg-surface px-4 py-3 text-xs text-ink-secondary">
+          <span>{t("editorial.notice.monolingual", { sourceLocale: sourceLocaleName })}</span>
+          {originalHref && (
+            <a
+              href={originalHref}
+              class="font-mono text-ink underline decoration-rim underline-offset-4 hover:text-phosphor"
+            >
+              {t("editorial.notice.readOriginal")}
+            </a>
+          )}
+        </aside>
+      )
+    }
+
+    <header class="space-y-4 border-b border-hairline pb-8">
+      {
+        eyebrow && (
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">{eyebrow}</p>
+        )
+      }
+      <h1 class="font-display text-4xl sm:text-5xl tracking-tight leading-[1.12] text-ink">
+        {title}
+      </h1>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs text-ink-muted">
+        {
+          publishedAt && (
+            <span>
+              {t("editorial.meta.published")} <time datetime={publishedAt}>{publishedAt}</time>
+            </span>
+          )
+        }
+        {
+          updatedAt && (
+            <span>
+              {t("editorial.meta.updated")} <time datetime={updatedAt}>{updatedAt}</time>
+            </span>
+          )
+        }
+        {
+          typeof readingTimeMinutes === "number" && (
+            <span>{t("editorial.meta.readingTime", { minutes: readingTimeMinutes })}</span>
+          )
+        }
+      </div>
+      {
+        tags.length > 0 && (
+          <ul class="flex flex-wrap gap-2 pt-1" role="list">
+            {tags.map((tag) => (
+              <li class="rounded-full border border-hairline bg-surface px-2.5 py-0.5 font-mono text-[11px] text-ink-secondary">
+                #{tag}
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      <slot name="header-extra" />
+    </header>
+
+    {
+      hasTocSlot && (
+        <aside
+          aria-label={t("editorial.toc.heading")}
+          class="my-8 rounded-lg border border-hairline bg-surface px-5 py-4"
+        >
+          <p class="mb-2.5 font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">
+            {t("editorial.toc.heading")}
+          </p>
+          <slot name="toc" />
+        </aside>
+      )
+    }
+
+    <div class="reading-prose mt-10">
+      <slot />
+    </div>
+
+    <section
+      class="mt-16 border-t border-hairline pt-10"
+      data-slot="comments"
+      aria-label={t("editorial.comments.heading")}
+    >
+      {
+        hasCommentsSlot && (
+          <>
+            <h2 class="mb-6 font-display text-2xl text-ink">{t("editorial.comments.heading")}</h2>
+            <slot name="comments" />
+          </>
+        )
+      }
+    </section>
+  </article>
+</BaseLayout>

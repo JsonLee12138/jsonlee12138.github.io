@@ -1,15 +1,29 @@
 {
   "site": {
-    "name": "JsonLee"
+    "name": "JsonLee",
+    "skipToContent": "跳至正文"
   },
   "nav": {
     "home": "首页",
     "products": "产品",
     "weekly": "周刊",
     "essays": "随笔",
-    "switchLanguage": "EN"
+    "primaryLabel": "主导航",
+    "menuToggle": "切换导航菜单",
+    "switchLanguage": "EN",
+    "switchLanguageLabel": "切换语言为英文",
+    "switchLanguageFallback": "当前内容暂无英文译文，前往英文{section}列表"
+  },
+  "theme": {
+    "dark": "暗黑",
+    "light": "浅色",
+    "switchToLight": "切换至浅色阅读模式",
+    "switchToDark": "切换至钢琴镜面黑模式"
   },
   "footer": {
-    "copyright": "© {year} JsonLee"
+    "copyright": "© {year} JsonLee",
+    "rss": "RSS",
+    "github": "GitHub",
+    "x": "X"
   }
 }

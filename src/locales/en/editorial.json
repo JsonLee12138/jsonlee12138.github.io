@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "readingTime": "{minutes} min read",
+    "published": "Published",
+    "updated": "Updated"
+  },
+  "toc": {
+    "heading": "On this page"
+  },
+  "notice": {
+    "monolingual": "This article is currently published in its original language ({sourceLocale}).",
+    "readOriginal": "Read original"
+  },
+  "comments": {
+    "heading": "Discussion"
+  },
+  "nav": {
+    "backFallback": "Back"
+  }
+}

@@ -7,6 +7,15 @@
     "eyebrow": "日常 AI · 个人系统",
     "title": "安静地服务日常生活。",
     "manifesto": "AI 不该只是为了在职场上替代人类——它应当安静地服务每个人的日常生活。",
-    "status": "Phase 1 基座 · {localeLabel}"
+    "status": "日常 AI · {localeLabel}"
+  },
+  "pillars": {
+    "heading": "数字客厅索引",
+    "productsTitle": "自研产品",
+    "productsSummary": "本地优先、讲究工程品味的日常 AI 伴侣与独立软件矩阵。",
+    "weeklyTitle": "日常好物周刊",
+    "weeklySummary": "持续发掘并实测真正顺手、能融入日常生活的实用软件与 AI 工具。",
+    "essaysTitle": "思考与随笔",
+    "essaysSummary": "关于软件造物、设计系统与 Build in Public 实践的安静长文。"
   }
 }

@@ -1,16 +1,20 @@
 import enCommon from "../locales/en/common.json";
+import enEditorial from "../locales/en/editorial.json";
 import enHome from "../locales/en/home.json";
 import zhCommon from "../locales/zh/common.json";
+import zhEditorial from "../locales/zh/editorial.json";
 import zhHome from "../locales/zh/home.json";
 import type { DotPaths, Locale, TranslateFn } from "./types";
 
 export type { Locale, TranslateFn };
 
 export const LOCALES: readonly Locale[] = ["en", "zh"] as const;
+export const SITE_SECTIONS = ["products", "weekly", "essays"] as const;
+export type SiteSection = (typeof SITE_SECTIONS)[number];
 
 const RESOURCES = {
-  en: { common: enCommon, home: enHome },
-  zh: { common: zhCommon, home: zhHome },
+  en: { common: enCommon, home: enHome, editorial: enEditorial },
+  zh: { common: zhCommon, home: zhHome, editorial: zhEditorial },
 } as const;
 
 export type LocaleResourceTree = typeof RESOURCES.en;
@@ -81,4 +85,104 @@ export function localePath(locale: Locale, subpath = ""): string {
     return prefix || "/";
   }
   return `${prefix}/${clean}`;
+}
+
+export function stripLocalePrefix(pathname: string): { locale: Locale; subpath: string } {
+  const clean = pathname.replace(/^\/+/, "").replace(/\/+$/, "");
+  if (clean === "zh") {
+    return { locale: "zh", subpath: "" };
+  }
+  if (clean.startsWith("zh/")) {
+    return { locale: "zh", subpath: clean.slice(3) };
+  }
+  if (clean === "en") {
+    return { locale: "en", subpath: "" };
+  }
+  if (clean.startsWith("en/")) {
+    return { locale: "en", subpath: clean.slice(3) };
+  }
+  return { locale: "en", subpath: clean };
+}
+
+export function resolveSectionFromSubpath(subpath: string): SiteSection | null {
+  const firstSegment = subpath.replace(/^\/+/, "").split("/")[0];
+  return (SITE_SECTIONS as readonly string[]).includes(firstSegment)
+    ? (firstSegment as SiteSection)
+    : null;
+}
+
+export interface LocaleSwitchOptions {
+  currentLocale: Locale;
+  targetLocale: Locale;
+  subpath?: string;
+  alternatePaths?: Partial<Record<Locale, string>>;
+  hasTargetTranslation?: boolean;
+  sectionFallback?: SiteSection;
+}
+
+export interface LocaleSwitchResult {
+  href: string;
+  isFallback: boolean;
+  targetLocale: Locale;
+}
+
+export function resolveLocaleSwitchTarget({
+  targetLocale,
+  subpath = "",
+  alternatePaths,
+  hasTargetTranslation = true,
+  sectionFallback,
+}: LocaleSwitchOptions): LocaleSwitchResult {
+  const explicitTarget = alternatePaths?.[targetLocale];
+  if (explicitTarget) {
+    return {
+      href: explicitTarget,
+      isFallback: !hasTargetTranslation,
+      targetLocale,
+    };
+  }
+
+  if (!hasTargetTranslation) {
+    const section = sectionFallback ?? resolveSectionFromSubpath(subpath);
+    return {
+      href: section ? localePath(targetLocale, section) : localePath(targetLocale),
+      isFallback: true,
+      targetLocale,
+    };
+  }
+
+  return {
+    href: localePath(targetLocale, subpath),
+    isFallback: false,
+    targetLocale,
+  };
+}
+
+export interface TranslatableEntry {
+  slug: string;
+  locale: Locale;
+  translationKey?: string;
+}
+
+export function buildArticleLocaleSwitchPaths<T extends TranslatableEntry>(options: {
+  section: SiteSection;
+  entry: T;
+  allEntries: readonly T[];
+}): Record<Locale, string> {
+  const { section, entry, allEntries } = options;
+  const selfPath = localePath(entry.locale, `${section}/${entry.slug}`);
+  const otherLocale: Locale = entry.locale === "en" ? "zh" : "en";
+
+  const matched = entry.translationKey
+    ? allEntries.find(
+        (candidate) =>
+          candidate.locale === otherLocale && candidate.translationKey === entry.translationKey,
+      )
+    : undefined;
+
+  const otherPath = matched
+    ? localePath(otherLocale, `${section}/${matched.slug}`)
+    : localePath(otherLocale, section);
+
+  return entry.locale === "en" ? { en: selfPath, zh: otherPath } : { en: otherPath, zh: selfPath };
 }

@@ -1,15 +1,29 @@
 {
   "site": {
-    "name": "JsonLee"
+    "name": "JsonLee",
+    "skipToContent": "Skip to content"
   },
   "nav": {
     "home": "Home",
     "products": "Products",
     "weekly": "Weekly",
     "essays": "Essays",
-    "switchLanguage": "中文"
+    "primaryLabel": "Primary navigation",
+    "menuToggle": "Toggle navigation menu",
+    "switchLanguage": "中文",
+    "switchLanguageLabel": "Switch language to Chinese",
+    "switchLanguageFallback": "No translation available; go to Chinese {section} list"
+  },
+  "theme": {
+    "dark": "Dark",
+    "light": "Light",
+    "switchToLight": "Switch to light reading mode",
+    "switchToDark": "Switch to glossy mirror dark mode"
   },
   "footer": {
-    "copyright": "© {year} JsonLee"
+    "copyright": "© {year} JsonLee",
+    "rss": "RSS",
+    "github": "GitHub",
+    "x": "X"
   }
 }

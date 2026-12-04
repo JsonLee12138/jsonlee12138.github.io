@@ -1,21 +1,102 @@
 ---
 import "../styles/tokens.css";
-import { LOCALES, createTranslator, localePath, type Locale } from "../i18n";
+import "../styles/mirror.css";
+import { ClientRouter } from "astro:transitions";
+import {
+  LOCALES,
+  createTranslator,
+  localePath,
+  resolveLocaleSwitchTarget,
+  resolveSectionFromSubpath,
+  type Locale,
+} from "../i18n";
 
 interface Props {
   locale: Locale;
   title: string;
   description: string;
   subpath?: string;
+  alternatePaths?: Partial<Record<Locale, string>>;
+  hasTargetTranslation?: boolean;
+  ogType?: "website" | "article";
+  publishedTime?: string;
+  robots?: string;
+  quietMode?: boolean;
 }
 
-const { locale, title, description, subpath = "" } = Astro.props;
+const {
+  locale,
+  title,
+  description,
+  subpath = "",
+  alternatePaths,
+  hasTargetTranslation = true,
+  ogType = "website",
+  publishedTime,
+  robots,
+  quietMode = false,
+} = Astro.props;
+
 const t = createTranslator(locale);
 const htmlLang = locale === "zh" ? "zh-CN" : "en";
 const switchLocale: Locale = locale === "en" ? "zh" : "en";
 const siteOrigin = (Astro.site?.toString() || "https://jsonlee12138.com").replace(/\/$/, "");
-const canonicalUrl = `${siteOrigin}${localePath(locale, subpath)}`;
+const currentPath = alternatePaths?.[locale] ?? localePath(locale, subpath);
+const canonicalUrl = `${siteOrigin}${currentPath}`;
 const currentYear = new Date().getUTCFullYear();
+
+const switchTarget = resolveLocaleSwitchTarget({
+  currentLocale: locale,
+  targetLocale: switchLocale,
+  subpath,
+  alternatePaths,
+  hasTargetTranslation,
+});
+
+const activeSection = resolveSectionFromSubpath(subpath);
+const navItems = [
+  { key: "home", href: localePath(locale), label: t("common.nav.home"), active: subpath === "" },
+  {
+    key: "products",
+    href: localePath(locale, "products"),
+    label: t("common.nav.products"),
+    active: activeSection === "products",
+  },
+  {
+    key: "weekly",
+    href: localePath(locale, "weekly"),
+    label: t("common.nav.weekly"),
+    active: activeSection === "weekly",
+  },
+  {
+    key: "essays",
+    href: localePath(locale, "essays"),
+    label: t("common.nav.essays"),
+    active: activeSection === "essays",
+  },
+] as const;
+
+const sectionTitleMap = {
+  products: t("common.nav.products"),
+  weekly: t("common.nav.weekly"),
+  essays: t("common.nav.essays"),
+} as const;
+
+const fallbackSection = activeSection ? sectionTitleMap[activeSection] : "";
+const switchAriaLabel = switchTarget.isFallback
+  ? t("common.nav.switchLanguageFallback", { section: fallbackSection })
+  : t("common.nav.switchLanguageLabel");
+
+const ogLocaleMap: Record<Locale, string> = {
+  en: "en_US",
+  zh: "zh_CN",
+};
+
+const hreflangLocales: readonly Locale[] = hasTargetTranslation ? LOCALES : [locale];
+const xDefaultHref = hasTargetTranslation
+  ? `${siteOrigin}${alternatePaths?.en ?? localePath("en", subpath)}`
+  : canonicalUrl;
+const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
 ---
 
 <!doctype html>
@@ -26,14 +107,60 @@ const currentYear = new Date().getUTCFullYear();
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#000000" />
+    {robots && <meta name="robots" content={robots} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalUrl} />
     {
-      LOCALES.map((loc) => (
-        <link rel="alternate" hreflang={loc} href={`${siteOrigin}${localePath(loc, subpath)}`} />
+      hreflangLocales.map((loc) => (
+        <link
+          rel="alternate"
+          hreflang={loc}
+          href={`${siteOrigin}${alternatePaths?.[loc] ?? localePath(loc, subpath)}`}
+        />
       ))
     }
-    <link rel="alternate" hreflang="x-default" href={`${siteOrigin}${localePath("en", subpath)}`} />
+    <link rel="alternate" hreflang="x-default" href={xDefaultHref} />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={t("common.site.name")} />
+    <meta property="og:locale" content={ogLocaleMap[locale]} />
+    {
+      hasTargetTranslation && (
+        <meta property="og:locale:alternate" content={ogLocaleMap[switchLocale]} />
+      )
+    }
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    {ogType === "article" && publishedTime && (
+      <meta property="article:published_time" content={publishedTime} />
+    )}
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-serif/400.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-serif/400-italic.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource/newsreader/400.css"
+    />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/400.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/500.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/600.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/maple-mono/400.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/maple-mono/500.css" />
+
+    <ClientRouter />
+
     <script is:inline>
       (function () {
         try {
@@ -49,43 +176,273 @@ const currentYear = new Date().getUTCFullYear();
     </script>
   </head>
   <body class="min-h-screen bg-canvas text-ink antialiased flex flex-col">
-    <header class="border-b border-hairline bg-surface">
-      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-        <a href={localePath(locale)} class="font-mono text-sm font-semibold tracking-tight text-ink">
-          {t("common.site.name")}
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:border focus:border-rim focus:bg-surface focus:px-3 focus:py-2 focus:text-xs focus:text-ink"
+    >
+      {t("common.site.skipToContent")}
+    </a>
+
+    <header class="mirror-nav sticky top-0 z-40">
+      <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3.5">
+        <a
+          href={localePath(locale)}
+          class="inline-flex items-center gap-2 font-mono text-sm font-medium tracking-tight text-ink shrink-0"
+        >
+          <span class="h-2 w-2 rounded-full bg-phosphor" aria-hidden="true"></span>
+          <span>{t("common.site.name")}</span>
         </a>
-        <nav aria-label="Primary" class="flex items-center gap-6 text-sm text-ink-secondary">
-          <a href={localePath(locale)} class="hover:text-ink transition-colors">
-            {t("common.nav.home")}
-          </a>
-          <a href={localePath(locale, "products")} class="hover:text-ink transition-colors">
-            {t("common.nav.products")}
-          </a>
-          <a href={localePath(locale, "weekly")} class="hover:text-ink transition-colors">
-            {t("common.nav.weekly")}
-          </a>
-          <a href={localePath(locale, "essays")} class="hover:text-ink transition-colors">
-            {t("common.nav.essays")}
-          </a>
+
+        <nav
+          aria-label={t("common.nav.primaryLabel")}
+          class="hidden md:flex items-center gap-6 text-sm"
+        >
+          {
+            navItems.map((item) => (
+              <a
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+                class:list={[
+                  "transition-colors",
+                  item.active ? "text-ink font-medium" : "text-ink-secondary hover:text-ink",
+                ]}
+              >
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            data-theme-toggle
+            data-label-light={t("common.theme.switchToLight")}
+            data-label-dark={t("common.theme.switchToDark")}
+            data-text-dark={t("common.theme.dark")}
+            data-text-light={t("common.theme.light")}
+            aria-label={t("common.theme.switchToLight")}
+            aria-pressed="false"
+            class="mirror-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs text-ink-secondary hover:text-ink cursor-pointer"
+          >
+            <svg
+              data-theme-icon="dark"
+              class="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg
+              data-theme-icon="light"
+              class="hidden h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <span data-theme-label>{t("common.theme.dark")}</span>
+          </button>
+
           <a
-            href={localePath(switchLocale, subpath)}
-            class="rounded border border-hairline px-2.5 py-1 font-mono text-xs text-ink hover:border-rim transition-colors"
+            href={switchTarget.href}
+            aria-label={switchAriaLabel}
+            title={switchAriaLabel}
+            class="mirror-pill inline-flex items-center rounded-full px-3 py-1 font-mono text-xs text-ink hover:text-ink"
           >
             {t("common.nav.switchLanguage")}
           </a>
-        </nav>
+
+          <button
+            type="button"
+            data-mobile-menu-toggle
+            aria-expanded="false"
+            aria-controls="mobile-nav-panel"
+            aria-label={t("common.nav.menuToggle")}
+            class="mirror-pill inline-flex md:hidden items-center justify-center rounded-full p-1.5 text-ink-secondary hover:text-ink cursor-pointer"
+          >
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
       </div>
+
+      <nav
+        id="mobile-nav-panel"
+        aria-label={t("common.nav.primaryLabel")}
+        hidden
+        class="md:hidden border-t border-hairline bg-surface px-6 py-4"
+      >
+        <div class="flex flex-col gap-3 text-sm">
+          {
+            navItems.map((item) => (
+              <a
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+                class:list={[
+                  "py-1 transition-colors",
+                  item.active ? "text-ink font-medium" : "text-ink-secondary hover:text-ink",
+                ]}
+              >
+                {item.label}
+              </a>
+            ))
+          }
+        </div>
+      </nav>
     </header>
 
-    <main class="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 py-20">
+    <main
+      id="main-content"
+      data-reading-quiet={quietMode ? "true" : undefined}
+      class="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-14 sm:py-20"
+    >
       <slot />
     </main>
 
     <footer class="border-t border-hairline bg-surface">
-      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-5 text-xs text-ink-muted">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-ink-muted">
         <span>{t("common.footer.copyright", { year: currentYear })}</span>
-        <span class="font-mono">jsonlee12138.com</span>
+        <div class="flex flex-wrap items-center gap-4 font-mono">
+          <a href={rssHref} class="text-ink-secondary hover:text-ink transition-colors">
+            {t("common.footer.rss")}
+          </a>
+          <a
+            href="https://github.com/JsonLee12138"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-ink-secondary hover:text-ink transition-colors"
+          >
+            {t("common.footer.github")}
+          </a>
+          <a
+            href="https://x.com/json_lee12138"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-ink-secondary hover:text-ink transition-colors"
+          >
+            {t("common.footer.x")}
+          </a>
+          <div class="flex items-center gap-3 empty:hidden" data-slot="replay-boot">
+            <slot name="footer-actions" />
+          </div>
+        </div>
       </div>
     </footer>
+
+    <script>
+      import {
+        THEME_STORAGE_KEY,
+        applyThemeToDocument,
+        getThemeColor,
+        readDocumentTheme,
+        resolveStoredTheme,
+        toggleTheme,
+      } from "../lib/theme";
+
+      function syncThemeControls() {
+        const theme = readDocumentTheme(document);
+        const isLight = theme === "light";
+
+        document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(isLight));
+          const nextLabel = isLight ? btn.dataset.labelDark : btn.dataset.labelLight;
+          if (nextLabel) {
+            btn.setAttribute("aria-label", nextLabel);
+          }
+          const labelSpan = btn.querySelector<HTMLElement>("[data-theme-label]");
+          if (labelSpan) {
+            labelSpan.textContent = isLight
+              ? (btn.dataset.textLight ?? "Light")
+              : (btn.dataset.textDark ?? "Dark");
+          }
+          const darkIcon = btn.querySelector<SVGElement>('[data-theme-icon="dark"]');
+          const lightIcon = btn.querySelector<SVGElement>('[data-theme-icon="light"]');
+          if (darkIcon && lightIcon) {
+            darkIcon.classList.toggle("hidden", isLight);
+            lightIcon.classList.toggle("hidden", !isLight);
+          }
+        });
+      }
+
+      function closeMobileMenu() {
+        const panel = document.getElementById("mobile-nav-panel");
+        const toggle = document.querySelector<HTMLButtonElement>("[data-mobile-menu-toggle]");
+        if (panel) panel.hidden = true;
+        if (toggle) toggle.setAttribute("aria-expanded", "false");
+      }
+
+      const globalState = window as Window & { __blogThemeListenersBound?: boolean };
+      if (!globalState.__blogThemeListenersBound) {
+        globalState.__blogThemeListenersBound = true;
+
+        document.addEventListener("astro:before-swap", (event) => {
+          closeMobileMenu();
+          const currentTheme = readDocumentTheme(document);
+          const swapEvent = event as Event & { newDocument?: Document };
+          if (!swapEvent.newDocument) return;
+          swapEvent.newDocument.documentElement.dataset.theme = currentTheme;
+          delete swapEvent.newDocument.documentElement.dataset.bootPending;
+          const meta = swapEvent.newDocument.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute("content", getThemeColor(currentTheme));
+          }
+        });
+
+        document.addEventListener("astro:page-load", () => {
+          try {
+            const stored = resolveStoredTheme(localStorage.getItem(THEME_STORAGE_KEY));
+            applyThemeToDocument(document, stored);
+          } catch {
+            // ignore storage errors
+          }
+          syncThemeControls();
+        });
+
+        document.addEventListener("click", (event) => {
+          const target = event.target as Element | null;
+          if (!target) return;
+
+          const themeBtn = target.closest<HTMLButtonElement>("[data-theme-toggle]");
+          if (themeBtn) {
+            const next = toggleTheme(readDocumentTheme(document));
+            applyThemeToDocument(document, next);
+            try {
+              localStorage.setItem(THEME_STORAGE_KEY, next);
+            } catch {
+              // ignore storage errors
+            }
+            syncThemeControls();
+            return;
+          }
+
+          const menuBtn = target.closest<HTMLButtonElement>("[data-mobile-menu-toggle]");
+          if (menuBtn) {
+            const panel = document.getElementById("mobile-nav-panel");
+            if (!panel) return;
+            const expanded = menuBtn.getAttribute("aria-expanded") === "true";
+            menuBtn.setAttribute("aria-expanded", String(!expanded));
+            panel.hidden = expanded;
+          }
+        });
+      }
+
+      syncThemeControls();
+    </script>
   </body>
 </html>

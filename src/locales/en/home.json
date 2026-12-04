@@ -7,6 +7,15 @@
     "eyebrow": "EVERYDAY AI · PERSONAL SYSTEM",
     "title": "Quietly serving everyday life.",
     "manifesto": "AI shouldn't exist to replace people at work — it should quietly serve everyone in everyday life.",
-    "status": "Phase 1 Foundation · {localeLabel}"
+    "status": "Everyday AI · {localeLabel}"
+  },
+  "pillars": {
+    "heading": "Digital Living Room",
+    "productsTitle": "Products",
+    "productsSummary": "Local-first utilities and Everyday AI companions crafted with care.",
+    "weeklyTitle": "Weekly",
+    "weeklySummary": "Hands-on software picks and practical AI tools worth using every day.",
+    "essaysTitle": "Essays",
+    "essaysSummary": "Calm long-form notes on software craft, design systems, and building in public."
   }
 }
