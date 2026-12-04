@@ -1,14 +1,30 @@
+import type { Locale } from "../../i18n/types";
 import {
+  clampColorIndex,
   clampNormalizedCoord,
+  clampStyleIndex,
+  detectOsHintFromUserAgent,
   inferSectionFromRoute,
+  sanitizeName,
   sanitizeRoute,
   sanitizeSection,
   type CursorPrefInput,
+  type PresenceAuthUser,
   type PresencePeer,
   type ServerFrame,
 } from "../../lib/presence/protocol";
 
 export type PresenceConnectionStatus = "idle" | "connecting" | "connected" | "degraded";
+
+export type CursorSectionKind =
+  | "product-ruum"
+  | "product-tuulik"
+  | "product-lernstoff"
+  | "product-jolio"
+  | "products"
+  | "weekly"
+  | "essays"
+  | "home";
 
 export interface PeerState extends PresencePeer {
   lastUpdatedAt: number;
@@ -22,7 +38,14 @@ export interface PresenceSnapshot {
   currentRoute: string;
   currentSection: string;
   connectionCount: number;
+  pref: CursorPrefInput;
+  hidden: boolean;
+  authUser: PresenceAuthUser | null;
 }
+
+export const CURSORS_PREF_STORAGE_KEY = "blog:cursors:pref";
+export const CURSORS_HIDDEN_STORAGE_KEY = "blog:cursors:hidden";
+export const AUTH_ME_ENDPOINT = "/api/auth/me";
 
 export const MOVE_THROTTLE_MS = 66;
 export const IDLE_CUTOFF_MS = 3_000;
@@ -54,27 +77,212 @@ export function computeReconnectDelayMs(attempt: number, randomValue = Math.rand
   return Math.round(capped * jitterFactor);
 }
 
+export function sanitizeCursorPref(raw: unknown): CursorPrefInput {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {};
+  }
+  const obj = raw as Record<string, unknown>;
+  const pref: CursorPrefInput = {};
+  const style = clampStyleIndex(obj.style);
+  const color = clampColorIndex(obj.color);
+  const name = sanitizeName(obj.name);
+  if (style !== undefined) {
+    pref.style = style;
+  }
+  if (color !== undefined) {
+    pref.color = color;
+  }
+  if (name !== null) {
+    pref.name = name;
+  }
+  return pref;
+}
+
+export function readStoredPref(): CursorPrefInput {
+  if (typeof localStorage === "undefined") {
+    return {};
+  }
+  try {
+    const raw = localStorage.getItem(CURSORS_PREF_STORAGE_KEY);
+    if (!raw) {
+      return {};
+    }
+    return sanitizeCursorPref(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
+export function writeStoredPref(pref: CursorPrefInput): void {
+  if (typeof localStorage === "undefined") {
+    return;
+  }
+  try {
+    const clean = sanitizeCursorPref(pref);
+    if (clean.style === undefined && clean.color === undefined && clean.name === undefined) {
+      localStorage.removeItem(CURSORS_PREF_STORAGE_KEY);
+      return;
+    }
+    localStorage.setItem(CURSORS_PREF_STORAGE_KEY, JSON.stringify(clean));
+  } catch {
+    // Ignore storage quota or private mode restrictions.
+  }
+}
+
+export function readHiddenPreference(): boolean {
+  if (typeof localStorage === "undefined") {
+    return false;
+  }
+  try {
+    return localStorage.getItem(CURSORS_HIDDEN_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeHiddenPreference(hidden: boolean): void {
+  if (typeof localStorage === "undefined") {
+    return;
+  }
+  try {
+    if (hidden) {
+      localStorage.setItem(CURSORS_HIDDEN_STORAGE_KEY, "1");
+    } else {
+      localStorage.removeItem(CURSORS_HIDDEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota or private mode restrictions.
+  }
+}
+
+export function resolveLocaleFromDocument(
+  doc: Pick<Document, "documentElement"> | null | undefined = typeof document !== "undefined"
+    ? document
+    : null,
+  fallback: Locale = "en",
+): Locale {
+  const lang = doc?.documentElement?.lang?.trim().toLowerCase() ?? "";
+  if (!lang) {
+    return fallback;
+  }
+  return lang.startsWith("zh") ? "zh" : "en";
+}
+
+function resolveSectionKindFromRoute(route: string): CursorSectionKind {
+  const clean = route.trim().toLowerCase().replace(/^\/+/, "");
+  const parts = clean.split("/").filter(Boolean);
+  const offset = parts[0] === "zh" || parts[0] === "en" ? 1 : 0;
+  const first = parts[offset] ?? "";
+  const second = parts[offset + 1] ?? "";
+
+  if (first === "products") {
+    if (second === "ruum") return "product-ruum";
+    if (second === "tuulik") return "product-tuulik";
+    if (second === "lernstoff") return "product-lernstoff";
+    if (second === "jolio") return "product-jolio";
+    return "products";
+  }
+  if (first === "weekly") {
+    return "weekly";
+  }
+  if (first === "essays") {
+    return "essays";
+  }
+  return "home";
+}
+
+export function resolveCursorSectionKind(section?: string, route?: string): CursorSectionKind {
+  const s = (section ?? "").trim().toLowerCase();
+
+  if (s === "product-ruum" || s === "ruum") return "product-ruum";
+  if (s === "product-tuulik" || s === "tuulik") return "product-tuulik";
+  if (s === "product-lernstoff" || s === "lernstoff") return "product-lernstoff";
+  if (s === "product-jolio" || s === "jolio") return "product-jolio";
+  if (s === "products-gallery" || s === "home-products" || s === "products") {
+    return "products";
+  }
+  if (s.startsWith("product-")) {
+    return "products";
+  }
+  if (s === "weekly" || s.startsWith("weekly-")) {
+    return "weekly";
+  }
+  if (s === "essays" || s.startsWith("essays-") || s.startsWith("essay-")) {
+    return "essays";
+  }
+  if (s === "home-hero" || s === "home-pillars") {
+    return "home";
+  }
+
+  return resolveSectionKindFromRoute(route ?? "/");
+}
+
+function extractAuthUser(payload: unknown): PresenceAuthUser | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return null;
+  }
+  const root = payload as Record<string, unknown>;
+  if (root.authenticated === false) {
+    return null;
+  }
+
+  const candidate =
+    root.user && typeof root.user === "object" && !Array.isArray(root.user)
+      ? (root.user as Record<string, unknown>)
+      : root;
+
+  const rawId =
+    typeof candidate.userId === "string"
+      ? candidate.userId
+      : typeof candidate.id === "string"
+        ? candidate.id
+        : "";
+  const userId = rawId.trim();
+  const rawName =
+    typeof candidate.displayName === "string"
+      ? candidate.displayName
+      : typeof candidate.name === "string"
+        ? candidate.name
+        : "";
+  const displayName = sanitizeName(rawName);
+
+  if (!userId || !displayName) {
+    return null;
+  }
+  return { userId, displayName };
+}
+
+/**
+ * Non-blocking Phase 3 OAuth hook: lazily probes `/api/auth/me` and silently
+ * ignores 404 or network failures so Phase 2 works anonymously with zero errors.
+ */
+export async function probeOptionalAuthUser(
+  fetcher: typeof fetch | undefined = typeof fetch === "function" ? fetch : undefined,
+): Promise<PresenceAuthUser | null> {
+  if (typeof fetcher !== "function") {
+    return null;
+  }
+  try {
+    const response = await fetcher(AUTH_ME_ENDPOINT, {
+      method: "GET",
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    if (!response || !response.ok) {
+      return null;
+    }
+    const payload = (await response.json()) as unknown;
+    return extractAuthUser(payload);
+  } catch {
+    return null;
+  }
+}
+
 function detectOsHint(): string {
   if (typeof navigator === "undefined") {
     return "Web";
   }
-  const ua = navigator.userAgent || "";
-  if (/iphone|ipad|ipod/i.test(ua)) {
-    return "iOS";
-  }
-  if (/android/i.test(ua)) {
-    return "Android";
-  }
-  if (/mac os x|macintosh/i.test(ua)) {
-    return "Mac";
-  }
-  if (/windows/i.test(ua)) {
-    return "Win";
-  }
-  if (/linux/i.test(ua)) {
-    return "Linux";
-  }
-  return "Web";
+  return detectOsHintFromUserAgent(navigator.userAgent);
 }
 
 function readCurrentLocationContext(): { route: string; section: string } {
@@ -102,6 +310,10 @@ export class PresenceWsClient {
   private currentRoute = "/";
   private currentSection = "home";
   private connectionCount = 0;
+  private savedPref: CursorPrefInput = {};
+  private hidden = false;
+  private authUser: PresenceAuthUser | null = null;
+  private authProbeStarted = false;
 
   private listenersBound = false;
   private reconnectAttempt = 0;
@@ -145,6 +357,9 @@ export class PresenceWsClient {
         currentRoute: this.currentRoute,
         currentSection: this.currentSection,
         connectionCount: this.connectionCount,
+        pref: { ...this.savedPref },
+        hidden: this.hidden,
+        authUser: this.authUser,
       };
     }
     return this.cachedSnapshot;
@@ -155,23 +370,100 @@ export class PresenceWsClient {
       return;
     }
 
+    this.savedPref = readStoredPref();
+    this.hidden = readHiddenPreference();
+
     const ctx = readCurrentLocationContext();
     this.currentRoute = ctx.route;
     this.currentSection = ctx.section;
+    this.invalidateAndNotify();
 
     this.bindGlobalListeners();
     this.ensureConnected();
+    this.triggerAuthProbeOnce();
+  }
+
+  setHidden(hidden: boolean): void {
+    const next = Boolean(hidden);
+    writeHiddenPreference(next);
+    if (this.hidden === next) {
+      return;
+    }
+    this.hidden = next;
+    this.invalidateAndNotify();
+  }
+
+  updatePref(partial: CursorPrefInput): void {
+    const clean = sanitizeCursorPref(partial);
+    const hasChanges =
+      clean.style !== undefined || clean.color !== undefined || clean.name !== undefined;
+    if (!hasChanges) {
+      return;
+    }
+
+    this.savedPref = {
+      ...this.savedPref,
+      ...clean,
+    };
+    writeStoredPref(this.savedPref);
+
+    if (this.self) {
+      this.self = {
+        ...this.self,
+        style: clean.style ?? this.self.style,
+        color: clean.color ?? this.self.color,
+        name: clean.name ?? this.self.name,
+      };
+    }
+
+    this.invalidateAndNotify();
+    this.transmitPref(clean);
   }
 
   sendPref(pref: CursorPrefInput): void {
+    this.updatePref(pref);
+  }
+
+  private transmitPref(pref: CursorPrefInput): void {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       return;
     }
+    const payload: Record<string, unknown> = { t: "pref" };
+    if (pref.style !== undefined) payload.style = pref.style;
+    if (pref.color !== undefined) payload.color = pref.color;
+    if (pref.name !== undefined) payload.name = pref.name;
+    if (Object.keys(payload).length <= 1) {
+      return;
+    }
     try {
-      this.ws.send(JSON.stringify({ t: "pref", ...pref }));
+      this.ws.send(JSON.stringify(payload));
     } catch {
       // Silent degradation when socket cannot send.
     }
+  }
+
+  private triggerAuthProbeOnce(): void {
+    if (this.authProbeStarted) {
+      return;
+    }
+    this.authProbeStarted = true;
+    void probeOptionalAuthUser().then((user) => {
+      if (!user) {
+        return;
+      }
+      this.authUser = user;
+      if (!this.savedPref.name) {
+        if (this.self && (!this.self.auth || this.self.name !== user.displayName)) {
+          this.self = {
+            ...this.self,
+            name: user.displayName,
+            auth: true,
+          };
+          this.transmitPref({ name: user.displayName });
+        }
+      }
+      this.invalidateAndNotify();
+    });
   }
 
   private invalidateAndNotify(): void {
@@ -190,7 +482,11 @@ export class PresenceWsClient {
     window.addEventListener(
       "pointermove",
       (event) => {
-        this.handlePointerMove(event.clientX, event.clientY);
+        this.handlePointerMove(
+          event.clientX,
+          event.clientY,
+          (event as { target?: EventTarget | null }).target ?? null,
+        );
       },
       { passive: true },
     );
@@ -209,10 +505,34 @@ export class PresenceWsClient {
       { passive: true },
     );
 
+    window.addEventListener("storage", (event) => {
+      if (event.key === CURSORS_HIDDEN_STORAGE_KEY) {
+        const nextHidden = readHiddenPreference();
+        if (nextHidden !== this.hidden) {
+          this.hidden = nextHidden;
+          this.invalidateAndNotify();
+        }
+      } else if (event.key === CURSORS_PREF_STORAGE_KEY) {
+        this.savedPref = readStoredPref();
+        this.invalidateAndNotify();
+      }
+    });
+
     document.addEventListener("astro:page-load", () => {
       this.cachedMainRect = null;
       this.handlePageLoad();
     });
+  }
+
+  private buildInitialHelloPref(): CursorPrefInput | undefined {
+    const pref = sanitizeCursorPref({
+      ...this.savedPref,
+      name: this.savedPref.name ?? this.authUser?.displayName,
+    });
+    if (pref.style === undefined && pref.color === undefined && pref.name === undefined) {
+      return undefined;
+    }
+    return pref;
   }
 
   private ensureConnected(): void {
@@ -265,6 +585,8 @@ export class PresenceWsClient {
       this.lastSentRoute = ctx.route;
       this.lastSentSection = ctx.section;
 
+      const initialPref = this.buildInitialHelloPref();
+
       try {
         socket.send(
           JSON.stringify({
@@ -272,6 +594,7 @@ export class PresenceWsClient {
             route: ctx.route,
             section: ctx.section,
             os: detectOsHint(),
+            ...(initialPref ? { pref: initialPref } : {}),
           }),
         );
       } catch {
@@ -376,6 +699,16 @@ export class PresenceWsClient {
             this.peersMap.set(peer.sid, { ...peer, lastUpdatedAt: now });
           }
         }
+
+        if (!this.savedPref.name && this.authUser && !frame.self.auth) {
+          this.self = {
+            ...this.self,
+            name: this.authUser.displayName,
+            auth: true,
+          };
+          this.transmitPref({ name: this.authUser.displayName });
+        }
+
         this.invalidateAndNotify();
         return;
       }
@@ -459,10 +792,25 @@ export class PresenceWsClient {
     return null;
   }
 
-  private handlePointerMove(clientX: number, clientY: number): void {
+  private handlePointerMove(
+    clientX: number,
+    clientY: number,
+    target: EventTarget | null = null,
+  ): void {
     if (document.visibilityState === "hidden") {
       this.cancelPendingMove();
       return;
+    }
+
+    if (target && typeof (target as Element).closest === "function") {
+      const sectionEl = (target as Element).closest<HTMLElement>("[data-cursor-section]");
+      const rawSection = sectionEl?.dataset?.cursorSection;
+      if (rawSection) {
+        const nextSection = sanitizeSection(rawSection, this.currentRoute);
+        if (nextSection !== this.currentSection) {
+          this.scheduleSectionUpdate(nextSection);
+        }
+      }
     }
 
     const now = Date.now();
@@ -481,6 +829,28 @@ export class PresenceWsClient {
         this.flushPendingMove();
       }, MOVE_THROTTLE_MS - elapsed);
     }
+  }
+
+  private scheduleSectionUpdate(nextSection: string): void {
+    this.currentSection = nextSection;
+    if (this.self) {
+      this.self = { ...this.self, section: nextSection };
+    }
+    this.invalidateAndNotify();
+
+    if (this.routeTimer !== null) {
+      window.clearTimeout(this.routeTimer);
+      this.routeTimer = null;
+    }
+
+    if (this.currentRoute === this.lastSentRoute && nextSection === this.lastSentSection) {
+      return;
+    }
+
+    this.routeTimer = window.setTimeout(() => {
+      this.routeTimer = null;
+      this.sendRouteUpdate(this.currentRoute, this.currentSection);
+    }, ROUTE_DEBOUNCE_MS);
   }
 
   private flushPendingMove(): void {
@@ -528,6 +898,9 @@ export class PresenceWsClient {
     const ctx = readCurrentLocationContext();
     this.currentRoute = ctx.route;
     this.currentSection = ctx.section;
+    if (this.self) {
+      this.self = { ...this.self, route: ctx.route, section: ctx.section };
+    }
     this.invalidateAndNotify();
 
     if (this.routeTimer !== null) {

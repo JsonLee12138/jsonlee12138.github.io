@@ -1,0 +1,583 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CursorLayer, selectVisiblePeers } from "../src/components/cursors/CursorLayer";
+import {
+  CursorGlyph,
+  CursorPanel,
+  getColorLabel,
+  getStyleLabel,
+  resolveSectionLabel,
+} from "../src/components/cursors/CursorPanel";
+import {
+  AUTH_ME_ENDPOINT,
+  CURSORS_HIDDEN_STORAGE_KEY,
+  CURSORS_PREF_STORAGE_KEY,
+  PresenceWsClient,
+  getPresenceClient,
+  probeOptionalAuthUser,
+  readHiddenPreference,
+  readStoredPref,
+  resolveCursorSectionKind,
+  resolveLocaleFromDocument,
+  writeHiddenPreference,
+  writeStoredPref,
+} from "../src/components/cursors/ws-client";
+import { pickNamespaceMessages } from "../src/i18n";
+import { createIslandTranslator } from "../src/i18n/react";
+import { CURSOR_COLOR_COUNT, CURSOR_STYLE_COUNT } from "../src/lib/presence/protocol";
+import enCursors from "../src/locales/en/cursors.json";
+import zhCursors from "../src/locales/zh/cursors.json";
+
+const root = resolve(import.meta.dirname, "..");
+
+function collectLeafKeys(obj: Record<string, unknown>, prefix = ""): string[] {
+  const keys: string[] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    const next = prefix ? `${prefix}.${k}` : k;
+    if (v !== null && typeof v === "object" && !Array.isArray(v)) {
+      keys.push(...collectLeafKeys(v as Record<string, unknown>, next));
+    } else {
+      keys.push(next);
+    }
+  }
+  return keys.sort();
+}
+
+function createMemoryStorage(initial: Record<string, string> = {}): Storage {
+  const store = new Map<string, string>(Object.entries(initial));
+  return {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (key: string) => store.get(key) ?? null,
+    key: (index: number) => Array.from(store.keys())[index] ?? null,
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    setItem: (key: string, value: string) => {
+      store.set(key, String(value));
+    },
+  };
+}
+
+function setupMockBrowserEnv(options?: {
+  pathname?: string;
+  lang?: string;
+  theme?: "dark" | "light";
+  sectionAttr?: string | null;
+  storage?: Storage;
+  fetchImpl?: typeof fetch;
+}) {
+  const docListeners = new Map<string, Set<EventListener>>();
+  const winListeners = new Map<string, Set<EventListener>>();
+  const storage = options?.storage ?? createMemoryStorage();
+
+  const mockDocument = {
+    visibilityState: "visible" as DocumentVisibilityState,
+    documentElement: {
+      lang: options?.lang ?? "en",
+      dataset: { theme: options?.theme ?? "dark" } as Record<string, string | undefined>,
+    },
+    querySelector: (selector: string) => {
+      if (selector === "[data-cursor-section]" && options?.sectionAttr) {
+        return { dataset: { cursorSection: options.sectionAttr } };
+      }
+      return null;
+    },
+    getElementById: () => null,
+    addEventListener: (type: string, cb: EventListener) => {
+      if (!docListeners.has(type)) docListeners.set(type, new Set());
+      docListeners.get(type)!.add(cb);
+    },
+    removeEventListener: (type: string, cb: EventListener) => {
+      docListeners.get(type)?.delete(cb);
+    },
+  };
+
+  const mockLocation = {
+    protocol: "https:",
+    host: "jsonlee12138.com",
+    pathname: options?.pathname ?? "/",
+  };
+
+  const mockWindow = {
+    location: mockLocation,
+    innerWidth: 1280,
+    innerHeight: 720,
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+    setInterval: globalThis.setInterval.bind(globalThis),
+    clearInterval: globalThis.clearInterval.bind(globalThis),
+    addEventListener: (type: string, cb: EventListener) => {
+      if (!winListeners.has(type)) winListeners.set(type, new Set());
+      winListeners.get(type)!.add(cb);
+    },
+    removeEventListener: (type: string, cb: EventListener) => {
+      winListeners.get(type)?.delete(cb);
+    },
+  };
+
+  const createdSockets: MockBrowserWebSocket[] = [];
+  class MockBrowserWebSocket {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSING = 2;
+    static CLOSED = 3;
+
+    readyState = MockBrowserWebSocket.CONNECTING;
+    sent: string[] = [];
+    private readonly listeners = new Map<string, Set<(event: unknown) => void>>();
+
+    constructor(public readonly url: string) {
+      createdSockets.push(this);
+    }
+
+    addEventListener(type: string, cb: (event: unknown) => void): void {
+      if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+      this.listeners.get(type)!.add(cb);
+    }
+
+    send(data: string): void {
+      this.sent.push(data);
+    }
+
+    emit(type: string, event: unknown = {}): void {
+      for (const cb of this.listeners.get(type) ?? []) {
+        cb(event);
+      }
+    }
+  }
+
+  vi.stubGlobal("window", mockWindow);
+  vi.stubGlobal("document", mockDocument);
+  vi.stubGlobal("navigator", { userAgent: "Macintosh; Intel Mac OS X 14_5" });
+  vi.stubGlobal("localStorage", storage);
+  vi.stubGlobal("WebSocket", MockBrowserWebSocket);
+  if (options?.fetchImpl) {
+    vi.stubGlobal("fetch", options.fetchImpl);
+  }
+
+  return {
+    storage,
+    mockDocument,
+    mockLocation,
+    docListeners,
+    winListeners,
+    createdSockets,
+    MockBrowserWebSocket,
+  };
+}
+
+describe("Cursor panel i18n, section labels, and 8 cursor glyphs", () => {
+  it("keeps en and zh cursors locale keys in parity and exposes bilingual section labels", () => {
+    expect(collectLeafKeys(enCursors)).toEqual(collectLeafKeys(zhCursors));
+
+    const tEn = createIslandTranslator(pickNamespaceMessages("en", "cursors"));
+    const tZh = createIslandTranslator(pickNamespaceMessages("zh", "cursors"));
+
+    expect(resolveCursorSectionKind("product-ruum", "/products/ruum")).toBe("product-ruum");
+    expect(resolveCursorSectionKind("home", "/products/tuulik")).toBe("product-tuulik");
+    expect(resolveCursorSectionKind("product-lernstoff", "/zh/products/lernstoff")).toBe(
+      "product-lernstoff",
+    );
+    expect(resolveCursorSectionKind("product-jolio", "/products/jolio")).toBe("product-jolio");
+    expect(resolveCursorSectionKind("products-gallery", "/products")).toBe("products");
+    expect(resolveCursorSectionKind("weekly", "/weekly/001")).toBe("weekly");
+    expect(resolveCursorSectionKind("essays", "/zh/essays/quiet-ai")).toBe("essays");
+    expect(resolveCursorSectionKind("home-hero", "/")).toBe("home");
+
+    expect(resolveSectionLabel(tEn, "product-ruum", "/")).toBe("Viewing Ruum");
+    expect(resolveSectionLabel(tZh, "product-ruum", "/")).toBe("正在浏览 Ruum");
+    expect(resolveSectionLabel(tEn, "product-tuulik", "/")).toBe("Viewing Tuulik");
+    expect(resolveSectionLabel(tEn, "product-lernstoff", "/")).toBe("Viewing Lernstoff");
+    expect(resolveSectionLabel(tEn, "product-jolio", "/")).toBe("Viewing Jolio");
+    expect(resolveSectionLabel(tEn, "products-gallery", "/products")).toBe("Exploring Products");
+    expect(resolveSectionLabel(tEn, "weekly", "/weekly/001")).toBe("Reading Weekly");
+    expect(resolveSectionLabel(tEn, "essays", "/essays/notes")).toBe("Browsing Essays");
+    expect(resolveSectionLabel(tEn, "home-hero", "/")).toBe("Exploring Home");
+    expect(resolveSectionLabel(tZh, "weekly", "/zh/weekly/001")).toBe("阅读好物周刊");
+    expect(resolveSectionLabel(tZh, "essays", "/zh/essays/notes")).toBe("浏览思考随笔");
+    expect(resolveSectionLabel(tZh, "home", "/zh")).toBe("探索首页");
+
+    for (let s = 0; s < CURSOR_STYLE_COUNT; s += 1) {
+      expect(getStyleLabel(tEn, s)).not.toContain("cursors.styles.");
+      expect(getStyleLabel(tZh, s)).not.toContain("cursors.styles.");
+    }
+    for (let c = 0; c < CURSOR_COLOR_COUNT; c += 1) {
+      expect(getColorLabel(tEn, c)).not.toContain("cursors.colors.");
+      expect(getColorLabel(tZh, c)).not.toContain("cursors.colors.");
+    }
+  });
+
+  it("renders 8 distinct crisp vector cursor glyphs", () => {
+    const svgs = new Set<string>();
+    for (let s = 0; s < CURSOR_STYLE_COUNT; s += 1) {
+      const html = renderToStaticMarkup(
+        createElement(CursorGlyph, { styleIndex: s, color: "#58F2B6" }),
+      );
+      expect(html).toContain("<svg");
+      expect(html).toContain("#58F2B6");
+      svgs.add(html);
+    }
+    expect(svgs.size).toBe(8);
+  });
+
+  it("renders collapsed CursorPanel by default with mobile-compact trigger, online count, and a11y attributes", () => {
+    const tEn = createIslandTranslator(pickNamespaceMessages("en", "cursors"));
+    const html = renderToStaticMarkup(
+      createElement(CursorPanel, {
+        t: tEn,
+        theme: "dark",
+        status: "connected",
+        self: {
+          sid: "self1",
+          style: 2,
+          color: 1,
+          name: "Mac · Quiet Owl #12",
+          auth: false,
+          route: "/",
+          section: "home",
+          x: 0.5,
+          y: 0.5,
+        },
+        pref: { style: 2, color: 1 },
+        authUser: null,
+        onlineCount: 3,
+        currentRoute: "/",
+        currentSection: "home-hero",
+        hiddenByUser: false,
+        reducedMotion: false,
+        onUpdatePref: () => {},
+        onToggleHidden: () => {},
+      }),
+    );
+
+    expect(html).toContain('data-cursor-panel="true"');
+    expect(html).toContain('data-panel-open="false"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-label="Customize virtual cursor"');
+    expect(html).toContain("3 exploring");
+    expect(html).toContain("h-10 w-10 md:h-auto md:w-auto");
+    expect(html).not.toContain('data-cursor-name-input="true"');
+
+    // Light theme + hiddenByUser + zh translation renders high-contrast light surface
+    const tZh = createIslandTranslator(pickNamespaceMessages("zh", "cursors"));
+    const zhLightHtml = renderToStaticMarkup(
+      createElement(CursorPanel, {
+        t: tZh,
+        theme: "light",
+        status: "connected",
+        self: {
+          sid: "self1",
+          style: 4,
+          color: 0,
+          name: "JsonLee",
+          auth: true,
+          route: "/zh/products/ruum",
+          section: "product-ruum",
+          x: 0.5,
+          y: 0.5,
+        },
+        pref: { style: 4, color: 0, name: "JsonLee" },
+        authUser: { userId: "u1", displayName: "JsonLee" },
+        onlineCount: 5,
+        currentRoute: "/zh/products/ruum",
+        currentSection: "product-ruum",
+        hiddenByUser: true,
+        reducedMotion: true,
+        onUpdatePref: () => {},
+        onToggleHidden: () => {},
+      }),
+    );
+    expect(zhLightHtml).toContain('data-theme="light"');
+    expect(zhLightHtml).toContain("5 人正在探索");
+    expect(zhLightHtml).toContain("#047857");
+  });
+});
+
+describe("PresenceWsClient preferences, hidden toggle, hover section, and Phase 3 auth hook", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for("jsonlee.blog.presence.wsClient")];
+  });
+
+  it("persists pref and hidden flags to localStorage safely and restores pref on hello", () => {
+    const storage = createMemoryStorage({
+      [CURSORS_PREF_STORAGE_KEY]: JSON.stringify({
+        style: 4,
+        color: 6,
+        name: "  <script>alert(1)</script>Json\u200B  ",
+      }),
+      [CURSORS_HIDDEN_STORAGE_KEY]: "1",
+    });
+    const env = setupMockBrowserEnv({
+      storage,
+      fetchImpl: vi.fn().mockResolvedValue({ ok: false, status: 404 }),
+    });
+
+    expect(readStoredPref()).toEqual({ style: 4, color: 6, name: "Json" });
+    expect(readHiddenPreference()).toBe(true);
+
+    const client = new PresenceWsClient();
+    client.start();
+    expect(client.getSnapshot().hidden).toBe(true);
+    expect(client.getSnapshot().pref).toEqual({ style: 4, color: 6, name: "Json" });
+
+    const ws = env.createdSockets[0];
+    ws.readyState = env.MockBrowserWebSocket.OPEN;
+    ws.emit("open");
+
+    const helloFrame = JSON.parse(ws.sent[0]) as {
+      t: string;
+      pref?: { style?: number; color?: number; name?: string };
+    };
+    expect(helloFrame.t).toBe("hello");
+    expect(helloFrame.pref).toEqual({ style: 4, color: 6, name: "Json" });
+
+    // Update pref persists to localStorage and transmits pref frame
+    ws.sent = [];
+    client.updatePref({ style: 7, color: 2, name: "<b>NewName</b>" });
+    expect(JSON.parse(storage.getItem(CURSORS_PREF_STORAGE_KEY)!)).toEqual({
+      style: 7,
+      color: 2,
+      name: "NewName",
+    });
+    expect(JSON.parse(ws.sent[0])).toEqual({
+      t: "pref",
+      style: 7,
+      color: 2,
+      name: "NewName",
+    });
+
+    // Toggle hidden persists "1" / removes key
+    client.setHidden(false);
+    expect(storage.getItem(CURSORS_HIDDEN_STORAGE_KEY)).toBeNull();
+    expect(client.getSnapshot().hidden).toBe(false);
+
+    writeHiddenPreference(true);
+    expect(storage.getItem(CURSORS_HIDDEN_STORAGE_KEY)).toBe("1");
+
+    // Corrupted JSON degrades safely
+    storage.setItem(CURSORS_PREF_STORAGE_KEY, "{broken");
+    expect(readStoredPref()).toEqual({});
+    writeStoredPref({});
+    expect(storage.getItem(CURSORS_PREF_STORAGE_KEY)).toBeNull();
+  });
+
+  it("updates section awareness from hovered [data-cursor-section] with 250ms debounce", () => {
+    vi.useFakeTimers();
+    const env = setupMockBrowserEnv({
+      pathname: "/",
+      sectionAttr: "home-hero",
+      fetchImpl: vi.fn().mockResolvedValue({ ok: false, status: 404 }),
+    });
+
+    const client = new PresenceWsClient();
+    client.start();
+    const ws = env.createdSockets[0];
+    ws.readyState = env.MockBrowserWebSocket.OPEN;
+    ws.emit("open");
+    ws.sent = [];
+
+    const ruumTarget = {
+      closest: (selector: string) =>
+        selector === "[data-cursor-section]"
+          ? { dataset: { cursorSection: "product-ruum" } }
+          : null,
+    };
+
+    for (const cb of env.winListeners.get("pointermove") ?? []) {
+      cb({ clientX: 300, clientY: 200, target: ruumTarget } as unknown as Event);
+    }
+
+    expect(client.getSnapshot().currentSection).toBe("product-ruum");
+    // Before 250ms debounce, no route frame sent yet (only move frame)
+    expect(ws.sent.some((raw) => JSON.parse(raw).t === "route")).toBe(false);
+
+    vi.advanceTimersByTime(260);
+    const routeFrame = ws.sent.map((raw) => JSON.parse(raw)).find((f) => f.t === "route");
+    expect(routeFrame).toEqual({
+      t: "route",
+      route: "/",
+      section: "product-ruum",
+    });
+  });
+
+  it("silently ignores 404 / network errors from /api/auth/me and syncs OAuth displayName when present", async () => {
+    const ok404 = await probeOptionalAuthUser(
+      vi.fn().mockResolvedValue({ ok: false, status: 404 }) as unknown as typeof fetch,
+    );
+    expect(ok404).toBeNull();
+
+    const networkErr = await probeOptionalAuthUser(
+      vi.fn().mockRejectedValue(new Error("offline")) as unknown as typeof fetch,
+    );
+    expect(networkErr).toBeNull();
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        authenticated: true,
+        user: { userId: "usr-01", displayName: "<script>x</script>JsonLee" },
+      }),
+    });
+
+    const env = setupMockBrowserEnv({
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    const client = new PresenceWsClient();
+    client.start();
+    expect(fetchMock).toHaveBeenCalledWith(AUTH_ME_ENDPOINT, expect.any(Object));
+
+    const ws = env.createdSockets[0];
+    ws.readyState = env.MockBrowserWebSocket.OPEN;
+    ws.emit("open");
+    ws.emit("message", {
+      data: JSON.stringify({
+        t: "welcome",
+        self: {
+          sid: "s1",
+          style: 0,
+          color: 0,
+          name: "Mac · Quiet Owl #11",
+          auth: false,
+          route: "/",
+          section: "home",
+          x: 0.5,
+          y: 0.5,
+        },
+        peers: [],
+        onlineCount: 1,
+      }),
+    });
+
+    await new Promise((resolveTick) => setTimeout(resolveTick, 0));
+
+    expect(client.getSnapshot().authUser).toEqual({
+      userId: "usr-01",
+      displayName: "JsonLee",
+    });
+    expect(client.getSnapshot().self?.name).toBe("JsonLee");
+    expect(client.getSnapshot().self?.auth).toBe(true);
+    expect(
+      ws.sent.some((raw) => raw.includes('"t":"pref"') && raw.includes('"name":"JsonLee"')),
+    ).toBe(true);
+  });
+});
+
+describe("CursorLayer SSR, light mode, hidden suppression, and BaseLayout cross-locale wiring", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for("jsonlee.blog.presence.wsClient")];
+  });
+
+  it("resolves document lang for astro:page-load cross-locale hot-switching and suppresses hidden peers", () => {
+    expect(
+      resolveLocaleFromDocument({ documentElement: { lang: "zh-CN" } } as Document, "en"),
+    ).toBe("zh");
+    expect(resolveLocaleFromDocument({ documentElement: { lang: "en" } } as Document, "zh")).toBe(
+      "en",
+    );
+
+    const storage = createMemoryStorage({ [CURSORS_HIDDEN_STORAGE_KEY]: "1" });
+    const env = setupMockBrowserEnv({
+      storage,
+      lang: "zh-CN",
+      theme: "light",
+      fetchImpl: vi.fn().mockResolvedValue({ ok: false, status: 404 }),
+    });
+
+    const client = getPresenceClient();
+    client.start();
+    const ws = env.createdSockets[0];
+    ws.readyState = env.MockBrowserWebSocket.OPEN;
+    ws.emit("open");
+    ws.emit("message", {
+      data: JSON.stringify({
+        t: "welcome",
+        self: {
+          sid: "self",
+          style: 0,
+          color: 0,
+          name: "Mac · Quiet Owl #10",
+          auth: false,
+          route: "/zh",
+          section: "home",
+          x: 0.5,
+          y: 0.5,
+        },
+        peers: [
+          {
+            sid: "peer-1",
+            style: 1,
+            color: 2,
+            name: "Win · Prism Fox #44",
+            auth: false,
+            route: "/zh/products/ruum",
+            section: "product-ruum",
+            x: 0.3,
+            y: 0.4,
+          },
+        ],
+        onlineCount: 2,
+      }),
+    });
+
+    const messagesByLocale = {
+      en: pickNamespaceMessages("en", "cursors"),
+      zh: pickNamespaceMessages("zh", "cursors"),
+    };
+
+    // Client snapshot holds hidden=true and peer-1; SSR getServerSnapshot stays safe & empty
+    expect(client.getSnapshot().hidden).toBe(true);
+    expect(client.getSnapshot().peers).toHaveLength(1);
+
+    const ssrHtml = renderToStaticMarkup(
+      createElement(CursorLayer, { messagesByLocale, initialLocale: "en" }),
+    );
+    expect(ssrHtml).toContain('data-cursor-locale="zh"');
+    expect(ssrHtml).not.toContain('data-cursor-peer="peer-1"');
+    expect(ssrHtml).toContain("离线独览");
+
+    // Verify client peer selection cap (desktop 8, mobile 4, same-route prioritized)
+    const manyPeers = Array.from({ length: 10 }, (_, idx) => ({
+      sid: `p-${idx}`,
+      style: idx % 8,
+      color: idx % 10,
+      name: `Peer ${idx}`,
+      auth: false,
+      route: idx === 9 ? "/zh/products/ruum" : "/other",
+      section: "home",
+      x: 0.5,
+      y: 0.5,
+      lastUpdatedAt: idx * 100,
+    }));
+    const desktopVisible = selectVisiblePeers(manyPeers, "/zh/products/ruum", false);
+    const mobileVisible = selectVisiblePeers(manyPeers, "/zh/products/ruum", true);
+    expect(desktopVisible).toHaveLength(8);
+    expect(mobileVisible).toHaveLength(4);
+    expect(desktopVisible[0].sid).toBe("p-9");
+    expect(mobileVisible[0].sid).toBe("p-9");
+
+    client.setHidden(false);
+    expect(client.getSnapshot().hidden).toBe(false);
+  });
+
+  it("wires bilingual messagesByLocale and initialLocale in BaseLayout without touching <head> SEO tags", () => {
+    const baseLayout = readFileSync(resolve(root, "src/layouts/BaseLayout.astro"), "utf8");
+    expect(baseLayout).toContain('pickNamespaceMessages("en", "cursors")');
+    expect(baseLayout).toContain('pickNamespaceMessages("zh", "cursors")');
+    expect(baseLayout).toContain('transition:persist="cursor-layer"');
+    expect(baseLayout).toContain("messagesByLocale={cursorMessagesByLocale}");
+    expect(baseLayout).toContain("initialLocale={locale}");
+    // Ensure <head> canonical/hreflang/og/twitter tags remain intact
+    expect(baseLayout).toContain('<link rel="canonical" href={canonicalUrl} />');
+    expect(baseLayout).toContain('<meta name="twitter:card" content="summary" />');
+  });
+});

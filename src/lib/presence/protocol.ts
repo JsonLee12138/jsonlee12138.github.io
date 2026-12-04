@@ -43,6 +43,8 @@ export const CURSOR_STYLE_NAMES = [
   "orbit",
 ] as const;
 
+export type CursorStyleName = (typeof CURSOR_STYLE_NAMES)[number];
+
 export interface CursorPrefInput {
   style?: number;
   color?: number;
@@ -102,17 +104,33 @@ export type ParseClientFrameResult =
 
 const textEncoder = new TextEncoder();
 
-// Zero-width space/joiners, bidirectional overrides, and angle brackets
-const UNSAFE_FORMAT_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF<>]/g;
+// Zero-width space/joiners, soft hyphens, line separators, bidirectional overrides, and angle brackets
+const UNSAFE_FORMAT_RE =
+  /(?:[\u00AD\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF<>]|\u034F)/g;
+const SCRIPT_BLOCK_RE = /<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi;
+const STYLE_BLOCK_RE = /<style\b[^>]*>[\s\S]*?(?:<\/style\s*>|$)/gi;
+const CLOSING_HTML_TAG_RE = /<\/[a-zA-Z][^>]*>/g;
+const ATTR_HTML_TAG_RE = /<[a-zA-Z][^>]*[\s/=][^>]*>/g;
+const KNOWN_HTML_TAG_RE =
+  /<(?:script|style|iframe|object|embed|svg|img|link|meta|form|input|button|textarea|select|div|span|p|a|b|i|u|s|em|strong|small|code|pre|h[1-6]|body|html|head|title|br|hr|ul|ol|li|table|tr|td|th)\b[^>]*>/gi;
 
-function stripUnsafeText(raw: string): string {
+function stripUnsafeText(raw: string, stripHtmlTags = false): string {
+  const withoutTags = stripHtmlTags
+    ? raw
+        .replace(SCRIPT_BLOCK_RE, "")
+        .replace(STYLE_BLOCK_RE, "")
+        .replace(CLOSING_HTML_TAG_RE, "")
+        .replace(ATTR_HTML_TAG_RE, "")
+        .replace(KNOWN_HTML_TAG_RE, "")
+    : raw;
+
   let out = "";
-  for (let i = 0; i < raw.length; i += 1) {
-    const code = raw.charCodeAt(i);
+  for (let i = 0; i < withoutTags.length; i += 1) {
+    const code = withoutTags.charCodeAt(i);
     if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) {
       continue;
     }
-    out += raw[i];
+    out += withoutTags[i];
   }
   return out.replace(UNSAFE_FORMAT_RE, "");
 }
@@ -130,7 +148,97 @@ const ANON_ADJECTIVES = [
 
 const ANON_NOUNS = ["Owl", "Fox", "Lynx", "Moth", "Wren", "Hare", "Crow", "Kite"] as const;
 
-const OS_FAMILIES = ["Mac", "Win", "Linux", "iOS", "Android", "Web"] as const;
+export const OS_FAMILIES = ["Mac", "Win", "Linux", "iOS", "Android", "Web"] as const;
+export type OsFamily = (typeof OS_FAMILIES)[number];
+
+export function getCursorSwatch(colorIndex: number): CursorColorSwatch {
+  if (!Number.isFinite(colorIndex)) {
+    return CURSOR_PALETTE[0];
+  }
+  const safeIndex =
+    ((Math.trunc(colorIndex) % CURSOR_COLOR_COUNT) + CURSOR_COLOR_COUNT) % CURSOR_COLOR_COUNT;
+  return CURSOR_PALETTE[safeIndex] ?? CURSOR_PALETTE[0];
+}
+
+export function getCursorAccentColor(colorIndex: number, theme: "dark" | "light"): string {
+  const swatch = getCursorSwatch(colorIndex);
+  return theme === "light" ? swatch.light : swatch.dark;
+}
+
+/**
+ * Room-level unique `(style, color)` allocator:
+ * prioritizes unoccupied cursor styles first; once all 8 styles are taken,
+ * staggers colors so up to 80 peers receive unique `(style, color)` pairs.
+ */
+export function allocateUniqueStyleAndColor(existing: Iterable<{ style: number; color: number }>): {
+  style: number;
+  color: number;
+} {
+  const styleCounts = Array.from({ length: CURSOR_STYLE_COUNT }, () => 0);
+  const colorCounts = Array.from({ length: CURSOR_COLOR_COUNT }, () => 0);
+  const occupiedPairs = new Set<string>();
+
+  for (const peer of existing) {
+    const style = clampStyleIndex(peer.style);
+    const color = clampColorIndex(peer.color);
+    if (style !== undefined) {
+      styleCounts[style] += 1;
+    }
+    if (color !== undefined) {
+      colorCounts[color] += 1;
+    }
+    if (style !== undefined && color !== undefined) {
+      occupiedPairs.add(`${style}:${color}`);
+    }
+  }
+
+  let bestStyle = 0;
+  for (let s = 1; s < CURSOR_STYLE_COUNT; s += 1) {
+    if (styleCounts[s] < styleCounts[bestStyle]) {
+      bestStyle = s;
+    }
+  }
+
+  let bestColor = -1;
+  let bestColorCount = Number.POSITIVE_INFINITY;
+  for (let c = 0; c < CURSOR_COLOR_COUNT; c += 1) {
+    if (!occupiedPairs.has(`${bestStyle}:${c}`) && colorCounts[c] < bestColorCount) {
+      bestColor = c;
+      bestColorCount = colorCounts[c];
+    }
+  }
+
+  if (bestColor === -1) {
+    bestColor = 0;
+    for (let c = 1; c < CURSOR_COLOR_COUNT; c += 1) {
+      if (colorCounts[c] < colorCounts[bestColor]) {
+        bestColor = c;
+      }
+    }
+  }
+
+  return { style: bestStyle, color: bestColor };
+}
+
+export function detectOsHintFromUserAgent(userAgent?: string): OsFamily {
+  const ua = userAgent ?? "";
+  if (/iphone|ipad|ipod/i.test(ua)) {
+    return "iOS";
+  }
+  if (/android/i.test(ua)) {
+    return "Android";
+  }
+  if (/mac os x|macintosh/i.test(ua)) {
+    return "Mac";
+  }
+  if (/windows/i.test(ua)) {
+    return "Win";
+  }
+  if (/linux/i.test(ua)) {
+    return "Linux";
+  }
+  return "Web";
+}
 
 export function utf8ByteLength(value: string): number {
   return textEncoder.encode(value).byteLength;
@@ -168,7 +276,7 @@ export function sanitizeName(raw: unknown): string | null {
   if (typeof raw !== "string") {
     return null;
   }
-  const cleaned = stripUnsafeText(raw).replace(/\s+/g, " ").trim();
+  const cleaned = stripUnsafeText(raw, true).replace(/\s+/g, " ").trim();
   if (!cleaned) {
     return null;
   }
