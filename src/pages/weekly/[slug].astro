@@ -1,7 +1,8 @@
 ---
 import type { MarkdownHeading } from "astro";
 import { getCollection, render, type CollectionEntry } from "astro:content";
-import { createTranslator, localePath } from "../../i18n";
+import { UnifiedComments } from "../../components/comments/UnifiedComments";
+import { createTranslator, localePath, pickNamespaceMessages } from "../../i18n";
 import ReadingLayout from "../../layouts/ReadingLayout.astro";
 import {
   buildEditorialDetailRoutes,
@@ -35,6 +36,9 @@ const tocHeadings = (headings as MarkdownHeading[]).filter((h) => h.depth === 2 
 const issueLabel = formatIssueNumber(entry.data.issueNumber);
 const readingTimeMinutes = estimateReadingTimeMinutes(entry.body ?? "");
 const picks: WeeklyPick[] = entry.data.picks ?? [];
+const commentSlug = `weekly/${slug}`;
+const discussionTerm = entry.data.githubDiscussionTerm ?? commentSlug;
+const commentMessages = pickNamespaceMessages(locale, "comments");
 ---
 
 <ReadingLayout
@@ -137,10 +141,19 @@ const picks: WeeklyPick[] = entry.data.picks ?? [];
   <div
     slot="comments"
     id="comments-mount"
-    data-comment-slug={`weekly/${slug}`}
+    data-comment-slug={commentSlug}
     data-content-type="weekly"
     data-locale={locale}
-  />
+    data-discussion-term={discussionTerm}
+  >
+    <UnifiedComments
+      client:visible
+      slug={commentSlug}
+      locale={locale}
+      discussionTerm={discussionTerm}
+      messages={commentMessages}
+    />
+  </div>
 </ReadingLayout>
 
 <style>
