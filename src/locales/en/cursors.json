@@ -1,0 +1,52 @@
+{
+  "panel": {
+    "title": "Cursor Studio",
+    "triggerLabel": "Customize virtual cursor",
+    "closeLabel": "Collapse cursor panel",
+    "onlineExploring": "{count} exploring",
+    "offlineStatus": "Solo mode",
+    "styleLabel": "Style",
+    "colorLabel": "Color",
+    "nameLabel": "Display name",
+    "namePlaceholder": "1-20 characters",
+    "nameHint": "Plain text · {count}/20",
+    "authBadge": "Signed in",
+    "hideOthers": "Hide others' cursors",
+    "hideOthersHint": "Stops rendering peers and animation loop",
+    "reducedMotionHint": "Reduced motion is active",
+    "previewLabel": "Preview"
+  },
+  "styles": {
+    "arrow": "Arrow",
+    "pixel": "Pixel",
+    "prism": "Prism",
+    "reticle": "Reticle",
+    "diamond": "Diamond",
+    "chevron": "Chevron",
+    "nib": "Nib",
+    "orbit": "Orbit"
+  },
+  "colors": {
+    "phosphor": "Phosphor",
+    "cyan": "Cyan",
+    "amber": "Amber",
+    "coral": "Coral",
+    "violet": "Violet",
+    "lime": "Lime",
+    "magenta": "Magenta",
+    "cobalt": "Cobalt",
+    "tangerine": "Tangerine",
+    "pearl": "Pearl"
+  },
+  "sections": {
+    "productRuum": "Viewing Ruum",
+    "productTuulik": "Viewing Tuulik",
+    "productLernstoff": "Viewing Lernstoff",
+    "productJolio": "Viewing Jolio",
+    "products": "Exploring Products",
+    "weekly": "Reading Weekly",
+    "weeklyIssue": "Reading Weekly #{issue}",
+    "essays": "Browsing Essays",
+    "home": "Exploring Home"
+  }
+}

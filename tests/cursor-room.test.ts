@@ -13,11 +13,15 @@ import {
   type CursorSocket,
 } from "../src/durable-objects/cursor-room";
 import {
+  CURSOR_COLOR_COUNT,
+  CURSOR_STYLE_COUNT,
   MAX_ATTACHMENT_BYTES,
   MAX_FRAME_BYTES,
+  allocateUniqueStyleAndColor,
   clampNormalizedCoord,
   fitAttachmentWithinLimit,
   generateAnonymousName,
+  getCursorAccentColor,
   parseClientFrame,
   sanitizeName,
   utf8ByteLength,
@@ -139,6 +143,60 @@ describe("Presence protocol & client coordinate helpers", () => {
     expect(computeReconnectDelayMs(0, 0)).toBe(800);
     expect(computeReconnectDelayMs(0, 1)).toBe(1200);
     expect(computeReconnectDelayMs(10, 0.5)).toBe(30_000);
+  });
+
+  it("strips HTML/script tags, zero-width & control chars, clamps 1..20 chars, and maps dark/light palette", () => {
+    expect(sanitizeName("<script>alert(1)</script>")).toBeNull();
+    expect(sanitizeName("<sc\u200Bript>alert(1)</script>")).toBeNull();
+    expect(sanitizeName("<sc\u200Bript>alert(1)</script>Neo")).toBe("Neo");
+    expect(sanitizeName("<script>alert(1)</script>Neo")).toBe("Neo");
+    expect(sanitizeName('<img src=x onerror="alert(1)">Bob')).toBe("Bob");
+    expect(sanitizeName("<b>Json</b>\u200B\u202E\u0000")).toBe("Json");
+    expect(sanitizeName("abcdefghijklmnopqrstuvwxyz")).toBe("abcdefghijklmnopqrst");
+    expect([...(sanitizeName("测试🌟".repeat(12)) ?? "")].length).toBe(20);
+
+    expect(
+      parseClientFrame(JSON.stringify({ t: "pref", name: "<script>alert(1)</script>" })),
+    ).toEqual({
+      ok: false,
+      reason: "invalid_frame",
+    });
+
+    expect(getCursorAccentColor(0, "dark")).toBe("#58F2B6");
+    expect(getCursorAccentColor(0, "light")).toBe("#047857");
+    expect(getCursorAccentColor(99, "dark")).toBe("#F4F4F5");
+    expect(getCursorAccentColor(Number.NaN, "dark")).toBe("#58F2B6");
+  });
+
+  it("allocates unique (style, color) across 12+ peers: first 8 styles distinct, 9th+ staggers colors", () => {
+    const allocated: Array<{ style: number; color: number }> = [];
+    for (let i = 0; i < 16; i += 1) {
+      const next = allocateUniqueStyleAndColor(allocated);
+      expect(next.style).toBeGreaterThanOrEqual(0);
+      expect(next.style).toBeLessThan(CURSOR_STYLE_COUNT);
+      expect(next.color).toBeGreaterThanOrEqual(0);
+      expect(next.color).toBeLessThan(CURSOR_COLOR_COUNT);
+      allocated.push(next);
+    }
+
+    const firstEightStyles = new Set(allocated.slice(0, 8).map((item) => item.style));
+    expect(firstEightStyles.size).toBe(8);
+
+    const pairs = new Set(allocated.map((item) => `${item.style}:${item.color}`));
+    expect(pairs.size).toBe(16);
+    expect(allocated[8].style).not.toBeUndefined();
+    expect(allocated[8].color).not.toBe(allocated[0].color);
+
+    // Skewed room: if style 0 has all 10 colors occupied while styles 1..7 have fewer, pick an available style
+    const skewed: Array<{ style: number; color: number }> = [];
+    for (let c = 0; c < CURSOR_COLOR_COUNT; c += 1) {
+      skewed.push({ style: 0, color: c });
+    }
+    const nextAfterSkew = allocateUniqueStyleAndColor(skewed);
+    expect(nextAfterSkew.style).not.toBe(0);
+    expect(
+      skewed.some((p) => p.style === nextAfterSkew.style && p.color === nextAfterSkew.color),
+    ).toBe(false);
   });
 });
 
@@ -406,6 +464,82 @@ describe("CursorRoomEngine & Durable Object Hibernation", () => {
     for (const zhWs of zhPeers) {
       expect(zhWs.sent).toHaveLength(0);
     }
+  });
+
+  it("assigns unique (style, color) for 12 sequential room joins and broadcasts sanitized pref updates with attachment sync", () => {
+    let clock = 10_000;
+    const engine = new CursorRoomEngine(() => clock);
+    const sockets: MockCursorSocket[] = [];
+    const joinedStyles: number[] = [];
+    const joinedPairs = new Set<string>();
+
+    for (let i = 0; i < 12; i += 1) {
+      clock += 10;
+      const ws = new MockCursorSocket();
+      const attachment = engine.acceptSocket(ws, { ipHash: `room-ip-${i}`, sid: `p-${i}` });
+      engine.handleMessage(
+        ws,
+        JSON.stringify({
+          t: "hello",
+          route: "/",
+          section: "home",
+          os: "Mac",
+        }),
+      );
+      sockets.push(ws);
+      joinedStyles.push(attachment.style);
+      joinedPairs.add(`${attachment.style}:${attachment.color}`);
+    }
+
+    expect(new Set(joinedStyles.slice(0, 8)).size).toBe(8);
+    expect(joinedPairs.size).toBe(12);
+
+    // Clear outbound buffers before pref update
+    for (const ws of sockets) {
+      ws.sent = [];
+    }
+
+    // Peer 0 updates style, color, and dirty nickname -> sanitized, persisted in attachment, echoed to self & broadcast to all peers
+    clock += 50;
+    engine.handleMessage(
+      sockets[0],
+      JSON.stringify({
+        t: "pref",
+        style: 5,
+        color: 7,
+        name: "  <script>x</script><b>Alice</b>\u200B12345678901234567890  ",
+      }),
+    );
+
+    const selfUpdate = sockets[0].parsedFrames().find((f) => f.t === "update");
+    expect(selfUpdate).toBeDefined();
+    if (selfUpdate && selfUpdate.t === "update") {
+      expect(selfUpdate.peer.sid).toBe("p-0");
+      expect(selfUpdate.peer.style).toBe(5);
+      expect(selfUpdate.peer.color).toBe(7);
+      expect(selfUpdate.peer.name).toBe("Alice123456789012345");
+      expect([...selfUpdate.peer.name].length).toBe(20);
+    }
+
+    for (let i = 1; i < sockets.length; i += 1) {
+      const peerUpdate = sockets[i].parsedFrames().find((f) => f.t === "update");
+      expect(peerUpdate).toBeDefined();
+      if (peerUpdate && peerUpdate.t === "update") {
+        expect(peerUpdate.peer.sid).toBe("p-0");
+        expect(peerUpdate.peer.style).toBe(5);
+        expect(peerUpdate.peer.color).toBe(7);
+        expect(peerUpdate.peer.name).toBe("Alice123456789012345");
+      }
+    }
+
+    const persisted = sockets[0].deserializeAttachment() as {
+      style: number;
+      color: number;
+      name: string;
+    };
+    expect(persisted.style).toBe(5);
+    expect(persisted.color).toBe(7);
+    expect(persisted.name).toBe("Alice123456789012345");
   });
 });
 

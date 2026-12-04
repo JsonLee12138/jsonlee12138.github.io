@@ -1,0 +1,52 @@
+{
+  "panel": {
+    "title": "光标工坊",
+    "triggerLabel": "自定义虚拟光标",
+    "closeLabel": "收起光标面板",
+    "onlineExploring": "{count} 人正在探索",
+    "offlineStatus": "离线独览",
+    "styleLabel": "光标样式",
+    "colorLabel": "高对比配色",
+    "nameLabel": "显示昵称",
+    "namePlaceholder": "1–20 个字符",
+    "nameHint": "纯文本 · {count}/20",
+    "authBadge": "已登录",
+    "hideOthers": "隐藏他人光标",
+    "hideOthersHint": "立即停绘他人光标并停止动画循环",
+    "reducedMotionHint": "系统已开启减弱动态效果",
+    "previewLabel": "实时预览"
+  },
+  "styles": {
+    "arrow": "锐矢",
+    "pixel": "像素",
+    "prism": "棱镜",
+    "reticle": "准星",
+    "diamond": "菱晶",
+    "chevron": "折翼",
+    "nib": "钢笔尖",
+    "orbit": "星轨"
+  },
+  "colors": {
+    "phosphor": "荧光绿",
+    "cyan": "天青",
+    "amber": "琥珀",
+    "coral": "珊瑚红",
+    "violet": "紫罗兰",
+    "lime": "青柠",
+    "magenta": "品红",
+    "cobalt": "钴蓝",
+    "tangerine": "橘橙",
+    "pearl": "珠白"
+  },
+  "sections": {
+    "productRuum": "正在浏览 Ruum",
+    "productTuulik": "正在浏览 Tuulik",
+    "productLernstoff": "正在浏览 Lernstoff",
+    "productJolio": "正在浏览 Jolio",
+    "products": "探索产品矩阵",
+    "weekly": "阅读好物周刊",
+    "weeklyIssue": "阅读好物周刊 #{issue}",
+    "essays": "浏览思考随笔",
+    "home": "探索首页"
+  }
+}

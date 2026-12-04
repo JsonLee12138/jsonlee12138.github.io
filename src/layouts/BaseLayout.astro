@@ -56,6 +56,10 @@ const {
 
 const t = createTranslator(locale);
 const commonMessages = pickNamespaceMessages(locale, "common");
+const cursorMessagesByLocale = {
+  en: pickNamespaceMessages("en", "cursors"),
+  zh: pickNamespaceMessages("zh", "cursors"),
+};
 const htmlLang = locale === "zh" ? "zh-CN" : "en";
 const switchLocale: Locale = locale === "en" ? "zh" : "en";
 const siteOrigin = (Astro.site?.toString() || "https://jsonlee12138.com").replace(/\/$/, "");
@@ -376,7 +380,12 @@ const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
       </div>
     </footer>
 
-    <CursorLayer client:idle transition:persist="cursor-layer" />
+    <CursorLayer
+      client:idle
+      transition:persist="cursor-layer"
+      messagesByLocale={cursorMessagesByLocale}
+      initialLocale={locale}
+    />
     <CrtBootOverlay client:load messages={commonMessages} />
 
     <script>

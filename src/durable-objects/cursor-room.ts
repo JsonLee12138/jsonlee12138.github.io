@@ -4,9 +4,8 @@ import {
   type PresenceUpgradeEnv,
 } from "../lib/presence/upgrade";
 import {
-  CURSOR_COLOR_COUNT,
-  CURSOR_STYLE_COUNT,
   MAX_FRAME_BYTES,
+  allocateUniqueStyleAndColor,
   clampNormalizedCoord,
   fitAttachmentWithinLimit,
   generateAnonymousName,
@@ -464,11 +463,16 @@ export class CursorRoomEngine {
         session.attachment.lastActiveAt = currentNow;
         this.syncAttachment(session, currentNow, true);
 
-        const eventType = session.announced ? "update" : "join";
+        const peer = toPresencePeer(session.attachment);
+        const wasAnnounced = session.announced;
+        const eventType = wasAnnounced ? "update" : "join";
         session.announced = true;
+        if (wasAnnounced) {
+          safeSend(session.ws, JSON.stringify({ t: "update", peer } satisfies ServerFrame));
+        }
         this.broadcastToOthers(session.ws, {
           t: eventType,
-          peer: toPresencePeer(session.attachment),
+          peer,
         });
         return;
       }
@@ -487,11 +491,16 @@ export class CursorRoomEngine {
         session.attachment.lastActiveAt = currentNow;
         this.syncAttachment(session, currentNow, true);
 
-        const eventType = session.announced ? "update" : "join";
+        const peer = toPresencePeer(session.attachment);
+        const wasAnnounced = session.announced;
+        const eventType = wasAnnounced ? "update" : "join";
         session.announced = true;
+        if (wasAnnounced) {
+          safeSend(session.ws, JSON.stringify({ t: "update", peer } satisfies ServerFrame));
+        }
         this.broadcastToOthers(session.ws, {
           t: eventType,
-          peer: toPresencePeer(session.attachment),
+          peer,
         });
         return;
       }
@@ -566,47 +575,9 @@ export class CursorRoomEngine {
   }
 
   private allocateStyleAndColor(): { style: number; color: number } {
-    const styleCounts = Array.from({ length: CURSOR_STYLE_COUNT }, () => 0);
-    const colorCounts = Array.from({ length: CURSOR_COLOR_COUNT }, () => 0);
-    const occupiedPairs = new Set<string>();
-
-    for (const session of this.sessions.values()) {
-      const { style, color } = session.attachment;
-      if (style >= 0 && style < CURSOR_STYLE_COUNT) {
-        styleCounts[style] += 1;
-      }
-      if (color >= 0 && color < CURSOR_COLOR_COUNT) {
-        colorCounts[color] += 1;
-      }
-      occupiedPairs.add(`${style}:${color}`);
-    }
-
-    let bestStyle = 0;
-    for (let s = 1; s < CURSOR_STYLE_COUNT; s += 1) {
-      if (styleCounts[s] < styleCounts[bestStyle]) {
-        bestStyle = s;
-      }
-    }
-
-    let bestColor = -1;
-    let bestColorCount = Number.POSITIVE_INFINITY;
-    for (let c = 0; c < CURSOR_COLOR_COUNT; c += 1) {
-      if (!occupiedPairs.has(`${bestStyle}:${c}`) && colorCounts[c] < bestColorCount) {
-        bestColor = c;
-        bestColorCount = colorCounts[c];
-      }
-    }
-
-    if (bestColor === -1) {
-      bestColor = 0;
-      for (let c = 1; c < CURSOR_COLOR_COUNT; c += 1) {
-        if (colorCounts[c] < colorCounts[bestColor]) {
-          bestColor = c;
-        }
-      }
-    }
-
-    return { style: bestStyle, color: bestColor };
+    return allocateUniqueStyleAndColor(
+      Array.from(this.sessions.values(), (session) => session.attachment),
+    );
   }
 
   private selectWelcomePeers(selfSession: SessionState): PresencePeer[] {
