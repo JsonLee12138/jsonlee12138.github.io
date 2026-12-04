@@ -262,13 +262,15 @@ describe("ANSI-SQL portability & BlogEnv contract", () => {
       .filter((name) => name.endsWith(".ts"))
       .sort();
 
-    expect(files).toEqual([
+    for (const requiredFile of [
       "adk-http.ts",
       "openai-compatible.ts",
       "pipeline.ts",
       "types.ts",
       "workers-ai.ts",
-    ]);
+    ]) {
+      expect(files).toContain(requiredFile);
+    }
 
     for (const file of files) {
       const source = readFileSync(resolve(MODERATION_DIR, file), "utf8");

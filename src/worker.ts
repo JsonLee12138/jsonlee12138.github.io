@@ -1,4 +1,6 @@
 import { handle } from "@astrojs/cloudflare/handler";
+import type { BlogEnv } from "./lib/db/env";
+import { runScheduledMaintenance } from "./lib/moderation/scheduled";
 import { handlePresenceUpgrade, type PresenceUpgradeEnv } from "./lib/presence/upgrade";
 
 export { CursorRoom } from "./durable-objects/cursor-room";
@@ -25,5 +27,9 @@ export default {
     }
 
     return handle(request, env, ctx);
+  },
+
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runScheduledMaintenance(controller, env as Env & BlogEnv));
   },
 } satisfies ExportedHandler<Env>;

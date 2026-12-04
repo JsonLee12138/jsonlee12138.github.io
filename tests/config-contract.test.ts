@@ -4,8 +4,62 @@ import { describe, expect, it } from "vitest";
 
 const root = resolve(import.meta.dirname, "..");
 
+function stripJsoncComments(raw: string): string {
+  let out = "";
+  let inString = false;
+  let i = 0;
+
+  while (i < raw.length) {
+    const ch = raw[i];
+    const next = raw[i + 1];
+
+    if (inString) {
+      out += ch;
+      if (ch === "\\" && i + 1 < raw.length) {
+        out += raw[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === '"') {
+        inString = false;
+      }
+      i += 1;
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      out += ch;
+      i += 1;
+      continue;
+    }
+
+    if (ch === "/" && next === "/") {
+      i += 2;
+      while (i < raw.length && raw[i] !== "\n") {
+        i += 1;
+      }
+      continue;
+    }
+
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < raw.length && !(raw[i] === "*" && raw[i + 1] === "/")) {
+        i += 1;
+      }
+      i += 2;
+      continue;
+    }
+
+    out += ch;
+    i += 1;
+  }
+
+  return out;
+}
+
 function parseJsonc(raw: string): unknown {
-  const withoutComments = raw.replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  const withoutComments = stripJsoncComments(raw);
   const withoutTrailingCommas = withoutComments.replace(/,\s*([}\]])/g, "$1");
   return JSON.parse(withoutTrailingCommas);
 }
@@ -17,6 +71,7 @@ describe("Phase 1 foundation contracts", () => {
       main: string;
       assets?: { run_worker_first?: string[] };
       vars?: Record<string, string>;
+      triggers?: { crons?: string[] };
       d1_databases?: unknown;
       durable_objects?: { bindings?: Array<{ name: string; class_name: string }> };
       migrations?: Array<{ tag: string; new_sqlite_classes?: string[] }>;
@@ -27,6 +82,7 @@ describe("Phase 1 foundation contracts", () => {
     expect(parsed.vars?.SITE_ORIGIN).toBe("https://jsonlee12138.com");
     expect(parsed.vars?.MODERATION_PROVIDER).toBe("openai_compatible");
     expect(parsed.vars?.DIGEST_CRON_ENABLED).toBe("false");
+    expect(parsed.triggers?.crons).toEqual(["*/15 * * * *", "0 1 * * *"]);
     expect(parsed.d1_databases).toBeUndefined();
     expect(parsed.durable_objects?.bindings).toEqual([
       { name: "CURSOR_ROOM", class_name: "CursorRoom" },
