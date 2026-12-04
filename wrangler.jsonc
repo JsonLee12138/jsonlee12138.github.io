@@ -14,6 +14,9 @@
     "MODERATION_PROVIDER": "openai_compatible",
     "DIGEST_CRON_ENABLED": "false",
   },
+  "triggers": {
+    "crons": ["*/15 * * * *", "0 1 * * *"],
+  },
   "durable_objects": {
     "bindings": [
       {
