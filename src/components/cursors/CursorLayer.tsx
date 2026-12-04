@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Locale, MessageKey } from "../../i18n";
 import { createIslandTranslator } from "../../i18n/react";
-import { getCursorAccentColor } from "../../lib/presence/protocol";
+import { getCursorAccentColor, type PresencePeer } from "../../lib/presence/protocol";
+import {
+  AmbientCursorEngine,
+  type AmbientCursorEngineOptions,
+  type AmbientCursorState,
+} from "./ambient-engine";
 import { CursorGlyph, CursorPanel, resolveSectionLabel } from "./CursorPanel";
 import {
   getPresenceClient,
@@ -10,8 +15,8 @@ import {
   type PresenceSnapshot,
 } from "./ws-client";
 
-const DESKTOP_MAX_VISIBLE_PEERS = 8;
-const MOBILE_MAX_VISIBLE_PEERS = 4;
+export const DESKTOP_MAX_VISIBLE_PEERS = 8;
+export const MOBILE_MAX_VISIBLE_PEERS = 4;
 const MOBILE_BREAKPOINT_PX = 768;
 
 const SERVER_SNAPSHOT: PresenceSnapshot = {
@@ -31,7 +36,7 @@ const subscribePresence = (listener: () => void) => getPresenceClient().subscrib
 const getClientSnapshot = () => getPresenceClient().getSnapshot();
 const getServerSnapshot = () => SERVER_SNAPSHOT;
 
-interface ContentBounds {
+export interface ContentBounds {
   left: number;
   width: number;
   height: number;
@@ -42,6 +47,20 @@ interface LerpTrack {
   currentY: number;
   targetX: number;
   targetY: number;
+}
+
+interface RenderedCursorItem {
+  sid: string;
+  style: number;
+  color: number;
+  name: string;
+  route: string;
+  section: string;
+  x: number;
+  y: number;
+  opacity: number;
+  isAmbient: boolean;
+  fadingOut: boolean;
 }
 
 function readThemeMode(): "dark" | "light" {
@@ -65,7 +84,14 @@ function readIsMobileViewport(): boolean {
   return window.innerWidth < MOBILE_BREAKPOINT_PX;
 }
 
-function getMainContentBounds(): ContentBounds {
+function readIsPageHidden(): boolean {
+  if (typeof document === "undefined") {
+    return false;
+  }
+  return document.visibilityState === "hidden";
+}
+
+export function getMainContentBounds(): ContentBounds {
   const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
   const vh = typeof window !== "undefined" ? window.innerHeight : 720;
   const mainEl = typeof document !== "undefined" ? document.getElementById("main-content") : null;
@@ -86,19 +112,274 @@ export function selectVisiblePeers(
   isMobile: boolean,
 ): PeerState[] {
   const cap = isMobile ? MOBILE_MAX_VISIBLE_PEERS : DESKTOP_MAX_VISIBLE_PEERS;
-  if (peers.length <= cap) {
-    return [...peers];
-  }
-  return [...peers]
-    .sort((a, b) => {
-      const aSame = a.route === currentRoute ? 1 : 0;
-      const bSame = b.route === currentRoute ? 1 : 0;
-      if (bSame !== aSame) {
-        return bSame - aSame;
-      }
+  const sorted = [...peers].sort((a, b) => {
+    const aSame = a.route === currentRoute ? 1 : 0;
+    const bSame = b.route === currentRoute ? 1 : 0;
+    if (bSame !== aSame) {
+      return bSame - aSame;
+    }
+    if (b.lastUpdatedAt !== a.lastUpdatedAt) {
       return b.lastUpdatedAt - a.lastUpdatedAt;
-    })
-    .slice(0, cap);
+    }
+    return a.sid.localeCompare(b.sid);
+  });
+  return sorted.slice(0, cap);
+}
+
+function getAmbientSignature(cursors: readonly AmbientCursorState[]): string {
+  return cursors
+    .map(
+      (cursor) =>
+        `${cursor.sid}:${cursor.style}:${cursor.color}:${cursor.section}:${cursor.fadingOut ? 1 : 0}`,
+    )
+    .join("|");
+}
+
+export interface CursorFrameCoordinatorOptions {
+  ambientOptions?: AmbientCursorEngineOptions;
+  requestFrame: (cb: (time: number) => void) => number;
+  cancelFrame: (id: number) => void;
+  now?: () => number;
+  onTransform: (
+    sid: string,
+    normX: number,
+    normY: number,
+    opacity: number,
+    bounds: ContentBounds,
+  ) => void;
+  onAmbientStructureChange: (cursors: AmbientCursorState[]) => void;
+}
+
+export interface CursorSyncParams {
+  visiblePeers: readonly PeerState[];
+  realPeers: readonly PeerState[];
+  self: PresencePeer | null;
+  route: string;
+  isMobile: boolean;
+  hiddenOrReduced: boolean;
+  pageHidden: boolean;
+  bounds: ContentBounds;
+}
+
+/**
+ * Coordinates peer lerp interpolation, client-side ambient simulation,
+ * visibility/reduced-motion suspension, and rAF lifecycle with zero React re-renders per frame.
+ */
+export class CursorFrameCoordinator {
+  private readonly tracks = new Map<string, LerpTrack>();
+  private readonly ambientEngine: AmbientCursorEngine;
+  private readonly requestFrame: (cb: (time: number) => void) => number;
+  private readonly cancelFrame: (id: number) => void;
+  private readonly now: () => number;
+  private readonly onTransform: CursorFrameCoordinatorOptions["onTransform"];
+  private readonly onAmbientStructureChange: (cursors: AmbientCursorState[]) => void;
+
+  private bounds: ContentBounds = { left: 0, width: 1280, height: 720 };
+  private rafId: number | null = null;
+  private lastFrameTime = 0;
+  private suppressed = false;
+  private pageHidden = false;
+  private lastAmbientSignature = "";
+  private readonly boundStep = (frameTime: number) => this.step(frameTime);
+
+  constructor(options: CursorFrameCoordinatorOptions) {
+    this.now = options.now ?? (() => performance.now());
+    this.ambientEngine = new AmbientCursorEngine({
+      now: this.now,
+      ...options.ambientOptions,
+    });
+    this.requestFrame = options.requestFrame;
+    this.cancelFrame = options.cancelFrame;
+    this.onTransform = options.onTransform;
+    this.onAmbientStructureChange = options.onAmbientStructureChange;
+  }
+
+  get isAnimationActive(): boolean {
+    return this.rafId !== null;
+  }
+
+  getTrackCoords(sid: string): { x: number; y: number } | null {
+    const track = this.tracks.get(sid);
+    return track ? { x: track.currentX, y: track.currentY } : null;
+  }
+
+  refreshAnchors(route: string, bounds: ContentBounds): void {
+    this.bounds = bounds;
+    this.ambientEngine.refreshAnchors(route);
+  }
+
+  setBounds(bounds: ContentBounds): void {
+    this.bounds = bounds;
+  }
+
+  onPeerMove(sid: string, x: number, y: number): void {
+    if (this.suppressed) {
+      return;
+    }
+    const existing = this.tracks.get(sid);
+    if (!existing) {
+      return;
+    }
+    existing.targetX = x;
+    existing.targetY = y;
+    this.scheduleLoop();
+  }
+
+  sync(params: CursorSyncParams): AmbientCursorState[] {
+    const wasPageHidden = this.pageHidden;
+    this.pageHidden = params.pageHidden;
+    this.suppressed = params.hiddenOrReduced || params.pageHidden;
+    this.bounds = params.bounds;
+
+    if (params.hiddenOrReduced) {
+      this.tracks.clear();
+      this.ambientEngine.clear();
+      this.stopLoop();
+      this.emitAmbientIfChanged([]);
+      return [];
+    }
+
+    if (params.pageHidden) {
+      this.ambientEngine.pause(this.now());
+      this.stopLoop();
+      this.emitAmbientIfChanged([]);
+      return [];
+    }
+
+    if (wasPageHidden) {
+      this.ambientEngine.resume(this.now());
+    }
+
+    const activeSids = new Set<string>();
+    for (const peer of params.visiblePeers) {
+      activeSids.add(peer.sid);
+      const existing = this.tracks.get(peer.sid);
+      if (existing) {
+        existing.targetX = peer.x;
+        existing.targetY = peer.y;
+      } else {
+        this.tracks.set(peer.sid, {
+          currentX: peer.x,
+          currentY: peer.y,
+          targetX: peer.x,
+          targetY: peer.y,
+        });
+      }
+      const track = this.tracks.get(peer.sid);
+      if (track) {
+        this.onTransform(peer.sid, track.currentX, track.currentY, 1, this.bounds);
+      }
+    }
+
+    for (const sid of Array.from(this.tracks.keys())) {
+      if (!activeSids.has(sid)) {
+        this.tracks.delete(sid);
+      }
+    }
+
+    const ambientCursors = this.ambientEngine.syncContext({
+      route: params.route,
+      isMobile: params.isMobile,
+      suppressed: false,
+      realPeers: params.realPeers,
+      self: params.self,
+    });
+
+    for (const cursor of ambientCursors) {
+      this.onTransform(cursor.sid, cursor.x, cursor.y, cursor.opacity, this.bounds);
+    }
+    this.emitAmbientIfChanged(ambientCursors);
+
+    if (this.needsPeerLerp() || this.ambientEngine.hasCursors()) {
+      this.scheduleLoop();
+    } else {
+      this.stopLoop();
+    }
+
+    return ambientCursors;
+  }
+
+  step(frameTime: number): void {
+    this.rafId = null;
+    if (this.suppressed) {
+      return;
+    }
+
+    const dt = Math.min(0.064, Math.max(0.001, (frameTime - this.lastFrameTime) / 1000));
+    this.lastFrameTime = frameTime;
+    const alpha = 1 - Math.exp(-16 * dt);
+
+    let needsNextFrame = false;
+    for (const [sid, track] of this.tracks.entries()) {
+      const dx = track.targetX - track.currentX;
+      const dy = track.targetY - track.currentY;
+      if (Math.abs(dx) < 0.0005 && Math.abs(dy) < 0.0005) {
+        track.currentX = track.targetX;
+        track.currentY = track.targetY;
+      } else {
+        track.currentX += dx * alpha;
+        track.currentY += dy * alpha;
+        needsNextFrame = true;
+      }
+      this.onTransform(sid, track.currentX, track.currentY, 1, this.bounds);
+    }
+
+    if (this.ambientEngine.hasCursors()) {
+      const nextAmbient = this.ambientEngine.tick(this.now());
+      for (const cursor of nextAmbient) {
+        this.onTransform(cursor.sid, cursor.x, cursor.y, cursor.opacity, this.bounds);
+      }
+      this.emitAmbientIfChanged(nextAmbient);
+      if (nextAmbient.length > 0) {
+        needsNextFrame = true;
+      }
+    }
+
+    if (needsNextFrame && !this.suppressed) {
+      this.rafId = this.requestFrame(this.boundStep);
+    }
+  }
+
+  destroy(): void {
+    this.stopLoop();
+    this.tracks.clear();
+    this.ambientEngine.clear();
+  }
+
+  private emitAmbientIfChanged(cursors: AmbientCursorState[]): void {
+    const nextSignature = getAmbientSignature(cursors);
+    if (nextSignature !== this.lastAmbientSignature) {
+      this.lastAmbientSignature = nextSignature;
+      this.onAmbientStructureChange(cursors);
+    }
+  }
+
+  private needsPeerLerp(): boolean {
+    for (const track of this.tracks.values()) {
+      if (
+        Math.abs(track.targetX - track.currentX) >= 0.0005 ||
+        Math.abs(track.targetY - track.currentY) >= 0.0005
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private scheduleLoop(): void {
+    if (this.suppressed || this.rafId !== null) {
+      return;
+    }
+    this.lastFrameTime = this.now();
+    this.rafId = this.requestFrame(this.boundStep);
+  }
+
+  private stopLoop(): void {
+    if (this.rafId !== null) {
+      this.cancelFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
 }
 
 export interface CursorLayerProps {
@@ -116,17 +397,44 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState<boolean>(false);
+  const [isPageHidden, setIsPageHidden] = useState<boolean>(() => readIsPageHidden());
+  const [ambientCursors, setAmbientCursors] = useState<AmbientCursorState[]>([]);
 
-  const tracksRef = useRef<Map<string, LerpTrack>>(new Map());
   const nodeRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const boundsRef = useRef<ContentBounds | null>(null);
-  const rafIdRef = useRef<number | null>(null);
-  const lastFrameTimeRef = useRef<number>(0);
+  const coordinatorRef = useRef<CursorFrameCoordinator | null>(null);
+  const routeRef = useRef<string>(snapshot.currentRoute);
+  routeRef.current = snapshot.currentRoute;
 
   const hiddenByUser = snapshot.hidden;
-  const suppressed = hiddenByUser || reducedMotion;
+  const hiddenOrReduced = hiddenByUser || reducedMotion;
+  const suppressed = hiddenOrReduced || isPageHidden;
   const activeMessages = messagesByLocale?.[locale] ?? messagesByLocale?.en ?? {};
   const t = createIslandTranslator(activeMessages);
+
+  const ensureCoordinator = () => {
+    if (!coordinatorRef.current && typeof window !== "undefined") {
+      coordinatorRef.current = new CursorFrameCoordinator({
+        requestFrame: (cb) => window.requestAnimationFrame(cb),
+        cancelFrame: (id) => window.cancelAnimationFrame(id),
+        now: () => performance.now(),
+        onTransform: (sid, normX, normY, opacity, bounds) => {
+          const node = nodeRefs.current.get(sid);
+          if (!node) {
+            return;
+          }
+          const px = Math.round((bounds.left + normX * bounds.width) * 10) / 10;
+          const py = Math.round(normY * bounds.height * 10) / 10;
+          node.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+          node.style.opacity = String(opacity);
+        },
+        onAmbientStructureChange: (next) => {
+          setAmbientCursors(next);
+        },
+      });
+    }
+    return coordinatorRef.current;
+  };
 
   useEffect(() => {
     client.start();
@@ -145,6 +453,7 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
     syncDocumentState();
     setReducedMotion(readReducedMotion());
     setIsMobile(readIsMobileViewport());
+    setIsPageHidden(readIsPageHidden());
     boundsRef.current = getMainContentBounds();
 
     const observer = new MutationObserver(() => {
@@ -163,21 +472,32 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
     media?.addEventListener("change", onMediaChange);
 
     const onResize = () => {
-      boundsRef.current = getMainContentBounds();
+      const nextBounds = getMainContentBounds();
+      boundsRef.current = nextBounds;
       setIsMobile(readIsMobileViewport());
+      coordinatorRef.current?.refreshAnchors(routeRef.current, nextBounds);
     };
     const onPageLoad = () => {
-      boundsRef.current = getMainContentBounds();
+      const nextBounds = getMainContentBounds();
+      boundsRef.current = nextBounds;
       setLocale(resolveLocaleFromDocument(document, initialLocale));
+      coordinatorRef.current?.refreshAnchors(routeRef.current, nextBounds);
     };
+    const onVisibility = () => {
+      setIsPageHidden(readIsPageHidden());
+    };
+
     window.addEventListener("resize", onResize, { passive: true });
     document.addEventListener("astro:page-load", onPageLoad);
+    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       observer.disconnect();
       media?.removeEventListener("change", onMediaChange);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("astro:page-load", onPageLoad);
+      document.removeEventListener("visibilitychange", onVisibility);
+      coordinatorRef.current?.destroy();
     };
   }, [initialLocale]);
 
@@ -187,136 +507,104 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
   );
 
   useEffect(() => {
-    if (suppressed) {
-      tracksRef.current.clear();
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      }
+    const coordinator = ensureCoordinator();
+    if (!coordinator) {
       return;
     }
 
-    const scheduleAnimation = () => {
-      if (suppressed || document.visibilityState === "hidden") {
-        return;
-      }
-      if (rafIdRef.current !== null) {
-        return;
-      }
-      lastFrameTimeRef.current = performance.now();
-      rafIdRef.current = window.requestAnimationFrame(step);
-    };
-
-    const applyTransform = (sid: string, normX: number, normY: number, bounds: ContentBounds) => {
-      const node = nodeRefs.current.get(sid);
-      if (!node) {
-        return;
-      }
-      const px = Math.round((bounds.left + normX * bounds.width) * 10) / 10;
-      const py = Math.round(normY * bounds.height * 10) / 10;
-      node.style.transform = `translate3d(${px}px, ${py}px, 0)`;
-    };
-
-    const step = (now: number) => {
-      rafIdRef.current = null;
-      if (suppressed || document.visibilityState === "hidden") {
-        return;
-      }
-
-      const bounds = boundsRef.current ?? getMainContentBounds();
-      boundsRef.current = bounds;
-      const dt = Math.min(0.064, Math.max(0.001, (now - lastFrameTimeRef.current) / 1000));
-      lastFrameTimeRef.current = now;
-      const alpha = 1 - Math.exp(-16 * dt);
-
-      let needsNextFrame = false;
-      for (const [sid, track] of tracksRef.current.entries()) {
-        const dx = track.targetX - track.currentX;
-        const dy = track.targetY - track.currentY;
-        if (Math.abs(dx) < 0.0005 && Math.abs(dy) < 0.0005) {
-          track.currentX = track.targetX;
-          track.currentY = track.targetY;
-        } else {
-          track.currentX += dx * alpha;
-          track.currentY += dy * alpha;
-          needsNextFrame = true;
-        }
-        applyTransform(sid, track.currentX, track.currentY, bounds);
-      }
-
-      if (needsNextFrame) {
-        rafIdRef.current = window.requestAnimationFrame(step);
-      }
-    };
-
-    const initialBounds = getMainContentBounds();
-    boundsRef.current = initialBounds;
-    const activeSids = new Set<string>();
-    for (const peer of visiblePeers) {
-      activeSids.add(peer.sid);
-      const existing = tracksRef.current.get(peer.sid);
-      if (existing) {
-        existing.targetX = peer.x;
-        existing.targetY = peer.y;
-      } else {
-        tracksRef.current.set(peer.sid, {
-          currentX: peer.x,
-          currentY: peer.y,
-          targetX: peer.x,
-          targetY: peer.y,
-        });
-      }
-      const track = tracksRef.current.get(peer.sid);
-      if (track) {
-        applyTransform(peer.sid, track.currentX, track.currentY, initialBounds);
-      }
-    }
-
-    for (const sid of Array.from(tracksRef.current.keys())) {
-      if (!activeSids.has(sid)) {
-        tracksRef.current.delete(sid);
-      }
-    }
-
-    if (visiblePeers.length > 0) {
-      scheduleAnimation();
-    }
-
-    const unsubscribeMove = client.onPeerMove((sid, x, y) => {
-      if (suppressed || !tracksRef.current.has(sid)) {
-        return;
-      }
-      const existing = tracksRef.current.get(sid);
-      if (existing) {
-        existing.targetX = x;
-        existing.targetY = y;
-        scheduleAnimation();
-      }
+    const bounds = getMainContentBounds();
+    boundsRef.current = bounds;
+    coordinator.sync({
+      visiblePeers,
+      realPeers: snapshot.peers,
+      self: snapshot.self,
+      route: snapshot.currentRoute,
+      isMobile,
+      hiddenOrReduced,
+      pageHidden: isPageHidden,
+      bounds,
     });
 
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden" && rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      } else if (
-        document.visibilityState === "visible" &&
-        !suppressed &&
-        tracksRef.current.size > 0
-      ) {
-        scheduleAnimation();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
+    if (suppressed) {
+      return;
+    }
 
-    return () => {
-      unsubscribeMove();
-      document.removeEventListener("visibilitychange", onVisibility);
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      }
-    };
-  }, [client, suppressed, visiblePeers]);
+    return client.onPeerMove((sid, x, y) => {
+      coordinator.onPeerMove(sid, x, y);
+    });
+  }, [
+    client,
+    suppressed,
+    hiddenOrReduced,
+    isPageHidden,
+    visiblePeers,
+    snapshot.peers,
+    snapshot.self,
+    snapshot.currentRoute,
+    isMobile,
+  ]);
+
+  const renderedCursors: RenderedCursorItem[] = useMemo(() => {
+    if (suppressed) {
+      return [];
+    }
+    const items: RenderedCursorItem[] = visiblePeers.map((peer) => ({
+      sid: peer.sid,
+      style: peer.style,
+      color: peer.color,
+      name: peer.name,
+      route: peer.route,
+      section: peer.section,
+      x: peer.x,
+      y: peer.y,
+      opacity: 1,
+      isAmbient: false,
+      fadingOut: false,
+    }));
+    for (const ambient of ambientCursors) {
+      items.push({
+        sid: ambient.sid,
+        style: ambient.style,
+        color: ambient.color,
+        name: ambient.name,
+        route: ambient.route,
+        section: ambient.section,
+        x: ambient.x,
+        y: ambient.y,
+        opacity: ambient.opacity,
+        isAmbient: true,
+        fadingOut: ambient.fadingOut,
+      });
+    }
+    return items;
+  }, [suppressed, visiblePeers, ambientCursors]);
+
+  const ambientMap = useMemo(() => {
+    const map = new Map<string, AmbientCursorState>();
+    for (const cursor of ambientCursors) {
+      map.set(cursor.sid, cursor);
+    }
+    return map;
+  }, [ambientCursors]);
+
+  const pillStyle =
+    theme === "light"
+      ? {
+          backgroundColor: "rgba(255, 255, 255, 0.86)",
+          borderColor: "rgba(9, 9, 11, 0.14)",
+          color: "#09090b",
+          backdropFilter: "blur(10px)",
+          boxShadow:
+            "0 8px 20px -10px rgba(9, 9, 11, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9)",
+        }
+      : {
+          backgroundColor: "rgba(5, 5, 7, 0.8)",
+          borderColor: "rgba(255, 255, 255, 0.16)",
+          color: "#f7f7f8",
+          backdropFilter: "blur(10px)",
+          boxShadow:
+            "0 10px 24px -10px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.18)",
+        };
 
   return (
     <>
@@ -329,57 +617,45 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
         data-current-section={snapshot.currentSection}
         data-ws-opens={String(snapshot.connectionCount)}
         data-cursors-hidden={hiddenByUser ? "true" : "false"}
+        data-cursors-suppressed={suppressed ? "true" : "false"}
         data-cursor-locale={locale}
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-30 overflow-hidden select-none"
       >
-        {visiblePeers.map((peer) => {
-          const accentColor = getCursorAccentColor(peer.color, theme);
-          const sectionLabel = resolveSectionLabel(t, peer.section, peer.route);
-          const pillStyle =
-            theme === "light"
-              ? {
-                  backgroundColor: "rgba(255, 255, 255, 0.86)",
-                  borderColor: "rgba(9, 9, 11, 0.14)",
-                  color: "#09090b",
-                  backdropFilter: "blur(10px)",
-                  boxShadow:
-                    "0 8px 20px -10px rgba(9, 9, 11, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9)",
-                }
-              : {
-                  backgroundColor: "rgba(5, 5, 7, 0.8)",
-                  borderColor: "rgba(255, 255, 255, 0.16)",
-                  color: "#f7f7f8",
-                  backdropFilter: "blur(10px)",
-                  boxShadow:
-                    "0 10px 24px -10px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.18)",
-                };
+        {renderedCursors.map((cursor) => {
+          const accentColor = getCursorAccentColor(cursor.color, theme);
+          const sectionLabel = resolveSectionLabel(t, cursor.section, cursor.route);
 
           return (
             <div
-              key={peer.sid}
-              data-cursor-peer={peer.sid}
-              data-peer-route={peer.route}
-              data-peer-section={peer.section}
+              key={cursor.sid}
+              data-cursor-peer={cursor.sid}
+              data-cursor-ambient={cursor.isAmbient ? "true" : undefined}
+              data-ambient-fading={cursor.fadingOut ? "true" : undefined}
+              data-peer-route={cursor.route}
+              data-peer-section={cursor.section}
               ref={(el) => {
                 if (el) {
-                  nodeRefs.current.set(peer.sid, el);
-                  const track = tracksRef.current.get(peer.sid);
+                  nodeRefs.current.set(cursor.sid, el);
                   const bounds = boundsRef.current ?? getMainContentBounds();
                   boundsRef.current = bounds;
-                  const normX = track ? track.currentX : peer.x;
-                  const normY = track ? track.currentY : peer.y;
+                  const trackCoords = coordinatorRef.current?.getTrackCoords(cursor.sid);
+                  const ambientState = cursor.isAmbient ? ambientMap.get(cursor.sid) : undefined;
+                  const normX = trackCoords?.x ?? ambientState?.x ?? cursor.x;
+                  const normY = trackCoords?.y ?? ambientState?.y ?? cursor.y;
+                  const opacity = ambientState?.opacity ?? cursor.opacity;
                   const px = Math.round((bounds.left + normX * bounds.width) * 10) / 10;
                   const py = Math.round(normY * bounds.height * 10) / 10;
                   el.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+                  el.style.opacity = String(opacity);
                 } else {
-                  nodeRefs.current.delete(peer.sid);
+                  nodeRefs.current.delete(cursor.sid);
                 }
               }}
               className="pointer-events-none fixed left-0 top-0 will-change-transform"
             >
               <div className="relative flex items-start gap-1.5">
-                <CursorGlyph styleIndex={peer.style} color={accentColor} />
+                <CursorGlyph styleIndex={cursor.style} color={accentColor} />
                 <div
                   style={pillStyle}
                   className="mt-3 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] leading-tight whitespace-nowrap"
@@ -388,7 +664,7 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
                     className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
                     style={{ backgroundColor: accentColor }}
                   />
-                  <span>{peer.name}</span>
+                  <span>{cursor.name}</span>
                   <span style={{ color: theme === "light" ? "#484b54" : "#a6a8b1" }}>
                     {sectionLabel}
                   </span>
