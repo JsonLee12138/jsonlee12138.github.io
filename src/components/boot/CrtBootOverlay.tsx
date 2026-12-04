@@ -7,10 +7,11 @@ import {
   clearBootPendingState,
   getPhaseDurationMs,
   isBootActive,
-  isModifierOnlyKey,
   markBootPlayed,
+  readBrowserBootEnvironment,
   reduceBootState,
   shouldPlayBoot,
+  shouldSkipOnKeyDown,
   type BootAction,
   type BootReplayEventDetail,
 } from "../../lib/boot";
@@ -81,7 +82,6 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
       startSequence("initial");
     } else {
       clearBootPendingState();
-      dispatch({ type: "FINISH" });
     }
 
     const handleReplay = (event: Event) => {
@@ -125,7 +125,8 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
       clearBootPendingState();
     }
 
-    const duration = getPhaseDurationMs(state.phase, state.skipping);
+    const reducedMotion = Boolean(readBrowserBootEnvironment().reducedMotion);
+    const duration = getPhaseDurationMs(state.phase, state.skipping, reducedMotion);
     if (duration === null) {
       return;
     }
@@ -147,7 +148,7 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
     overlayRef.current?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isModifierOnlyKey(event.key)) {
+      if (!shouldSkipOnKeyDown(event)) {
         return;
       }
       event.preventDefault();

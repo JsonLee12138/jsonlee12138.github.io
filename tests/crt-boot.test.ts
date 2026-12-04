@@ -16,8 +16,11 @@ import {
   markBootPlayed,
   reduceBootState,
   shouldPlayBoot,
+  shouldSkipOnKeyDown,
   type BootWindow,
 } from "../src/lib/boot";
+import enCommon from "../src/locales/en/common.json";
+import zhCommon from "../src/locales/zh/common.json";
 
 const root = resolve(import.meta.dirname, "..");
 
@@ -152,7 +155,7 @@ describe("CRT boot state machine & eligibility contracts", () => {
     state = reduceBootState(state, { type: "FINISH" });
     expect(state).toEqual({ phase: "DONE", skipping: false, source: null });
 
-    // Modifier-only keys do not skip
+    // Modifier-only keys and browser shortcut combos do not skip
     expect(isModifierOnlyKey("Shift")).toBe(true);
     expect(isModifierOnlyKey("Control")).toBe(true);
     expect(isModifierOnlyKey("Alt")).toBe(true);
@@ -161,6 +164,43 @@ describe("CRT boot state machine & eligibility contracts", () => {
     expect(isModifierOnlyKey(" ")).toBe(false);
     expect(isModifierOnlyKey("Enter")).toBe(false);
     expect(isModifierOnlyKey("a")).toBe(false);
+
+    expect(shouldSkipOnKeyDown({ key: "r", metaKey: true, ctrlKey: false, altKey: false })).toBe(
+      false,
+    );
+    expect(shouldSkipOnKeyDown({ key: "r", metaKey: false, ctrlKey: true, altKey: false })).toBe(
+      false,
+    );
+    expect(shouldSkipOnKeyDown({ key: "l", metaKey: true, ctrlKey: false, altKey: false })).toBe(
+      false,
+    );
+    expect(shouldSkipOnKeyDown({ key: "I", metaKey: true, ctrlKey: false, altKey: false })).toBe(
+      false,
+    );
+    expect(
+      shouldSkipOnKeyDown({ key: "ArrowLeft", metaKey: false, ctrlKey: false, altKey: true }),
+    ).toBe(false);
+    expect(
+      shouldSkipOnKeyDown({ key: "Shift", metaKey: false, ctrlKey: false, altKey: false }),
+    ).toBe(false);
+    expect(
+      shouldSkipOnKeyDown({ key: "Escape", metaKey: false, ctrlKey: false, altKey: false }),
+    ).toBe(true);
+    expect(shouldSkipOnKeyDown({ key: " ", metaKey: false, ctrlKey: false, altKey: false })).toBe(
+      true,
+    );
+    expect(
+      shouldSkipOnKeyDown({ key: "Enter", metaKey: false, ctrlKey: false, altKey: false }),
+    ).toBe(true);
+  });
+
+  it("collapses POWER_ON, MIRROR_WIPE, and skipping durations to 0ms under prefers-reduced-motion", () => {
+    expect(getPhaseDurationMs("POWER_ON", false, true)).toBe(0);
+    expect(getPhaseDurationMs("BIOS_POST", false, true)).toBe(BOOT_TIMINGS.BIOS_POST_MS);
+    expect(getPhaseDurationMs("MIRROR_WIPE", false, true)).toBe(0);
+    expect(getPhaseDurationMs("BIOS_POST", true, true)).toBe(0);
+    expect(getPhaseDurationMs("IDLE", false, true)).toBeNull();
+    expect(getPhaseDurationMs("DONE", false, true)).toBeNull();
   });
 
   it("persists sessionStorage flag and clears __blogBootFailsafe + data-boot-pending safely", () => {
@@ -231,8 +271,17 @@ describe("CRT boot state machine & eligibility contracts", () => {
     expect(crtCss).toContain("@media (prefers-reduced-motion: reduce)");
     expect(overlayTsx).toContain('role="dialog"');
     expect(overlayTsx).toContain('aria-modal="true"');
+    expect(overlayTsx).toContain("shouldSkipOnKeyDown");
     expect(overlayTsx).not.toContain("dataset.theme");
+    // Auto-skip on mount must remain IDLE without dispatching FINISH (so sessionStorage is never polluted)
+    expect(overlayTsx).not.toMatch(
+      /else\s*\{\s*clearBootPendingState\(\);\s*dispatch\(\{\s*type:\s*"FINISH"/,
+    );
     expect(replayTsx).toContain("dispatchReplayBoot");
     expect(BOOT_REPLAY_EVENT).toBe("blog:boot:replay");
+
+    // WCAG 2.5.3 Label in Name parity
+    expect(enCommon.boot.replayAriaLabel).toContain(enCommon.boot.replayButton);
+    expect(zhCommon.boot.replayAriaLabel).toContain(zhCommon.boot.replayButton);
   });
 });

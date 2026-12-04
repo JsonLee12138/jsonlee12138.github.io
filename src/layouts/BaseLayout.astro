@@ -356,7 +356,7 @@ const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
             {t("common.footer.x")}
           </a>
           <div class="flex items-center gap-3 empty:hidden" data-slot="replay-boot">
-            <ReplayBootButton client:load messages={commonMessages} />
+            <ReplayBootButton client:idle messages={commonMessages} />
             <slot name="footer-actions" />
           </div>
         </div>

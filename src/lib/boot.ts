@@ -76,6 +76,15 @@ export function isModifierOnlyKey(key: string): boolean {
   return MODIFIER_ONLY_KEYS.has(key);
 }
 
+export function shouldSkipOnKeyDown(
+  event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey">,
+): boolean {
+  if (event.metaKey || event.ctrlKey || event.altKey) {
+    return false;
+  }
+  return !isModifierOnlyKey(event.key);
+}
+
 export function evaluateBootEligibility(env: BootEnvironment): BootEligibility {
   if (env.webdriver) {
     return { shouldPlay: false, reason: "webdriver" };
@@ -169,9 +178,19 @@ export function reduceBootState(state: BootState, action: BootAction): BootState
   }
 }
 
-export function getPhaseDurationMs(phase: BootPhase, skipping: boolean): number | null {
+export function getPhaseDurationMs(
+  phase: BootPhase,
+  skipping: boolean,
+  reducedMotion = false,
+): number | null {
   if (!isBootActive(phase)) {
     return null;
+  }
+  if (reducedMotion) {
+    if (skipping || phase === "POWER_ON" || phase === "MIRROR_WIPE") {
+      return 0;
+    }
+    return BOOT_TIMINGS.BIOS_POST_MS;
   }
   if (skipping) {
     return BOOT_TIMINGS.SKIP_FADE_MS;
