@@ -73,7 +73,8 @@ const readingTimeMinutes = estimateReadingTimeMinutes(
 
   <div
     data-cursor-section={`essay-${slug}`}
-    class="reading-prose !mt-0 min-w-0 max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:w-full [&_table]:max-w-full [&_table]:overflow-x-auto [&_img]:max-w-full [&_img]:h-auto [&_a]:break-words"
+    lang={contentLocale === "zh" ? "zh-CN" : "en"}
+    class="reading-prose editorial-prose !mt-0 min-w-0 max-w-full"
   >
     <Content />
   </div>
@@ -86,3 +87,26 @@ const readingTimeMinutes = estimateReadingTimeMinutes(
     data-locale={locale}
   />
 </ReadingLayout>
+
+<style>
+  .editorial-prose :global(table) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .editorial-prose :global(pre) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .editorial-prose :global(img) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .editorial-prose :global(a) {
+    overflow-wrap: anywhere;
+  }
+</style>

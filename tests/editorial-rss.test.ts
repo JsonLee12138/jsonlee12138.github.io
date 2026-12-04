@@ -16,6 +16,7 @@ import {
   estimateReadingTimeMinutes,
   filterPublishedEntries,
   formatIssueNumber,
+  resolveEditorialListHref,
   resolveEditorialSlug,
   weeklyFrontmatterSchema,
   type EssayEntryLike,
@@ -353,6 +354,106 @@ describe("editorial schemas, bilingual fallback, reading time, and 5-route RSS",
         route.expectEssay && (route.expectEn || route.expectZh),
       );
     }
+  });
+
+  it("rejects impossible calendar dates such as 2026-02-31", () => {
+    expect(
+      essayFrontmatterSchema.safeParse({
+        title: "Calendar test",
+        description: "Check leap/month bounds.",
+        locale: "en",
+        publishedAt: "2026-02-31",
+        tags: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      essayFrontmatterSchema.safeParse({
+        title: "Calendar test",
+        description: "Check valid timestamp.",
+        locale: "en",
+        publishedAt: "2026-02-28T10:30:00+08:00",
+        tags: [],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("resolves list item hrefs across paired translationKey, same-slug collisions, and monolingual fallbacks", () => {
+    const entries: EssayEntryLike[] = [
+      {
+        id: "paired-en",
+        data: {
+          title: "Paired EN",
+          description: "EN",
+          locale: "en",
+          translationKey: "pair-1",
+          publishedAt: "2026-12-01",
+          draft: false,
+          tags: [],
+        },
+      },
+      {
+        id: "paired-zh",
+        data: {
+          title: "Paired ZH",
+          description: "ZH",
+          locale: "zh",
+          translationKey: "pair-1",
+          publishedAt: "2026-12-01",
+          draft: false,
+          tags: [],
+        },
+      },
+      {
+        id: "en/shared-slug",
+        data: {
+          title: "Same Slug EN",
+          description: "EN",
+          locale: "en",
+          publishedAt: "2026-12-02",
+          draft: false,
+          tags: [],
+        },
+      },
+      {
+        id: "zh/shared-slug",
+        data: {
+          title: "Same Slug ZH",
+          description: "ZH",
+          locale: "zh",
+          publishedAt: "2026-12-02",
+          draft: false,
+          tags: [],
+        },
+      },
+      {
+        id: "zh-only-note",
+        data: {
+          title: "ZH Only",
+          description: "ZH",
+          locale: "zh",
+          publishedAt: "2026-12-03",
+          draft: false,
+          tags: [],
+        },
+      },
+    ];
+
+    // 1. Paired via translationKey: on /essays?lang=all, the ZH card links to its native /zh/essays/paired-zh
+    expect(resolveEditorialListHref("essays", "en", entries[1], entries)).toBe(
+      "/zh/essays/paired-zh",
+    );
+    // 2. Same slug collision without translationKey: on /essays?lang=all, zh/shared-slug stays /zh/essays/shared-slug
+    expect(resolveEditorialListHref("essays", "en", entries[3], entries)).toBe(
+      "/zh/essays/shared-slug",
+    );
+    // 3. Monolingual entry with no counterpart in pageLocale: links to cross-locale fallback /essays/zh-only-note
+    expect(resolveEditorialListHref("essays", "en", entries[4], entries)).toBe(
+      "/essays/zh-only-note",
+    );
+    // 4. Native locale entry links directly to pageLocale path
+    expect(resolveEditorialListHref("essays", "zh", entries[4], entries)).toBe(
+      "/zh/essays/zh-only-note",
+    );
   });
 
   it("keeps public/_redirects exact so /en/rss.xml is never hijacked", () => {

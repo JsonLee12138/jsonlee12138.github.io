@@ -25,16 +25,27 @@ export const WEEKLY_GITHUB_DISCUSSIONS_URL =
   "https://github.com/JsonLee12138/jsonlee12138.github.io/discussions";
 
 const ISO_DATE_OR_TIMESTAMP_RE =
-  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+  /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+
+function isValidIsoCalendarDate(value: string): boolean {
+  const match = ISO_DATE_OR_TIMESTAMP_RE.exec(value);
+  if (!match || Number.isNaN(Date.parse(value))) {
+    return false;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  return (
+    utc.getUTCFullYear() === year && utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day
+  );
+}
 
 const isoDateStringSchema = z
   .string()
   .trim()
   .min(1, "Date must not be empty")
-  .refine(
-    (value) => ISO_DATE_OR_TIMESTAMP_RE.test(value) && !Number.isNaN(Date.parse(value)),
-    "Must be a valid ISO-8601 date or timestamp",
-  );
+  .refine(isValidIsoCalendarDate, "Must be a valid ISO-8601 date or timestamp");
 
 export const weeklyPickSchema = z.object({
   name: z.string().trim().min(1),
@@ -260,16 +271,16 @@ export function resolveEditorialListHref<
   if (entry.data.locale === pageLocale) {
     return getEditorialPath(section, pageLocale, slug);
   }
-  const hasTranslationInPageLocale = Boolean(
-    entry.data.translationKey &&
-    allEntries.some(
-      (candidate) =>
-        isPublishedEntry(candidate) &&
-        candidate.data.locale === pageLocale &&
-        candidate.data.translationKey === entry.data.translationKey,
-    ),
+  const hasCounterpartInPageLocale = allEntries.some(
+    (candidate) =>
+      isPublishedEntry(candidate) &&
+      candidate.data.locale === pageLocale &&
+      (resolveEditorialSlug(candidate.id) === slug ||
+        Boolean(
+          entry.data.translationKey && candidate.data.translationKey === entry.data.translationKey,
+        )),
   );
-  if (hasTranslationInPageLocale) {
+  if (hasCounterpartInPageLocale) {
     return getEditorialPath(section, entry.data.locale, slug);
   }
   return getEditorialPath(section, pageLocale, slug);
@@ -381,11 +392,11 @@ export function buildRssFeedXml(options: RssFeedOptions): string {
 
   const itemsXml = options.items
     .map((item) => {
-      const fullLink = item.link.startsWith("http")
+      const fullLink = /^https?:\/\//i.test(item.link)
         ? item.link
         : `${origin}${item.link.startsWith("/") ? item.link : `/${item.link}`}`;
       const guid = item.guid
-        ? item.guid.startsWith("http")
+        ? /^https?:\/\//i.test(item.guid)
           ? item.guid
           : `${origin}${item.guid.startsWith("/") ? item.guid : `/${item.guid}`}`
         : fullLink;
@@ -490,7 +501,7 @@ export function collectRssFeedItems(options: CollectRssItemsOptions): RssFeedIte
     if ((a.issueNumber ?? 0) !== (b.issueNumber ?? 0)) {
       return (b.issueNumber ?? 0) - (a.issueNumber ?? 0);
     }
-    return a.slug.localeCompare(b.slug);
+    return a.link.localeCompare(b.link);
   });
 
   return combined.map((item) => ({

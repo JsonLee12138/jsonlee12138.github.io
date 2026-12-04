@@ -208,8 +208,8 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
       container.querySelectorAll<HTMLButtonElement>("[data-editorial-filter]").forEach((btn) => {
         const isAllBtn = btn.dataset.editorialFilter === "all";
         const active = showAll ? isAllBtn : !isAllBtn;
-        btn.setAttribute("aria-pressed", String(active));
         if (btn.closest('[role="group"]')) {
+          btn.setAttribute("aria-pressed", String(active));
           btn.classList.toggle("bg-elevated", active);
           btn.classList.toggle("text-ink", active);
           btn.classList.toggle("text-ink-secondary", !active);
@@ -242,7 +242,7 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
         } else {
           url.searchParams.delete("lang");
         }
-        window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+        window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
         applyEditorialFilter(container, showAll);
       });
     }
