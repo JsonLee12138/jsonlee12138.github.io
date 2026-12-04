@@ -1,0 +1,155 @@
+---
+import { getCollection, render } from "astro:content";
+import { ProductVisualStage } from "../../../components/visual/ProductVisualStage";
+import { createTranslator, localePath } from "../../../i18n";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import {
+  buildProductExternalLinks,
+  filterProducts,
+  getProductStatusLabel,
+  resolveProductLocaleSwitch,
+} from "../../../lib/products";
+
+export async function getStaticPaths() {
+  const allProducts = await getCollection("products");
+  const zhProducts = filterProducts(allProducts, { locale: "zh" });
+
+  return zhProducts.map((product) => ({
+    params: { slug: product.data.slug },
+    props: { product, allProducts },
+  }));
+}
+
+const locale = "zh" as const;
+const { product, allProducts } = Astro.props;
+const t = createTranslator(locale);
+const { Content } = await render(product);
+
+const switchInfo = resolveProductLocaleSwitch(product.data.slug, locale, allProducts);
+const statusLabel = getProductStatusLabel(t, product.data.status);
+const externalLinks = buildProductExternalLinks(t, product.data.links);
+---
+
+<BaseLayout
+  locale={locale}
+  title={t("products.meta.detailTitle", { name: product.data.name })}
+  description={product.data.tagline}
+  subpath={`products/${product.data.slug}`}
+  alternatePaths={switchInfo.alternatePaths}
+  hasTargetTranslation={switchInfo.hasTargetTranslation}
+  sectionFallback="products"
+>
+  <article data-cursor-section={`product-${product.data.slug}`} class="space-y-10">
+    <div class="space-y-6">
+      <a
+        href={localePath(locale, "products")}
+        class="inline-flex items-center gap-2 font-mono text-xs text-ink-secondary transition-colors hover:text-ink"
+      >
+        <span aria-hidden="true">←</span>
+        <span>{t("products.detail.backToList")}</span>
+      </a>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-mono text-xs uppercase tracking-[0.18em] text-phosphor">
+          {product.data.category}
+        </span>
+        <span class="text-ink-muted" aria-hidden="true">/</span>
+        <span class="mirror-pill inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-mono text-xs text-ink-secondary">
+          <span
+            class:list={[
+              "h-1.5 w-1.5 rounded-full",
+              product.data.status === "released" ? "bg-phosphor" : "bg-ink-muted",
+            ]}
+            aria-hidden="true"
+          />
+          <span>{statusLabel}</span>
+        </span>
+        <span class="font-mono text-xs text-ink-muted">
+          {t("products.detail.publishedLabel")}: {product.data.publishedAt}
+        </span>
+      </div>
+
+      <div class="space-y-3">
+        <h1 class="font-display text-4xl leading-[1.06] tracking-tight text-ink sm:text-6xl">
+          {product.data.name}
+        </h1>
+        <p class="max-w-3xl text-lg leading-relaxed text-ink-secondary sm:text-xl">
+          {product.data.tagline}
+        </p>
+      </div>
+    </div>
+
+    <ProductVisualStage
+      client:load
+      name={product.data.name}
+      alt={`${product.data.name} — ${product.data.tagline}`}
+      screenshotDark={product.data.screenshotDark}
+      screenshotLight={product.data.screenshotLight}
+      visualSlot={product.data.visualSlot}
+      priority={true}
+    />
+
+    <div class="grid gap-6 md:grid-cols-12">
+      <section class="mirror-surface rounded-2xl p-6 md:col-span-7 space-y-4">
+        <h2 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
+          {t("products.detail.highlightsHeading")}
+        </h2>
+        <ul class="space-y-3 text-sm leading-relaxed text-ink-secondary">
+          {product.data.highlights.map((item) => (
+            <li class="flex items-start gap-2.5">
+              <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-phosphor" aria-hidden="true" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <aside class="mirror-surface rounded-2xl p-6 md:col-span-5 space-y-6">
+        <div class="space-y-3">
+          <h2 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
+            {t("products.detail.platformsLabel")}
+          </h2>
+          <div class="flex flex-wrap gap-2">
+            {product.data.platforms.map((platform) => (
+              <span class="rounded-md border border-hairline bg-elevated px-2.5 py-1 font-mono text-xs text-ink-secondary">
+                {platform}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {
+          externalLinks.length > 0 && (
+            <div class="space-y-3 border-t border-hairline pt-5">
+              <h2 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
+                {t("products.detail.linksHeading")}
+              </h2>
+              <div class="flex flex-col gap-2.5">
+                {externalLinks.map((link) => (
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mirror-pill inline-flex items-center justify-between rounded-xl px-4 py-2.5 font-mono text-xs text-ink transition-colors hover:border-phosphor/60"
+                  >
+                    <span>{link.label}</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )
+        }
+      </aside>
+    </div>
+
+    <section class="border-t border-hairline pt-10 space-y-6">
+      <h2 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
+        {t("products.detail.overviewHeading")}
+      </h2>
+      <div class="reading-prose !mx-0">
+        <Content />
+      </div>
+    </section>
+  </article>
+</BaseLayout>

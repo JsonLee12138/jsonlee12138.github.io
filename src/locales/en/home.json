@@ -7,7 +7,19 @@
     "eyebrow": "EVERYDAY AI · PERSONAL SYSTEM",
     "title": "Quietly serving everyday life.",
     "manifesto": "AI shouldn't exist to replace people at work — it should quietly serve everyone in everyday life.",
-    "status": "Everyday AI · {localeLabel}"
+    "status": "Everyday AI · {localeLabel}",
+    "exploreProducts": "Explore Products",
+    "readWeekly": "Read Weekly",
+    "socialLabel": "Social and feed links",
+    "githubLabel": "GitHub / JsonLee12138",
+    "xLabel": "X / @json_lee12138",
+    "rssLabel": "RSS Feed"
+  },
+  "products": {
+    "heading": "Selected Software",
+    "subheading": "Local-first utilities, calm AI companions, cognitive memory, and UI craft.",
+    "viewAll": "View all products",
+    "inspect": "Inspect"
   },
   "pillars": {
     "heading": "Digital Living Room",

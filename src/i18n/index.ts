@@ -1,9 +1,11 @@
 import enCommon from "../locales/en/common.json";
 import enEditorial from "../locales/en/editorial.json";
 import enHome from "../locales/en/home.json";
+import enProducts from "../locales/en/products.json";
 import zhCommon from "../locales/zh/common.json";
 import zhEditorial from "../locales/zh/editorial.json";
 import zhHome from "../locales/zh/home.json";
+import zhProducts from "../locales/zh/products.json";
 import { interpolateMessage } from "./format";
 import type { DotPaths, Locale, TranslateFn } from "./types";
 
@@ -15,8 +17,8 @@ export const SITE_SECTIONS = ["products", "weekly", "essays"] as const;
 export type SiteSection = (typeof SITE_SECTIONS)[number];
 
 const RESOURCES = {
-  en: { common: enCommon, home: enHome, editorial: enEditorial },
-  zh: { common: zhCommon, home: zhHome, editorial: zhEditorial },
+  en: { common: enCommon, home: enHome, editorial: enEditorial, products: enProducts },
+  zh: { common: zhCommon, home: zhHome, editorial: zhEditorial, products: zhProducts },
 } as const;
 
 export type LocaleResourceTree = typeof RESOURCES.en;

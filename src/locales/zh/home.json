@@ -7,7 +7,19 @@
     "eyebrow": "日常 AI · 个人系统",
     "title": "安静地服务日常生活。",
     "manifesto": "AI 不该只是为了在职场上替代人类——它应当安静地服务每个人的日常生活。",
-    "status": "日常 AI · {localeLabel}"
+    "status": "日常 AI · {localeLabel}",
+    "exploreProducts": "浏览自研产品",
+    "readWeekly": "阅读好物周刊",
+    "socialLabel": "社交与订阅入口",
+    "githubLabel": "GitHub (@JsonLee12138)",
+    "xLabel": "X (@json_lee12138)",
+    "rssLabel": "RSS 订阅"
+  },
+  "products": {
+    "heading": "精选自研产品",
+    "subheading": "坚持本地优先、安静克制且持续公开迭代的独立软件矩阵。",
+    "viewAll": "查看全部产品",
+    "inspect": "查看详情"
   },
   "pillars": {
     "heading": "数字客厅索引",

@@ -1,0 +1,147 @@
+---
+import { getCollection } from "astro:content";
+import { ProductVisualStage } from "../../../components/visual/ProductVisualStage";
+import { createTranslator } from "../../../i18n";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import {
+  buildProductExternalLinks,
+  filterProducts,
+  getProductPath,
+  getProductStatusLabel,
+} from "../../../lib/products";
+
+const locale = "zh" as const;
+const t = createTranslator(locale);
+const allProducts = await getCollection("products");
+const products = filterProducts(allProducts, { locale });
+---
+
+<BaseLayout
+  locale={locale}
+  title={t("products.meta.listTitle")}
+  description={t("products.meta.listDescription")}
+  subpath="products"
+  alternatePaths={{ en: "/products", zh: "/zh/products" }}
+  hasTargetTranslation={true}
+  sectionFallback="products"
+>
+  <section data-cursor-section="products-gallery" class="space-y-6 pb-10 border-b border-hairline">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="font-mono text-xs uppercase tracking-[0.22em] text-phosphor">
+        {t("products.list.eyebrow")}
+      </p>
+      <span class="mirror-pill rounded-full px-3 py-1 font-mono text-xs text-ink-secondary">
+        {t("products.list.countLabel", { count: products.length })}
+      </span>
+    </div>
+
+    <h1 class="font-display max-w-3xl text-4xl leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-6xl">
+      {t("products.list.title")}
+    </h1>
+
+    <p class="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
+      {t("products.list.description")}
+    </p>
+  </section>
+
+  <section class="mt-10 grid gap-8">
+    {
+      products.map((product, index) => {
+        const detailHref = getProductPath(locale, product.data.slug);
+        const statusLabel = getProductStatusLabel(t, product.data.status);
+        const externalLinks = buildProductExternalLinks(t, product.data.links);
+        return (
+          <article
+            data-cursor-section={`product-${product.data.slug}`}
+            class="mirror-surface group grid gap-6 rounded-2xl p-5 sm:p-7 lg:grid-cols-12 lg:items-center"
+          >
+            <div class="lg:col-span-7">
+              <a href={detailHref} class="block focus:outline-none">
+                <ProductVisualStage
+                  client:load
+                  name={product.data.name}
+                  alt={`${product.data.name} — ${product.data.tagline}`}
+                  screenshotDark={product.data.screenshotDark}
+                  screenshotLight={product.data.screenshotLight}
+                  visualSlot={product.data.visualSlot}
+                  priority={index < 2}
+                />
+              </a>
+            </div>
+
+            <div class="flex flex-col justify-between gap-5 lg:col-span-5">
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">
+                    {product.data.category}
+                  </span>
+                  <span class="mirror-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] text-ink-secondary">
+                    <span
+                      class:list={[
+                        "h-1.5 w-1.5 rounded-full",
+                        product.data.status === "released" ? "bg-phosphor" : "bg-ink-muted",
+                      ]}
+                      aria-hidden="true"
+                    />
+                    <span>{statusLabel}</span>
+                  </span>
+                </div>
+
+                <div class="space-y-2">
+                  <h2 class="font-display text-3xl tracking-tight text-ink sm:text-4xl">
+                    <a href={detailHref} class="transition-colors group-hover:text-phosphor">
+                      {product.data.name}
+                    </a>
+                  </h2>
+                  <p class="text-sm leading-relaxed text-ink-secondary sm:text-base">
+                    {product.data.tagline}
+                  </p>
+                </div>
+
+                <ul class="space-y-1.5 text-xs leading-relaxed text-ink-secondary">
+                  {product.data.highlights.slice(0, 3).map((item) => (
+                    <li class="flex items-start gap-2">
+                      <span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-phosphor" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  {product.data.platforms.map((platform) => (
+                    <span class="rounded-md border border-hairline bg-elevated px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                      {platform}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+                <a
+                  href={detailHref}
+                  class="mirror-pill inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-xs text-ink transition-colors hover:border-phosphor/60"
+                >
+                  <span>{t("products.list.viewDetail")}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+
+                <div class="flex flex-wrap items-center gap-3 font-mono text-xs">
+                  {externalLinks.map((link) => (
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-ink-secondary transition-colors hover:text-ink"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </article>
+        );
+      })
+    }
+  </section>
+</BaseLayout>
