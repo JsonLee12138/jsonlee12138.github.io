@@ -1,8 +1,15 @@
 ---
-import { getCollection } from "astro:content";
+import { getCollection, type CollectionEntry } from "astro:content";
 import { PhaseStatusBadge } from "../components/PhaseStatusBadge";
 import { ProductVisualStage } from "../components/visual/ProductVisualStage";
 import { createTranslator, localePath, pickNamespaceMessages, type Locale } from "../i18n";
+import {
+  estimateReadingTimeMinutes,
+  filterPublishedEntries,
+  formatIssueNumber,
+  getEditorialPath,
+  resolveEditorialSlug,
+} from "../lib/editorial";
 import { filterProducts, getProductPath, getProductStatusLabel } from "../lib/products";
 
 interface Props {
@@ -16,6 +23,17 @@ const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
 
 const allProducts = await getCollection("products");
 const featuredProducts = filterProducts(allProducts, { locale, featuredOnly: true });
+
+const allWeekly: CollectionEntry<"weekly">[] = await getCollection("weekly");
+const allEssays: CollectionEntry<"essays">[] = await getCollection("essays");
+const latestWeekly = filterPublishedEntries<CollectionEntry<"weekly">>(allWeekly, { locale }).slice(
+  0,
+  2,
+);
+const latestEssays = filterPublishedEntries<CollectionEntry<"essays">>(allEssays, { locale }).slice(
+  0,
+  2,
+);
 
 const pillars = [
   {
@@ -204,6 +222,127 @@ const pillars = [
         );
       })
     }
+  </div>
+</section>
+
+<section id="latest-writing" data-cursor-section="home-writing" class="mt-16 space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
+    <div class="space-y-1.5">
+      <h2 class="font-mono text-xs uppercase tracking-[0.2em] text-ink-muted">
+        {t("home.writing.heading")}
+      </h2>
+      <p class="max-w-2xl text-sm text-ink-secondary sm:text-base">
+        {t("home.writing.subheading")}
+      </p>
+    </div>
+  </div>
+
+  <div class="grid gap-6 md:grid-cols-2">
+    <div class="mirror-surface flex flex-col justify-between rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="font-mono text-xs uppercase tracking-[0.18em] text-phosphor">
+            {t("home.writing.weeklyHeading")}
+          </h3>
+          <a
+            href={localePath(locale, "weekly")}
+            class="inline-flex items-center gap-1 font-mono text-xs text-ink-secondary transition-colors hover:text-ink"
+          >
+            <span>{t("home.writing.viewAllWeekly")}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        {
+          latestWeekly.length === 0 ? (
+            <p class="text-sm text-ink-muted">{t("home.writing.emptyWeekly")}</p>
+          ) : (
+            <ul class="divide-y divide-hairline" role="list">
+              {latestWeekly.map((item) => {
+                const slug = resolveEditorialSlug(item.id);
+                const href = getEditorialPath("weekly", locale, slug);
+                const issueLabel = formatIssueNumber(item.data.issueNumber);
+                const picksCount = item.data.picks?.length ?? 0;
+                return (
+                  <li class="py-3.5 first:pt-1 last:pb-0">
+                    <a href={href} class="group block space-y-1.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
+                        <span class="text-phosphor">{issueLabel}</span>
+                        <div class="flex items-center gap-3">
+                          {picksCount > 0 && (
+                            <span>{t("editorial.weekly.list.picksCount", { count: picksCount })}</span>
+                          )}
+                          <time datetime={item.data.publishedAt}>{item.data.publishedAt}</time>
+                        </div>
+                      </div>
+                      <p class="font-display text-xl tracking-tight text-ink transition-colors group-hover:text-phosphor">
+                        {item.data.title}
+                      </p>
+                      <p class="text-xs leading-relaxed text-ink-secondary line-clamp-2">
+                        {item.data.description}
+                      </p>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        }
+      </div>
+    </div>
+
+    <div class="mirror-surface flex flex-col justify-between rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
+            {t("home.writing.essaysHeading")}
+          </h3>
+          <a
+            href={localePath(locale, "essays")}
+            class="inline-flex items-center gap-1 font-mono text-xs text-ink-secondary transition-colors hover:text-ink"
+          >
+            <span>{t("home.writing.viewAllEssays")}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        {
+          latestEssays.length === 0 ? (
+            <p class="text-sm text-ink-muted">{t("home.writing.emptyEssays")}</p>
+          ) : (
+            <ul class="divide-y divide-hairline" role="list">
+              {latestEssays.map((item) => {
+                const slug = resolveEditorialSlug(item.id);
+                const href = getEditorialPath("essays", locale, slug);
+                const minutes = estimateReadingTimeMinutes(
+                  item.body ?? "",
+                  item.data.readingTimeOverride,
+                );
+                return (
+                  <li class="py-3.5 first:pt-1 last:pb-0">
+                    <a href={href} class="group block space-y-1.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
+                        <span>{item.data.series ?? t("editorial.essays.detail.eyebrow")}</span>
+                        <div class="flex items-center gap-3">
+                          <span>{t("editorial.meta.readingTime", { minutes })}</span>
+                          <time datetime={item.data.publishedAt}>{item.data.publishedAt}</time>
+                        </div>
+                      </div>
+                      <p class="font-display text-xl tracking-tight text-ink transition-colors group-hover:text-phosphor">
+                        {item.data.title}
+                      </p>
+                      <p class="text-xs leading-relaxed text-ink-secondary line-clamp-2">
+                        {item.data.description}
+                      </p>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        }
+      </div>
+    </div>
   </div>
 </section>
 

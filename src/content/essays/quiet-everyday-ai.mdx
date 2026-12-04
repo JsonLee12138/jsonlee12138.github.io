@@ -1,0 +1,43 @@
+---
+title: "Why Everyday AI Should Stay Quiet"
+description: "AI shouldn't exist to replace people at work — it should quietly serve everyone in everyday life. Notes on building calm, local-first software."
+locale: "en"
+translationKey: "essay-everyday-ai"
+publishedAt: "2026-11-28"
+draft: false
+series: "Everyday AI"
+tags:
+  - philosophy
+  - everyday-ai
+  - local-first
+---
+
+Most software announcements today sound like sirens. Every button glows, every sidebar wants to co-author your thoughts, and every tool insists you are falling behind if you do not automate your entire week.
+
+That is the opposite of what personal computing felt like when it was at its best.
+
+## From Mainframes to the Living Room
+
+In the 1980s and 1990s, personal computers brought compute out of locked glass rooms and onto ordinary desks. Nobody bought a home computer to feel replaced—they bought it to make writing, drawing, organizing, and tinkering feel closer to hand.
+
+I want to build **Everyday AI** in that same spirit:
+
+- **Small surface area**: tools that solve one tangible chore, like reclaiming disk space or triaging an inbox.
+- **Calm defaults**: software that sits quietly on disk without spinning fans or draining attention.
+- **Plain-text longevity**: notes, issues, and configurations stored in Git so nothing traps your work.
+
+## Designing for Quiet Reading
+
+When you open an essay or a weekly issue here, the mirror highlights and motion experiments step back. A `68ch` column, steady line height, and clear typography are enough.
+
+```ts
+export interface CalmSoftwareContract {
+  runsLocallyFirst: boolean;
+  respectsAttention: boolean;
+  leavesPlainTextBehind: boolean;
+}
+```
+
+### What Comes Next
+
+Every tool I ship—whether Ruum, Tuulik, or Lernstoff—follows this rule first: if it adds noise to an ordinary Tuesday, it is not finished yet.

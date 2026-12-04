@@ -16,5 +16,82 @@
   },
   "nav": {
     "backFallback": "Back"
+  },
+  "localeBadge": {
+    "en": "EN",
+    "zh": "中文"
+  },
+  "filter": {
+    "label": "Language filter",
+    "currentLocaleOnly": "English",
+    "allLanguages": "All languages",
+    "count": "{count} published"
+  },
+  "empty": {
+    "title": "No entries in this language yet.",
+    "description": "Switch to all languages to explore entries written in another language, or browse the Chinese edition.",
+    "showAll": "Show all languages",
+    "browseCounterpart": "Browse Chinese edition"
+  },
+  "rss": {
+    "siteFeedTitle": "JsonLee — All Feeds",
+    "siteFeedDescription": "Everyday AI Weekly and quiet essays from JsonLee.",
+    "weeklyFeedTitle": "JsonLee — Everyday AI Weekly",
+    "weeklyFeedDescription": "Curated Everyday AI tools and calm local-first software picks.",
+    "enFeedTitle": "JsonLee — English Feed",
+    "enFeedDescription": "English Weekly issues and essays from JsonLee.",
+    "subscribeRss": "RSS Feed"
+  },
+  "weekly": {
+    "meta": {
+      "listTitle": "Everyday AI Weekly — JsonLee",
+      "listDescription": "Hands-on Everyday AI tools, local-first software picks, and practical workflows worth using every day."
+    },
+    "list": {
+      "eyebrow": "EVERYDAY AI WEEKLY",
+      "title": "Weekly Picks",
+      "description": "A calm weekly field guide to everyday AI tools and thoughtful indie software—tested in real life, never hype-driven.",
+      "readIssue": "Read issue",
+      "picksCount": "{count} picks"
+    },
+    "submit": {
+      "title": "Know a great everyday tool?",
+      "description": "Submissions are curated via GitHub Issues and Discussions—no account lock-in or in-site forms.",
+      "cta": "Submit a Tool",
+      "discussions": "Open Discussions"
+    },
+    "detail": {
+      "backToList": "Back to Weekly",
+      "eyebrow": "WEEKLY {issue}",
+      "picksHeading": "Featured Picks",
+      "visitTool": "Visit"
+    },
+    "verdicts": {
+      "recommended": "Recommended",
+      "worthTrying": "Worth trying",
+      "watch": "Watch"
+    },
+    "pricing": {
+      "free": "Free",
+      "openSource": "Open Source",
+      "freemium": "Freemium",
+      "paid": "Paid"
+    }
+  },
+  "essays": {
+    "meta": {
+      "listTitle": "Essays — JsonLee",
+      "listDescription": "Long-form notes on Everyday AI, local-first software architecture, and building in public."
+    },
+    "list": {
+      "eyebrow": "THINKING & BUILD LOGS",
+      "title": "Essays",
+      "description": "Quiet long-form notes on Everyday AI, optical craft, and durable engineering.",
+      "readEssay": "Read essay"
+    },
+    "detail": {
+      "backToList": "Back to Essays",
+      "eyebrow": "ESSAY"
+    }
   }
 }

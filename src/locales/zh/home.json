@@ -21,6 +21,16 @@
     "viewAll": "查看全部产品",
     "inspect": "查看详情"
   },
+  "writing": {
+    "heading": "最新动态",
+    "subheading": "近期发布的日常 AI 好物周刊与安静思考随笔。",
+    "weeklyHeading": "最新好物周刊",
+    "essaysHeading": "最新思考日志",
+    "viewAllWeekly": "查看全部周刊",
+    "viewAllEssays": "查看全部随笔",
+    "emptyWeekly": "当前语言暂无已发布周刊。",
+    "emptyEssays": "当前语言暂无已发布随笔。"
+  },
   "pillars": {
     "heading": "数字客厅索引",
     "productsTitle": "自研产品",

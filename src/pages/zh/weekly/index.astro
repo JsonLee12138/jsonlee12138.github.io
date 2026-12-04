@@ -1,0 +1,295 @@
+---
+import { getCollection } from "astro:content";
+import { createTranslator } from "../../../i18n";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import {
+  WEEKLY_GITHUB_DISCUSSIONS_URL,
+  WEEKLY_GITHUB_SUBMIT_URL,
+  prepareWeeklyListItems,
+} from "../../../lib/editorial";
+
+const locale = "zh" as const;
+const t = createTranslator(locale);
+const allWeekly = await getCollection("weekly");
+const items = prepareWeeklyListItems(allWeekly, locale, t);
+const nativeCount = items.filter((item) => item.isNativeLocale).length;
+---
+
+<BaseLayout
+  locale={locale}
+  title={t("editorial.weekly.meta.listTitle")}
+  description={t("editorial.weekly.meta.listDescription")}
+  subpath="weekly"
+  alternatePaths={{ en: "/weekly", zh: "/zh/weekly" }}
+  hasTargetTranslation={true}
+  sectionFallback="weekly"
+>
+  <section
+    data-cursor-section="weekly-index"
+    data-editorial-list
+    data-page-locale={locale}
+    data-count-template={t("editorial.filter.count")}
+    class="space-y-10"
+  >
+    <header class="space-y-6 border-b border-hairline pb-10">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="font-mono text-xs uppercase tracking-[0.22em] text-phosphor">
+          {t("editorial.weekly.list.eyebrow")}
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            href="/zh/weekly/rss.xml"
+            class="mirror-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs text-ink-secondary transition-colors hover:text-ink"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-phosphor" aria-hidden="true"></span>
+            <span>{t("editorial.rss.subscribeRss")}</span>
+          </a>
+          <span
+            data-editorial-count
+            class="mirror-pill rounded-full px-3 py-1 font-mono text-xs text-ink-secondary"
+          >
+            {t("editorial.filter.count", { count: nativeCount })}
+          </span>
+        </div>
+      </div>
+
+      <h1 class="font-display max-w-3xl text-4xl leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-6xl">
+        {t("editorial.weekly.list.title")}
+      </h1>
+
+      <p class="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
+        {t("editorial.weekly.list.description")}
+      </p>
+
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+        <div
+          role="group"
+          aria-label={t("editorial.filter.label")}
+          class="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface p-1"
+        >
+          <button
+            type="button"
+            data-editorial-filter="current"
+            aria-pressed="true"
+            class="rounded-full bg-elevated px-3.5 py-1 font-mono text-xs text-ink transition-colors cursor-pointer"
+          >
+            {t("editorial.filter.currentLocaleOnly")}
+          </button>
+          <button
+            type="button"
+            data-editorial-filter="all"
+            aria-pressed="false"
+            class="rounded-full px-3.5 py-1 font-mono text-xs text-ink-secondary transition-colors hover:text-ink cursor-pointer"
+          >
+            {t("editorial.filter.allLanguages")}
+          </button>
+        </div>
+
+        <a
+          href={WEEKLY_GITHUB_SUBMIT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mirror-pill inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-xs text-ink transition-colors hover:border-phosphor/60"
+        >
+          <span>{t("editorial.weekly.submit.cta")}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </header>
+
+    <div
+      data-editorial-empty
+      hidden={nativeCount > 0}
+      class:list={[
+        "mirror-surface rounded-2xl p-8 text-center space-y-4",
+        nativeCount > 0 && "hidden",
+      ]}
+    >
+      <p class="font-display text-2xl text-ink">{t("editorial.empty.title")}</p>
+      <p class="mx-auto max-w-lg text-sm text-ink-secondary">{t("editorial.empty.description")}</p>
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <button
+          type="button"
+          data-editorial-filter="all"
+          class="mirror-pill rounded-full px-4 py-2 font-mono text-xs text-ink cursor-pointer"
+        >
+          {t("editorial.empty.showAll")}
+        </button>
+        <a
+          href="/weekly"
+          class="rounded-full border border-hairline px-4 py-2 font-mono text-xs text-ink-secondary transition-colors hover:text-ink"
+        >
+          {t("editorial.empty.browseCounterpart")}
+        </a>
+      </div>
+    </div>
+
+    <div class="grid gap-5">
+      {
+        items.map((item) => (
+          <article
+            data-editorial-item
+            data-editorial-locale={item.locale}
+            data-cursor-section={`weekly-${item.slug}`}
+            hidden={!item.isNativeLocale}
+            class:list={[
+              "mirror-surface group rounded-2xl p-6 sm:p-7 transition-colors",
+              !item.isNativeLocale && "hidden",
+            ]}
+          >
+            <div class="flex flex-col gap-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+                  <span class="rounded-md border border-hairline bg-elevated px-2.5 py-0.5 text-phosphor">
+                    {item.issueLabel}
+                  </span>
+                  <span class="rounded-full border border-hairline bg-surface px-2.5 py-0.5 text-[11px] text-ink-secondary">
+                    {item.localeBadge}
+                  </span>
+                  {item.picksCount > 0 && (
+                    <span class="text-ink-muted">
+                      {t("editorial.weekly.list.picksCount", { count: item.picksCount })}
+                    </span>
+                  )}
+                </div>
+
+                <time datetime={item.publishedAt} class="font-mono text-xs text-ink-muted">
+                  {item.publishedAt}
+                </time>
+              </div>
+
+              <div class="space-y-2">
+                <h2 class="font-display text-2xl tracking-tight text-ink sm:text-3xl">
+                  <a href={item.href} class="transition-colors group-hover:text-phosphor">
+                    {item.title}
+                  </a>
+                </h2>
+                <p class="text-sm leading-relaxed text-ink-secondary sm:text-base">
+                  {item.description}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+                <ul class="flex flex-wrap gap-1.5" role="list">
+                  {item.tags.map((tag) => (
+                    <li class="rounded-full border border-hairline bg-elevated px-2.5 py-0.5 font-mono text-[11px] text-ink-muted">
+                      #{tag}
+                    </li>
+                  ))}
+                </ul>
+
+                <a
+                  href={item.href}
+                  class="inline-flex items-center gap-1.5 font-mono text-xs text-ink-secondary transition-colors group-hover:text-ink"
+                >
+                  <span>{t("editorial.weekly.list.readIssue")}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <aside class="mirror-surface rounded-2xl p-6 sm:p-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="space-y-1.5 min-w-0">
+        <h2 class="font-display text-2xl text-ink">{t("editorial.weekly.submit.title")}</h2>
+        <p class="max-w-xl text-sm text-ink-secondary">
+          {t("editorial.weekly.submit.description")}
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <a
+          href={WEEKLY_GITHUB_SUBMIT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mirror-pill inline-flex items-center gap-2 rounded-full px-4 py-2 font-mono text-xs text-ink transition-colors hover:border-phosphor/60"
+        >
+          <span>{t("editorial.weekly.submit.cta")}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a
+          href={WEEKLY_GITHUB_DISCUSSIONS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 rounded-full border border-hairline px-4 py-2 font-mono text-xs text-ink-secondary transition-colors hover:border-rim hover:text-ink"
+        >
+          <span>{t("editorial.weekly.submit.discussions")}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </aside>
+  </section>
+
+  <script>
+    function applyEditorialFilter(container: HTMLElement, showAll: boolean) {
+      const pageLocale = container.dataset.pageLocale || "en";
+      const items = container.querySelectorAll<HTMLElement>("[data-editorial-item]");
+      let visibleCount = 0;
+
+      items.forEach((item) => {
+        const matches = showAll || item.dataset.editorialLocale === pageLocale;
+        item.hidden = !matches;
+        item.classList.toggle("hidden", !matches);
+        if (matches) visibleCount += 1;
+      });
+
+      const emptyEl = container.querySelector<HTMLElement>("[data-editorial-empty]");
+      if (emptyEl) {
+        const showEmpty = visibleCount === 0;
+        emptyEl.hidden = !showEmpty;
+        emptyEl.classList.toggle("hidden", !showEmpty);
+      }
+
+      const countEl = container.querySelector<HTMLElement>("[data-editorial-count]");
+      const template = container.dataset.countTemplate;
+      if (countEl && template) {
+        countEl.textContent = template.replace("{count}", String(visibleCount));
+      }
+
+      container.querySelectorAll<HTMLButtonElement>("[data-editorial-filter]").forEach((btn) => {
+        const isAllBtn = btn.dataset.editorialFilter === "all";
+        const active = showAll ? isAllBtn : !isAllBtn;
+        btn.setAttribute("aria-pressed", String(active));
+        if (btn.closest('[role="group"]')) {
+          btn.classList.toggle("bg-elevated", active);
+          btn.classList.toggle("text-ink", active);
+          btn.classList.toggle("text-ink-secondary", !active);
+        }
+      });
+    }
+
+    function initEditorialLists() {
+      const showAll = new URLSearchParams(window.location.search).get("lang") === "all";
+      document.querySelectorAll<HTMLElement>("[data-editorial-list]").forEach((container) => {
+        applyEditorialFilter(container, showAll);
+      });
+    }
+
+    const globalState = window as Window & { __blogEditorialFilterBound?: boolean };
+    if (!globalState.__blogEditorialFilterBound) {
+      globalState.__blogEditorialFilterBound = true;
+      document.addEventListener("astro:page-load", initEditorialLists);
+      document.addEventListener("click", (event) => {
+        const target = event.target as Element | null;
+        const btn = target?.closest<HTMLButtonElement>("[data-editorial-filter]");
+        if (!btn) return;
+        const container = btn.closest<HTMLElement>("[data-editorial-list]");
+        if (!container) return;
+
+        const showAll = btn.dataset.editorialFilter === "all";
+        const url = new URL(window.location.href);
+        if (showAll) {
+          url.searchParams.set("lang", "all");
+        } else {
+          url.searchParams.delete("lang");
+        }
+        window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+        applyEditorialFilter(container, showAll);
+      });
+    }
+
+    initEditorialLists();
+  </script>
+</BaseLayout>

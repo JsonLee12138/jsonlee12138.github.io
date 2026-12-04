@@ -16,5 +16,82 @@
   },
   "nav": {
     "backFallback": "返回"
+  },
+  "localeBadge": {
+    "en": "EN",
+    "zh": "中文"
+  },
+  "filter": {
+    "label": "语言筛选",
+    "currentLocaleOnly": "仅中文",
+    "allLanguages": "显示全部语言",
+    "count": "{count} 篇已发布"
+  },
+  "empty": {
+    "title": "当前语言暂无已发布内容。",
+    "description": "可以切换「显示全部语言」浏览其他语种文章，或前往英文栏目查看。",
+    "showAll": "显示全部语言",
+    "browseCounterpart": "浏览英文版"
+  },
+  "rss": {
+    "siteFeedTitle": "JsonLee — 全站 RSS 订阅",
+    "siteFeedDescription": "JsonLee 的日常 AI 好物周刊与思考日志聚合订阅。",
+    "weeklyFeedTitle": "JsonLee — 日常 AI 好物周刊",
+    "weeklyFeedDescription": "每周发掘并实测服务日常生活的实用软件与 AI 工具。",
+    "enFeedTitle": "JsonLee — 英文全站订阅",
+    "enFeedDescription": "JsonLee 发布的英文周刊与思考日志。",
+    "subscribeRss": "RSS 订阅"
+  },
+  "weekly": {
+    "meta": {
+      "listTitle": "日常 AI 好物周刊 — JsonLee",
+      "listDescription": "持续发掘、试毒与评测服务普通人日常生活的实用软件与 AI 工具。"
+    },
+    "list": {
+      "eyebrow": "日常 AI 好物周刊",
+      "title": "好物周刊",
+      "description": "借鉴《科技爱好者周刊》的期号脉络，每周发掘并实测真正顺手、能安静融入日常生活的实用软件与 AI 工具。",
+      "readIssue": "阅读本期",
+      "picksCount": "{count} 款好物"
+    },
+    "submit": {
+      "title": "发现顺手的日常好软件？",
+      "description": "好软件投稿统一通过 GitHub Issues 与 Discussions 开放协作，不设站内表单，欢迎自荐或推荐顺手工具。",
+      "cta": "推荐好软件",
+      "discussions": "前往 Discussions"
+    },
+    "detail": {
+      "backToList": "返回周刊列表",
+      "eyebrow": "日常 AI 好物周刊 · {issue}",
+      "picksHeading": "本期好物清单",
+      "visitTool": "直达链接"
+    },
+    "verdicts": {
+      "recommended": "强烈推荐",
+      "worthTrying": "值得一试",
+      "watch": "保持关注"
+    },
+    "pricing": {
+      "free": "免费",
+      "openSource": "开源",
+      "freemium": "免费增值",
+      "paid": "付费"
+    }
+  },
+  "essays": {
+    "meta": {
+      "listTitle": "思考日志 — JsonLee",
+      "listDescription": "关于日常 AI、本地优先软件架构与 Build in Public 实践的深度思考与随笔。"
+    },
+    "list": {
+      "eyebrow": "思考与构建日志",
+      "title": "思考日志",
+      "description": "保持克制与安静的长文记录：探讨日常 AI 哲学、设计质感与长期主义工程实践。",
+      "readEssay": "阅读全文"
+    },
+    "detail": {
+      "backToList": "返回思考日志",
+      "eyebrow": "思考随笔"
+    }
   }
 }

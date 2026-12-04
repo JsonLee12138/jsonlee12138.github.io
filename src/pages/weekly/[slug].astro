@@ -1,0 +1,143 @@
+---
+import type { MarkdownHeading } from "astro";
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import { createTranslator, localePath } from "../../i18n";
+import ReadingLayout from "../../layouts/ReadingLayout.astro";
+import {
+  buildEditorialDetailRoutes,
+  estimateReadingTimeMinutes,
+  formatIssueNumber,
+  getWeeklyPricingLabel,
+  getWeeklyVerdictLabel,
+  type EditorialDetailRoute,
+  type WeeklyPick,
+} from "../../lib/editorial";
+
+export async function getStaticPaths() {
+  const allWeekly = await getCollection("weekly");
+  const routes = buildEditorialDetailRoutes<CollectionEntry<"weekly">>("weekly", "en", allWeekly);
+  return routes.map((route) => ({
+    params: { slug: route.slug },
+    props: { route },
+  }));
+}
+
+interface Props {
+  route: EditorialDetailRoute<CollectionEntry<"weekly">>;
+}
+
+const locale = "en" as const;
+const { route } = Astro.props;
+const { entry, slug, contentLocale, originalHref, switchContext } = route;
+const t = createTranslator(locale);
+const { Content, headings } = await render(entry);
+const tocHeadings = (headings as MarkdownHeading[]).filter((h) => h.depth === 2 || h.depth === 3);
+const issueLabel = formatIssueNumber(entry.data.issueNumber);
+const readingTimeMinutes = estimateReadingTimeMinutes(entry.body ?? "");
+const picks: WeeklyPick[] = entry.data.picks ?? [];
+---
+
+<ReadingLayout
+  locale={locale}
+  title={entry.data.title}
+  description={entry.data.description}
+  subpath={`weekly/${slug}`}
+  section="weekly"
+  alternatePaths={switchContext.alternatePaths}
+  hasTargetTranslation={switchContext.hasTargetTranslation}
+  publishedAt={entry.data.publishedAt}
+  updatedAt={entry.data.updatedAt}
+  readingTimeMinutes={readingTimeMinutes}
+  backHref={localePath(locale, "weekly")}
+  backLabel={t("editorial.weekly.detail.backToList")}
+  contentLocale={contentLocale}
+  originalHref={originalHref}
+  eyebrow={t("editorial.weekly.detail.eyebrow", { issue: issueLabel })}
+  tags={entry.data.tags}
+>
+  {
+    picks.length > 0 && (
+      <section slot="header-extra" class="pt-4 space-y-3" aria-label={t("editorial.weekly.detail.picksHeading")}>
+        <h2 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
+          {t("editorial.weekly.detail.picksHeading")}
+        </h2>
+        <div class="grid gap-3">
+          {picks.map((pick) => {
+            const verdictLabel = getWeeklyVerdictLabel(t, pick.verdict);
+            const pricingLabel = pick.pricing ? getWeeklyPricingLabel(t, pick.pricing) : null;
+            return (
+              <div class="mirror-surface rounded-xl p-4 space-y-2 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <span class="font-display text-xl text-ink">{pick.name}</span>
+                    <span
+                      class:list={[
+                        "rounded-full border px-2 py-0.5 font-mono text-[11px]",
+                        pick.verdict === "recommended"
+                          ? "border-phosphor/40 bg-elevated text-phosphor"
+                          : "border-hairline bg-elevated text-ink-secondary",
+                      ]}
+                    >
+                      {verdictLabel}
+                    </span>
+                    {pricingLabel && (
+                      <span class="rounded-md border border-hairline bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                        {pricingLabel}
+                      </span>
+                    )}
+                  </div>
+                  <a
+                    href={pick.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 font-mono text-xs text-ink-secondary transition-colors hover:text-phosphor shrink-0"
+                  >
+                    <span>{t("editorial.weekly.detail.visitTool")}</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
+                <p class="text-sm leading-relaxed text-ink-secondary break-words">
+                  {pick.oneLiner}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    tocHeadings.length > 0 && (
+      <nav slot="toc" aria-label={t("editorial.toc.heading")}>
+        <ul class="space-y-1.5 text-sm">
+          {tocHeadings.map((heading) => (
+            <li class={heading.depth === 3 ? "pl-4" : undefined}>
+              <a
+                href={`#${heading.slug}`}
+                class="text-ink-secondary transition-colors hover:text-phosphor"
+              >
+                {heading.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )
+  }
+
+  <div
+    data-cursor-section={`weekly-${slug}`}
+    class="reading-prose !mt-0 min-w-0 max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:w-full [&_table]:max-w-full [&_table]:overflow-x-auto [&_img]:max-w-full [&_img]:h-auto [&_a]:break-words"
+  >
+    <Content />
+  </div>
+
+  <div
+    slot="comments"
+    id="comments-mount"
+    data-comment-slug={`weekly/${slug}`}
+    data-content-type="weekly"
+    data-locale={locale}
+  />
+</ReadingLayout>

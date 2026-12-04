@@ -1,0 +1,88 @@
+---
+import type { MarkdownHeading } from "astro";
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import { createTranslator, localePath } from "../../i18n";
+import ReadingLayout from "../../layouts/ReadingLayout.astro";
+import {
+  buildEditorialDetailRoutes,
+  estimateReadingTimeMinutes,
+  type EditorialDetailRoute,
+} from "../../lib/editorial";
+
+export async function getStaticPaths() {
+  const allEssays = await getCollection("essays");
+  const routes = buildEditorialDetailRoutes<CollectionEntry<"essays">>("essays", "en", allEssays);
+  return routes.map((route) => ({
+    params: { slug: route.slug },
+    props: { route },
+  }));
+}
+
+interface Props {
+  route: EditorialDetailRoute<CollectionEntry<"essays">>;
+}
+
+const locale = "en" as const;
+const { route } = Astro.props;
+const { entry, slug, contentLocale, originalHref, switchContext } = route;
+const t = createTranslator(locale);
+const { Content, headings } = await render(entry);
+const tocHeadings = (headings as MarkdownHeading[]).filter((h) => h.depth === 2 || h.depth === 3);
+const readingTimeMinutes = estimateReadingTimeMinutes(
+  entry.body ?? "",
+  entry.data.readingTimeOverride,
+);
+---
+
+<ReadingLayout
+  locale={locale}
+  title={entry.data.title}
+  description={entry.data.description}
+  subpath={`essays/${slug}`}
+  section="essays"
+  alternatePaths={switchContext.alternatePaths}
+  hasTargetTranslation={switchContext.hasTargetTranslation}
+  publishedAt={entry.data.publishedAt}
+  updatedAt={entry.data.updatedAt}
+  readingTimeMinutes={readingTimeMinutes}
+  backHref={localePath(locale, "essays")}
+  backLabel={t("editorial.essays.detail.backToList")}
+  contentLocale={contentLocale}
+  originalHref={originalHref}
+  eyebrow={entry.data.series ?? t("editorial.essays.detail.eyebrow")}
+  tags={entry.data.tags}
+>
+  {
+    tocHeadings.length > 0 && (
+      <nav slot="toc" aria-label={t("editorial.toc.heading")}>
+        <ul class="space-y-1.5 text-sm">
+          {tocHeadings.map((heading) => (
+            <li class={heading.depth === 3 ? "pl-4" : undefined}>
+              <a
+                href={`#${heading.slug}`}
+                class="text-ink-secondary transition-colors hover:text-phosphor"
+              >
+                {heading.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )
+  }
+
+  <div
+    data-cursor-section={`essay-${slug}`}
+    class="reading-prose !mt-0 min-w-0 max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:w-full [&_table]:max-w-full [&_table]:overflow-x-auto [&_img]:max-w-full [&_img]:h-auto [&_a]:break-words"
+  >
+    <Content />
+  </div>
+
+  <div
+    slot="comments"
+    id="comments-mount"
+    data-comment-slug={`essays/${slug}`}
+    data-content-type="essays"
+    data-locale={locale}
+  />
+</ReadingLayout>

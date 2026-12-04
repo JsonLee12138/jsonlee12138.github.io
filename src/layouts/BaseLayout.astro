@@ -140,6 +140,18 @@ const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
       ))
     }
     <link rel="alternate" hreflang="x-default" href={xDefaultHref} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={t("editorial.rss.siteFeedTitle")}
+      href={`${siteOrigin}${rssHref}`}
+    />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={t("editorial.rss.weeklyFeedTitle")}
+      href={`${siteOrigin}${locale === "zh" ? "/zh/weekly/rss.xml" : "/weekly/rss.xml"}`}
+    />
 
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={t("common.site.name")} />
