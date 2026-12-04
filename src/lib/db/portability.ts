@@ -22,13 +22,13 @@ const FORBIDDEN_SQL_RULES: readonly SqlRuleDefinition[] = [
   { rule: "ROWID", pattern: /\b(?:_?ROWID_|ROWID)\b/gi },
   { rule: "GLOB", pattern: /\bGLOB\b/gi },
   { rule: "MATCH", pattern: /\bMATCH\b/gi },
-  { rule: "INSERT_OR_REPLACE", pattern: /\bINSERT\s+OR\s+REPLACE\b/gi },
+  { rule: "INSERT_OR_REPLACE", pattern: /\b(?:INSERT\s+OR\s+REPLACE|REPLACE\s+INTO)\b/gi },
 ];
 
 const SQL_STATEMENT_HINT =
-  /\b(?:SELECT\b[\s\S]*?\bFROM|INSERT\s+(?:OR\s+\w+\s+)?INTO|UPDATE\b[\s\S]*?\bSET|DELETE\s+FROM|REPLACE\s+INTO|(?:CREATE|ALTER|DROP)\s+(?:TABLE|INDEX|VIEW|TRIGGER)|PRAGMA\s+[a-z_]|WHERE|ORDER\s+BY|GROUP\s+BY|HAVING|INNER\s+JOIN|LEFT\s+JOIN|ON\s+CONFLICT|PRIMARY\s+KEY)\b/i;
+  /\b(?:SELECT\b[\s\S]*?\bFROM|INSERT\s+(?:OR\s+\w+\s+)?INTO|UPDATE\b[\s\S]*?\bSET|DELETE\s+FROM|REPLACE\s+INTO|(?:CREATE|ALTER|DROP)\s+(?:TABLE|INDEX|VIEW|TRIGGER)|PRAGMA\s+[a-z_]|WHERE\s+(?:NOT\s+)?[a-z_"][a-z0-9_."]*\s*(?:=|!=|<>|<=?|>=?|\bIS\b|\bIN\b|\bNOT\b|\bLIKE\b|\bGLOB\b|\bMATCH\b)|ORDER\s+BY|GROUP\s+BY|INNER\s+JOIN|LEFT\s+JOIN|ON\s+CONFLICT|PRIMARY\s+KEY)\b/i;
 
-const SQL_OPERATOR_HINT = /\b(?:GLOB|MATCH)\s+(?:\?|:[a-z_][a-z0-9_]*|\$\d+|')/i;
+const SQL_OPERATOR_HINT = /\b(?:GLOB|MATCH)\s+(?:\?\d*|[:@$][a-zA-Z0-9_]+|')/i;
 
 function lineNumberAt(text: string, index: number): number {
   let line = 1;
@@ -114,20 +114,22 @@ function stripSqlCommentsAndLiterals(sql: string): string {
   return out.join("");
 }
 
-/**
- * Audit a raw SQL string (e.g., a migration file) for forbidden SQLite-only syntax.
- */
-export function auditSqlPortability(sql: string, file = "<sql>"): PortabilityViolation[] {
+interface RawViolation {
+  index: number;
+  rule: ForbiddenSqlRule;
+  excerpt: string;
+}
+
+function findSqlViolations(sql: string): RawViolation[] {
   const sanitized = stripSqlCommentsAndLiterals(sql);
-  const violations: PortabilityViolation[] = [];
+  const rawViolations: RawViolation[] = [];
 
   for (const { rule, pattern } of FORBIDDEN_SQL_RULES) {
     const regex = new RegExp(pattern.source, pattern.flags);
     let match: RegExpExecArray | null = regex.exec(sanitized);
     while (match !== null) {
-      violations.push({
-        file,
-        line: lineNumberAt(sql, match.index),
+      rawViolations.push({
+        index: match.index,
         rule,
         excerpt: lineExcerpt(sql, match.index),
       });
@@ -135,12 +137,26 @@ export function auditSqlPortability(sql: string, file = "<sql>"): PortabilityVio
     }
   }
 
-  return violations.sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
+  return rawViolations;
+}
+
+/**
+ * Audit a raw SQL string (e.g., a migration file) for forbidden SQLite-only syntax.
+ */
+export function auditSqlPortability(sql: string, file = "<sql>"): PortabilityViolation[] {
+  return findSqlViolations(sql)
+    .map((v) => ({
+      file,
+      line: lineNumberAt(sql, v.index),
+      rule: v.rule,
+      excerpt: v.excerpt,
+    }))
+    .sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
 }
 
 interface ExtractedLiteral {
   text: string;
-  startLine: number;
+  sourceLines: number[];
 }
 
 const REGEX_PRECEDER_KEYWORDS = new Set([
@@ -167,29 +183,158 @@ function isRegexAllowedAfter(prevToken: string): boolean {
   return "([{:;,=!?&|+-*%^~<>".includes(lastChar);
 }
 
+const SIMPLE_ESCAPES: Record<string, string> = {
+  n: "\n",
+  r: "\r",
+  t: "\t",
+  b: "\b",
+  f: "\f",
+  v: "\v",
+  "0": "\0",
+  "'": "'",
+  '"': '"',
+  "`": "`",
+  "\\": "\\",
+};
+
+function decodeJsEscape(
+  source: string,
+  backslashIdx: number,
+  curLine: number,
+): { char: string | null; nextIdx: number; nextLine: number } {
+  const esc = source[backslashIdx + 1];
+  if (esc === undefined) {
+    return { char: null, nextIdx: backslashIdx + 1, nextLine: curLine };
+  }
+  if (esc === "\n") {
+    return { char: null, nextIdx: backslashIdx + 2, nextLine: curLine + 1 };
+  }
+  if (esc === "\r") {
+    const step = source[backslashIdx + 2] === "\n" ? 3 : 2;
+    return { char: null, nextIdx: backslashIdx + step, nextLine: curLine + 1 };
+  }
+  if (esc in SIMPLE_ESCAPES) {
+    return { char: SIMPLE_ESCAPES[esc], nextIdx: backslashIdx + 2, nextLine: curLine };
+  }
+  if (esc === "x") {
+    const hex = source.slice(backslashIdx + 2, backslashIdx + 4);
+    if (/^[0-9a-fA-F]{2}$/.test(hex)) {
+      return {
+        char: String.fromCharCode(Number.parseInt(hex, 16)),
+        nextIdx: backslashIdx + 4,
+        nextLine: curLine,
+      };
+    }
+  }
+  if (esc === "u") {
+    if (source[backslashIdx + 2] === "{") {
+      const endBrace = source.indexOf("}", backslashIdx + 3);
+      if (endBrace !== -1) {
+        const hex = source.slice(backslashIdx + 3, endBrace);
+        if (/^[0-9a-fA-F]+$/.test(hex)) {
+          return {
+            char: String.fromCodePoint(Number.parseInt(hex, 16)),
+            nextIdx: endBrace + 1,
+            nextLine: curLine,
+          };
+        }
+      }
+    } else {
+      const hex = source.slice(backslashIdx + 2, backslashIdx + 6);
+      if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+        return {
+          char: String.fromCharCode(Number.parseInt(hex, 16)),
+          nextIdx: backslashIdx + 6,
+          nextLine: curLine,
+        };
+      }
+    }
+  }
+  return { char: esc, nextIdx: backslashIdx + 2, nextLine: curLine };
+}
+
 function readQuotedString(
   source: string,
   startIdx: number,
   quote: "'" | '"',
-): { text: string; nextIdx: number } {
+  startLine: number,
+): { literal: ExtractedLiteral; nextIdx: number; nextLine: number } {
   let i = startIdx + 1;
-  const parts: string[] = [];
+  let line = startLine;
+  const chars: string[] = [];
+  const sourceLines: number[] = [];
 
   while (i < source.length) {
     const ch = source[i];
     if (ch === "\\") {
-      parts.push(source.slice(i, i + 2));
-      i += 2;
+      const decoded = decodeJsEscape(source, i, line);
+      if (decoded.char !== null) {
+        chars.push(decoded.char);
+        sourceLines.push(line);
+      }
+      i = decoded.nextIdx;
+      line = decoded.nextLine;
       continue;
     }
     if (ch === quote) {
-      return { text: parts.join(""), nextIdx: i + 1 };
+      return {
+        literal: { text: chars.join(""), sourceLines },
+        nextIdx: i + 1,
+        nextLine: line,
+      };
     }
-    parts.push(ch);
+    chars.push(ch);
+    sourceLines.push(line);
+    if (ch === "\n") {
+      line += 1;
+    }
     i += 1;
   }
 
-  return { text: parts.join(""), nextIdx: i };
+  return {
+    literal: { text: chars.join(""), sourceLines },
+    nextIdx: i,
+    nextLine: line,
+  };
+}
+
+function skipRegexLiteral(
+  source: string,
+  startIdx: number,
+  startLine: number,
+): {
+  nextIdx: number;
+  nextLine: number;
+} {
+  let i = startIdx + 1;
+  let line = startLine;
+  let inClass = false;
+
+  while (i < source.length) {
+    const rc = source[i];
+    if (rc === "\\") {
+      i += 2;
+      continue;
+    }
+    if (rc === "[") {
+      inClass = true;
+    } else if (rc === "]" && inClass) {
+      inClass = false;
+    } else if (rc === "/" && !inClass) {
+      i += 1;
+      while (i < source.length && /[a-z]/i.test(source[i])) {
+        i += 1;
+      }
+      break;
+    } else if (rc === "\n") {
+      line += 1;
+      i += 1;
+      break;
+    }
+    i += 1;
+  }
+
+  return { nextIdx: i, nextLine: line };
 }
 
 function scanTypeScriptLiterals(source: string): ExtractedLiteral[] {
@@ -198,36 +343,49 @@ function scanTypeScriptLiterals(source: string): ExtractedLiteral[] {
   let line = 1;
   let lastToken = "";
 
-  const scanTemplate = (startIdx: number, startLine: number): number => {
+  const scanTemplate = (
+    startIdx: number,
+    startLine: number,
+  ): { nextIdx: number; nextLine: number } => {
     let idx = startIdx + 1;
     let curLine = startLine;
-    const chunks: string[] = [];
+    const chars: string[] = [];
+    const sourceLines: number[] = [];
 
     while (idx < source.length) {
       const ch = source[idx];
       if (ch === "\\") {
-        const escaped = source.slice(idx, idx + 2);
-        chunks.push(escaped);
-        if (escaped.includes("\n")) {
-          curLine += 1;
+        const decoded = decodeJsEscape(source, idx, curLine);
+        if (decoded.char !== null) {
+          chars.push(decoded.char);
+          sourceLines.push(curLine);
         }
-        idx += 2;
+        idx = decoded.nextIdx;
+        curLine = decoded.nextLine;
         continue;
       }
       if (ch === "`") {
-        literals.push({ text: chunks.join(""), startLine });
-        line = curLine;
-        return idx + 1;
+        literals.push({ text: chars.join(""), sourceLines });
+        return { nextIdx: idx + 1, nextLine: curLine };
       }
       if (ch === "$" && source[idx + 1] === "{") {
-        chunks.push(" ? ");
+        const interpLine = curLine;
+        for (const placeholderChar of [" ", "?", " "]) {
+          chars.push(placeholderChar);
+          sourceLines.push(interpLine);
+        }
         idx += 2;
         let depth = 1;
         let exprToken = "";
+
         while (idx < source.length && depth > 0) {
           const inner = source[idx];
           if (inner === "\n") {
             curLine += 1;
+            idx += 1;
+            continue;
+          }
+          if (/\s/.test(inner)) {
             idx += 1;
             continue;
           }
@@ -242,50 +400,68 @@ function scanTypeScriptLiterals(source: string): ExtractedLiteral[] {
               if (source[idx] === "\n") curLine += 1;
               idx += 1;
             }
-            idx += 2;
+            if (idx < source.length) idx += 2;
+            continue;
+          }
+          if (inner === "/" && isRegexAllowedAfter(exprToken)) {
+            const skipped = skipRegexLiteral(source, idx, curLine);
+            idx = skipped.nextIdx;
+            curLine = skipped.nextLine;
+            exprToken = "/";
             continue;
           }
           if (inner === "'" || inner === '"') {
-            const nestedStartLine = curLine;
-            const quoted = readQuotedString(source, idx, inner);
-            for (const c of quoted.text) {
-              if (c === "\n") curLine += 1;
-            }
-            literals.push({ text: quoted.text, startLine: nestedStartLine });
+            const quoted = readQuotedString(source, idx, inner, curLine);
+            literals.push(quoted.literal);
             idx = quoted.nextIdx;
-            exprToken = '"';
+            curLine = quoted.nextLine;
+            exprToken = inner;
             continue;
           }
           if (inner === "`") {
-            idx = scanTemplate(idx, curLine);
-            curLine = line;
+            const nested = scanTemplate(idx, curLine);
+            idx = nested.nextIdx;
+            curLine = nested.nextLine;
             exprToken = "`";
             continue;
           }
           if (inner === "{") {
             depth += 1;
             exprToken = "{";
-          } else if (inner === "}") {
+            idx += 1;
+            continue;
+          }
+          if (inner === "}") {
             depth -= 1;
             exprToken = "}";
-          } else if (!/\s/.test(inner)) {
-            exprToken = inner;
+            idx += 1;
+            continue;
           }
+          if (/[a-zA-Z_$]/.test(inner)) {
+            let end = idx + 1;
+            while (end < source.length && /[a-zA-Z0-9_$]/.test(source[end])) {
+              end += 1;
+            }
+            exprToken = source.slice(idx, end);
+            idx = end;
+            continue;
+          }
+          exprToken = inner;
           idx += 1;
         }
-        void exprToken;
         continue;
       }
+
+      chars.push(ch);
+      sourceLines.push(curLine);
       if (ch === "\n") {
         curLine += 1;
       }
-      chunks.push(ch);
       idx += 1;
     }
 
-    literals.push({ text: chunks.join(""), startLine });
-    line = curLine;
-    return idx;
+    literals.push({ text: chars.join(""), sourceLines });
+    return { nextIdx: idx, nextLine: curLine };
   };
 
   while (i < source.length) {
@@ -319,57 +495,34 @@ function scanTypeScriptLiterals(source: string): ExtractedLiteral[] {
         if (source[i] === "\n") line += 1;
         i += 1;
       }
-      i += 2;
+      if (i < source.length) i += 2;
       continue;
     }
 
     // Regex literal
     if (ch === "/" && isRegexAllowedAfter(lastToken)) {
-      i += 1;
-      let inClass = false;
-      while (i < source.length) {
-        const rc = source[i];
-        if (rc === "\\") {
-          i += 2;
-          continue;
-        }
-        if (rc === "[") {
-          inClass = true;
-        } else if (rc === "]" && inClass) {
-          inClass = false;
-        } else if (rc === "/" && !inClass) {
-          i += 1;
-          while (i < source.length && /[a-z]/i.test(source[i])) {
-            i += 1;
-          }
-          break;
-        } else if (rc === "\n") {
-          line += 1;
-          i += 1;
-          break;
-        }
-        i += 1;
-      }
+      const skipped = skipRegexLiteral(source, i, line);
+      i = skipped.nextIdx;
+      line = skipped.nextLine;
       lastToken = "/";
       continue;
     }
 
     // Single or double quoted TS string literal
     if (ch === "'" || ch === '"') {
-      const startLine = line;
-      const quoted = readQuotedString(source, i, ch);
-      for (const c of quoted.text) {
-        if (c === "\n") line += 1;
-      }
-      literals.push({ text: quoted.text, startLine });
+      const quoted = readQuotedString(source, i, ch, line);
+      literals.push(quoted.literal);
       i = quoted.nextIdx;
+      line = quoted.nextLine;
       lastToken = ch;
       continue;
     }
 
     // Template literal
     if (ch === "`") {
-      i = scanTemplate(i, line);
+      const tpl = scanTemplate(i, line);
+      i = tpl.nextIdx;
+      line = tpl.nextLine;
       lastToken = "`";
       continue;
     }
@@ -411,10 +564,10 @@ export function auditTypeScriptDbPortability(
     if (!looksLikeSql(literal.text)) {
       continue;
     }
-    for (const violation of auditSqlPortability(literal.text, file)) {
+    for (const violation of findSqlViolations(literal.text)) {
       violations.push({
-        file: violation.file,
-        line: literal.startLine + violation.line - 1,
+        file,
+        line: literal.sourceLines[violation.index] ?? 1,
         rule: violation.rule,
         excerpt: violation.excerpt,
       });

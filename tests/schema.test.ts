@@ -2,8 +2,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import type { BlogEnv, ModerationProvider } from "../src/lib/db/env";
-import { auditSqlPortability, auditTypeScriptDbPortability } from "../src/lib/db/portability";
+import { type BlogEnv, type ModerationProvider, requireDatabase } from "../src/lib/db/env";
+import {
+  assertPortableSql,
+  auditSqlPortability,
+  auditTypeScriptDbPortability,
+} from "../src/lib/db/portability";
 import { uuidv7 } from "../src/lib/uuid7";
 
 const root = resolve(import.meta.dirname, "..");
@@ -37,6 +41,25 @@ const EXPECTED_INDEXES = [
   "idx_rate_limit_expires",
 ] as const;
 
+function collectTsFiles(dir: string, prefix = ""): Array<{ fullPath: string; relPath: string }> {
+  const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+  const results: Array<{ fullPath: string; relPath: string }> = [];
+
+  for (const entry of entries) {
+    const fullPath = resolve(dir, entry.name);
+    const relPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      results.push(...collectTsFiles(fullPath, relPath));
+    } else if (entry.isFile() && entry.name.endsWith(".ts")) {
+      results.push({ fullPath, relPath });
+    }
+  }
+
+  return results;
+}
+
 function createMigratedDb(): DatabaseSync {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys = ON;");
@@ -55,27 +78,28 @@ describe("ANSI-SQL portability audit", () => {
     for (const file of sqlFiles) {
       const content = readFileSync(resolve(migrationsDir, file), "utf8");
       expect(auditSqlPortability(content, `migrations/${file}`)).toEqual([]);
+      expect(() => assertPortableSql(content, `migrations/${file}`)).not.toThrow();
     }
   });
 
-  it("audits all src/lib/db/*.ts files with zero forbidden SQLite-only syntax", () => {
-    const tsFiles = readdirSync(dbLibDir)
-      .filter((name) => name.endsWith(".ts"))
-      .sort();
-    expect(tsFiles).toContain("portability.ts");
-    expect(tsFiles).toContain("env.ts");
+  it("recursively audits all src/lib/db/**/*.ts files with zero forbidden SQLite-only syntax", () => {
+    const tsFiles = collectTsFiles(dbLibDir);
+    const relPaths = tsFiles.map((entry) => entry.relPath);
+    expect(relPaths).toContain("portability.ts");
+    expect(relPaths).toContain("env.ts");
 
-    for (const file of tsFiles) {
-      const content = readFileSync(resolve(dbLibDir, file), "utf8");
-      expect(auditTypeScriptDbPortability(content, `src/lib/db/${file}`)).toEqual([]);
+    for (const entry of tsFiles) {
+      const content = readFileSync(entry.fullPath, "utf8");
+      expect(auditTypeScriptDbPortability(content, `src/lib/db/${entry.relPath}`)).toEqual([]);
     }
   });
 
-  it("catches AUTOINCREMENT, ROWID, GLOB, MATCH, and INSERT OR REPLACE in SQL", () => {
+  it("catches AUTOINCREMENT, ROWID, GLOB, MATCH, INSERT OR REPLACE, and REPLACE INTO in SQL", () => {
     const badSql = `
       CREATE TABLE bad (id INTEGER PRIMARY KEY AUTOINCREMENT);
       SELECT rowid, _rowid_ FROM bad WHERE slug GLOB 'weekly/*' AND body MATCH 'astro';
       INSERT OR REPLACE INTO bad (id) VALUES (1);
+      REPLACE INTO bad (id) VALUES (2);
     `;
     const violations = auditSqlPortability(badSql, "bad.sql");
     const rules = violations.map((v) => v.rule);
@@ -84,42 +108,66 @@ describe("ANSI-SQL portability audit", () => {
     expect(rules).toContain("ROWID");
     expect(rules).toContain("GLOB");
     expect(rules).toContain("MATCH");
-    expect(rules).toContain("INSERT_OR_REPLACE");
+    expect(rules.filter((r) => r === "INSERT_OR_REPLACE")).toHaveLength(2);
+    expect(() => assertPortableSql(badSql, "bad.sql")).toThrow(
+      /Non-portable SQLite-specific syntax detected/,
+    );
   });
 
-  it("catches forbidden SQL inside TypeScript DB modules while ignoring comments and .match()", () => {
-    const sampleTs = `
-      // Comment mentioning AUTOINCREMENT, ROWID, GLOB, MATCH, INSERT OR REPLACE
-      const extracted = "hello".match(/^hello$/);
-      const nonSql = "No match found for glob";
-      export function badQuery(db: { prepare: (q: string) => unknown }) {
-        db.prepare("CREATE TABLE bad (id INTEGER PRIMARY KEY AUTOINCREMENT)");
-        db.prepare(\`SELECT rowid FROM comments WHERE content_slug GLOB 'a*' AND body MATCH ?\`);
-        db.prepare("INSERT OR REPLACE INTO rate_limit_windows (id) VALUES (?)");
-        return extracted ?? nonSql;
-      }
-    `;
+  it("catches escaped newlines/tabs and REPLACE INTO in TS DB modules while reporting accurate lines", () => {
+    const sampleTs = [
+      "// Line 1: comment mentioning AUTOINCREMENT, ROWID, GLOB, MATCH, INSERT OR REPLACE",
+      "const extracted = 'hello'.match(/^hello$/);",
+      "const err1 = 'Token does not match where expected';",
+      "const err2 = 'Invalid glob pattern having spaces';",
+      "export function badQueries(db: { prepare: (q: string) => unknown }, col: string) {",
+      '  db.prepare("CREATE TABLE bad (id INTEGER PRIMARY KEY AUTOINCREMENT)");',
+      '  db.prepare("SELECT\\nrowid FROM users");',
+      '  db.prepare("SELECT\\trowid FROM users");',
+      '  db.prepare("INSERT\\nOR\\nREPLACE INTO users (id) VALUES (?)");',
+      '  db.prepare("REPLACE INTO rate_limit_windows (id) VALUES (?)");',
+      '  db.prepare("SELECT * FROM users\\n-- note\\nWHERE id GLOB ?");',
+      "  db.prepare(`SELECT ${",
+      "    col",
+      "  } FROM comments WHERE body MATCH @query`);",
+      "  return extracted ?? err1 ?? err2;",
+      "}",
+    ].join("\n");
+
     const violations = auditTypeScriptDbPortability(sampleTs, "sample.ts");
-    const rules = violations.map((v) => v.rule);
 
-    expect(rules).toContain("AUTOINCREMENT");
-    expect(rules).toContain("ROWID");
-    expect(rules).toContain("GLOB");
-    expect(rules).toContain("MATCH");
-    expect(rules).toContain("INSERT_OR_REPLACE");
-    expect(violations.every((v) => v.line >= 6)).toBe(true);
+    expect(violations.map((v) => ({ line: v.line, rule: v.rule }))).toEqual([
+      { line: 6, rule: "AUTOINCREMENT" },
+      { line: 7, rule: "ROWID" },
+      { line: 8, rule: "ROWID" },
+      { line: 9, rule: "INSERT_OR_REPLACE" },
+      { line: 10, rule: "INSERT_OR_REPLACE" },
+      { line: 11, rule: "GLOB" },
+      { line: 14, rule: "MATCH" },
+    ]);
   });
 
-  it("ignores SQL comments and SQL string literals during SQL portability audit", () => {
+  it("ignores SQL comments, SQL string literals, ANSI REPLACE(), and non-SQL English error strings", () => {
     const safeSql = `
-      -- Forbidden keywords in comment: AUTOINCREMENT ROWID GLOB MATCH INSERT OR REPLACE
+      -- Forbidden keywords in comment: AUTOINCREMENT ROWID GLOB MATCH INSERT OR REPLACE REPLACE INTO
       /* Multi-line comment: AUTOINCREMENT INSERT OR REPLACE */
       CREATE TABLE safe_check (
         id TEXT PRIMARY KEY,
         note TEXT NOT NULL DEFAULT 'match glob rowid'
       );
+      SELECT REPLACE('hello-world', '-', '_') FROM safe_check;
     `;
     expect(auditSqlPortability(safeSql, "safe.sql")).toEqual([]);
+
+    const safeTs = `
+      export function checkInput(token: string) {
+        if (!token.match(/^[a-z]+$/)) {
+          throw new Error("Token does not match where expected");
+        }
+        throw new Error("Invalid glob pattern having spaces");
+      }
+    `;
+    expect(auditTypeScriptDbPortability(safeTs, "safe.ts")).toEqual([]);
   });
 });
 
@@ -401,7 +449,7 @@ describe("D1 9-table schema integration on real SQLite (PRAGMA foreign_keys = ON
           .run(uuidv7(), commentId, now),
       ).toThrow();
 
-      // rate_limit_windows ANSI-SQL ON CONFLICT upsert without INSERT OR REPLACE
+      // rate_limit_windows ANSI-SQL ON CONFLICT upsert + expired-window reset without INSERT OR REPLACE
       const upsertStmt = db.prepare(`
         INSERT INTO rate_limit_windows (id, bucket_key, window_start, hit_count, expires_at, updated_at)
         VALUES (?, ?, ?, 1, ?, ?)
@@ -419,7 +467,7 @@ describe("D1 9-table schema integration on real SQLite (PRAGMA foreign_keys = ON
             ELSE rate_limit_windows.expires_at
           END,
           updated_at = excluded.updated_at
-        RETURNING hit_count
+        RETURNING hit_count, window_start, expires_at
       `);
 
       const r1 = upsertStmt.get(
@@ -428,22 +476,43 @@ describe("D1 9-table schema integration on real SQLite (PRAGMA foreign_keys = ON
         "2026-12-04T12:00:00.000Z",
         "2026-12-04T12:10:00.000Z",
         now,
-      ) as { hit_count: number };
+      ) as { hit_count: number; window_start: string; expires_at: string };
       const r2 = upsertStmt.get(
         uuidv7(),
         "comment:10m:ip1:100",
         "2026-12-04T12:01:00.000Z",
         "2026-12-04T12:10:00.000Z",
         "2026-12-04T12:01:00.000Z",
-      ) as { hit_count: number };
-      expect(r1.hit_count).toBe(1);
-      expect(r2.hit_count).toBe(2);
+      ) as { hit_count: number; window_start: string; expires_at: string };
+      const r3Expired = upsertStmt.get(
+        uuidv7(),
+        "comment:10m:ip1:100",
+        "2026-12-04T12:10:00.000Z",
+        "2026-12-04T12:20:00.000Z",
+        "2026-12-04T12:10:00.000Z",
+      ) as { hit_count: number; window_start: string; expires_at: string };
+
+      expect(r1).toEqual({
+        hit_count: 1,
+        window_start: "2026-12-04T12:00:00.000Z",
+        expires_at: "2026-12-04T12:10:00.000Z",
+      });
+      expect(r2).toEqual({
+        hit_count: 2,
+        window_start: "2026-12-04T12:00:00.000Z",
+        expires_at: "2026-12-04T12:10:00.000Z",
+      });
+      expect(r3Expired).toEqual({
+        hit_count: 1,
+        window_start: "2026-12-04T12:10:00.000Z",
+        expires_at: "2026-12-04T12:20:00.000Z",
+      });
     } finally {
       db.close();
     }
   });
 
-  it("provides a type-safe BlogEnv contract with optional DB binding", () => {
+  it("provides a type-safe BlogEnv contract and requireDatabase guard", () => {
     const minimalEnv: BlogEnv = {
       SITE_ORIGIN: "https://jsonlee12138.com",
       MODERATION_PROVIDER: "openai_compatible",
@@ -451,5 +520,11 @@ describe("D1 9-table schema integration on real SQLite (PRAGMA foreign_keys = ON
     };
     expect(minimalEnv.DB).toBeUndefined();
     expect(minimalEnv.MODERATION_PROVIDER).toBe("openai_compatible");
+    expect(() => requireDatabase(minimalEnv)).toThrow(
+      "D1 binding `DB` is not configured in the Worker environment.",
+    );
+
+    const fakeDb = {} as D1Database;
+    expect(requireDatabase({ DB: fakeDb })).toBe(fakeDb);
   });
 });

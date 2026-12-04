@@ -126,4 +126,59 @@ describe("RFC 9562 Section 6.2 Method 1 monotonic UUID v7", () => {
     expect(extractRandA(afterAdvance)).toBeLessThan(0x0800);
     expect(afterAdvance > lastFromA).toBe(true);
   });
+
+  it("handles 0 and 48-bit max timestamp boundaries accurately", () => {
+    const max48BitMs = 0xffff_ffff_ffff;
+    const zeroGen = createUuid7Generator({
+      now: () => 0,
+      getRandomValues: (bytes) => {
+        bytes.fill(0x00);
+        return bytes;
+      },
+    });
+    const maxGen = createUuid7Generator({
+      now: () => max48BitMs,
+      getRandomValues: (bytes) => {
+        bytes.fill(0x00);
+        return bytes;
+      },
+    });
+
+    const zeroId = zeroGen();
+    const maxId = maxGen();
+
+    expect(zeroId).toBe("00000000-0000-7000-8000-000000000000");
+    expect(maxId).toBe("ffffffff-ffff-7000-8000-000000000000");
+    expect(extractTimestampMs(zeroId)).toBe(0);
+    expect(extractTimestampMs(maxId)).toBe(max48BitMs);
+  });
+
+  it("rejects invalid or overflowing timestamps without poisoning generator state", () => {
+    let clock = 1_796_384_800_000;
+    const generate = createUuid7Generator({
+      now: () => clock,
+      getRandomValues: (bytes) => {
+        bytes.fill(0x00);
+        return bytes;
+      },
+    });
+
+    const baseline = generate();
+    expect(extractTimestampMs(baseline)).toBe(1_796_384_800_000);
+
+    clock = -1;
+    expect(() => generate()).toThrow(RangeError);
+
+    clock = Number.NaN;
+    expect(() => generate()).toThrow(RangeError);
+
+    clock = 0xffff_ffff_ffff + 1;
+    expect(() => generate()).toThrow(RangeError);
+
+    // State must remain unpoisoned once clock recovers
+    clock = 1_796_384_800_005;
+    const recovered = generate();
+    expect(extractTimestampMs(recovered)).toBe(1_796_384_800_005);
+    expect(recovered > baseline).toBe(true);
+  });
 });

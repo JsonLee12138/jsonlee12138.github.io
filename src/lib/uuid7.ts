@@ -78,26 +78,33 @@ export function createUuid7Generator(options: Uuid7GeneratorOptions = {}): Uuid7
     const randomPool = new Uint8Array(10);
     getRandomValues(randomPool);
 
+    let nextMs: number;
+    let nextSeq: number;
+
     if (nowMs > lastMs) {
-      lastMs = nowMs;
-      seq = ((randomPool[0] << 8) | randomPool[1]) & SEQ_INIT_MASK_11_BIT;
+      nextMs = nowMs;
+      nextSeq = ((randomPool[0] << 8) | randomPool[1]) & SEQ_INIT_MASK_11_BIT;
     } else {
-      seq += 1;
-      if (seq > SEQ_MAX_12_BIT) {
-        lastMs += 1;
-        seq = 0;
+      nextMs = lastMs;
+      nextSeq = seq + 1;
+      if (nextSeq > SEQ_MAX_12_BIT) {
+        nextMs += 1;
+        nextSeq = 0;
       }
     }
 
-    if (lastMs > MAX_48_BIT_MS) {
-      throw new RangeError(`UUID v7 timestamp exceeds 48-bit range: ${lastMs}`);
+    if (nextMs > MAX_48_BIT_MS) {
+      throw new RangeError(`UUID v7 timestamp exceeds 48-bit range: ${nextMs}`);
     }
+
+    lastMs = nextMs;
+    seq = nextSeq;
 
     const bytes = new Uint8Array(16);
 
     // 48-bit big-endian unix_ts_ms (avoid 32-bit bitwise truncation on high 16 bits)
-    const high16 = Math.floor(lastMs / 0x1_0000_0000);
-    const low32 = lastMs >>> 0;
+    const high16 = Math.floor(nextMs / 0x1_0000_0000);
+    const low32 = nextMs >>> 0;
     bytes[0] = (high16 >>> 8) & 0xff;
     bytes[1] = high16 & 0xff;
     bytes[2] = (low32 >>> 24) & 0xff;
@@ -106,8 +113,8 @@ export function createUuid7Generator(options: Uuid7GeneratorOptions = {}): Uuid7
     bytes[5] = low32 & 0xff;
 
     // 4-bit version (0111 = 7) + 12-bit monotonic rand_a
-    bytes[6] = 0x70 | ((seq >>> 8) & 0x0f);
-    bytes[7] = seq & 0xff;
+    bytes[6] = 0x70 | ((nextSeq >>> 8) & 0x0f);
+    bytes[7] = nextSeq & 0xff;
 
     // 2-bit variant (10) + 62-bit cryptographic rand_b
     bytes[8] = 0x80 | (randomPool[2] & 0x3f);
