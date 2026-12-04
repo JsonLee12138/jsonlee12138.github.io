@@ -1,0 +1,613 @@
+import {
+  allocateUniqueStyleAndColor,
+  clampNormalizedCoord,
+  generateAnonymousName,
+  inferSectionFromRoute,
+  sanitizeRoute,
+  sanitizeSection,
+  type OsFamily,
+  type PresencePeer,
+} from "../../lib/presence/protocol";
+
+export const DESKTOP_AMBIENT_MIN = 5;
+export const DESKTOP_AMBIENT_MAX = 6;
+export const MOBILE_AMBIENT_TARGET = 3;
+export const AMBIENT_FADE_OUT_MS = 400;
+export const AMBIENT_MIN_DWELL_MS = 1_200;
+export const AMBIENT_MAX_DWELL_MS = 3_800;
+export const AMBIENT_MIN_MOVE_MS = 950;
+export const AMBIENT_MAX_MOVE_MS = 2_600;
+
+const AMBIENT_OS_HINTS: readonly OsFamily[] = ["Mac", "Win", "Linux", "Web", "iOS"];
+const MAX_STEP_TRANSITIONS = 8;
+
+export interface AmbientBounds {
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+}
+
+export interface AmbientAnchor {
+  section: string;
+  bounds: AmbientBounds;
+}
+
+export interface CubicBezierPoint {
+  x: number;
+  y: number;
+}
+
+export interface CubicBezierSegment {
+  p0: CubicBezierPoint;
+  p1: CubicBezierPoint;
+  p2: CubicBezierPoint;
+  p3: CubicBezierPoint;
+}
+
+export type AmbientCursorPhase = "moving" | "dwelling";
+
+export interface AmbientCursorState {
+  sid: string;
+  style: number;
+  color: number;
+  name: string;
+  route: string;
+  section: string;
+  x: number;
+  y: number;
+  opacity: number;
+  fadingOut: boolean;
+  phase: AmbientCursorPhase;
+  segment: CubicBezierSegment;
+  phaseStartedAt: number;
+  phaseDurationMs: number;
+  fadeStartedAt: number | null;
+}
+
+export interface AmbientContextInput {
+  route: string;
+  isMobile: boolean;
+  suppressed: boolean;
+  realPeers: readonly Pick<PresencePeer, "style" | "color">[];
+  self?: Pick<PresencePeer, "style" | "color"> | null;
+}
+
+export interface AmbientCursorEngineOptions {
+  now?: () => number;
+  random?: () => number;
+  desktopTargetCount?: number;
+  mobileTargetCount?: number;
+  fadeOutMs?: number;
+  minDwellMs?: number;
+  maxDwellMs?: number;
+  collectAnchors?: (route: string) => AmbientAnchor[];
+}
+
+export const SAFE_FALLBACK_BOUNDS: AmbientBounds = {
+  xMin: 0.08,
+  xMax: 0.9,
+  yMin: 0.12,
+  yMax: 0.85,
+};
+
+function clampRange(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function defaultNow(): number {
+  if (typeof performance !== "undefined" && typeof performance.now === "function") {
+    return performance.now();
+  }
+  return Date.now();
+}
+
+export function easeInOutCubic(t: number): number {
+  const clamped = clampRange(t, 0, 1);
+  return clamped < 0.5 ? 4 * clamped * clamped * clamped : 1 - Math.pow(-2 * clamped + 2, 3) / 2;
+}
+
+export function evaluateCubicBezier(segment: CubicBezierSegment, t: number): CubicBezierPoint {
+  const clamped = clampRange(t, 0, 1);
+  const u = 1 - clamped;
+  const uu = u * u;
+  const tt = clamped * clamped;
+  const uuu = uu * u;
+  const ttt = tt * clamped;
+
+  const x =
+    uuu * segment.p0.x +
+    3 * uu * clamped * segment.p1.x +
+    3 * u * tt * segment.p2.x +
+    ttt * segment.p3.x;
+  const y =
+    uuu * segment.p0.y +
+    3 * uu * clamped * segment.p1.y +
+    3 * u * tt * segment.p2.y +
+    ttt * segment.p3.y;
+
+  return {
+    x: clampNormalizedCoord(x),
+    y: clampNormalizedCoord(y),
+  };
+}
+
+export function buildNaturalBezierSegment(
+  from: CubicBezierPoint,
+  to: CubicBezierPoint,
+  random: () => number,
+): CubicBezierSegment {
+  const p0 = {
+    x: clampRange(from.x, 0.02, 0.98),
+    y: clampRange(from.y, 0.02, 0.98),
+  };
+  const p3 = {
+    x: clampRange(to.x, 0.02, 0.98),
+    y: clampRange(to.y, 0.02, 0.98),
+  };
+
+  const dx = p3.x - p0.x;
+  const dy = p3.y - p0.y;
+  const dist = Math.hypot(dx, dy);
+  const nx = dist > 1e-4 ? -dy / dist : 0;
+  const ny = dist > 1e-4 ? dx / dist : 1;
+
+  const scale = Math.max(dist, 0.12);
+  const sign1 = random() < 0.5 ? -1 : 1;
+  // Blend between gentle single-arc and subtle S-curve so motion never feels robotic.
+  const sign2 = random() < 0.65 ? sign1 : -sign1;
+
+  const offset1 = sign1 * (0.14 + random() * 0.22) * scale;
+  const offset2 = sign2 * (0.1 + random() * 0.2) * scale;
+  const along1 = 0.24 + random() * 0.14;
+  const along2 = 0.62 + random() * 0.16;
+
+  const p1 = {
+    x: clampRange(p0.x + dx * along1 + nx * offset1, 0.02, 0.98),
+    y: clampRange(p0.y + dy * along1 + ny * offset1, 0.02, 0.98),
+  };
+  const p2 = {
+    x: clampRange(p0.x + dx * along2 + nx * offset2, 0.02, 0.98),
+    y: clampRange(p0.y + dy * along2 + ny * offset2, 0.02, 0.98),
+  };
+
+  return { p0, p1, p2, p3 };
+}
+
+export function collectPageCursorAnchors(route: string): AmbientAnchor[] {
+  const cleanRoute = sanitizeRoute(route);
+  const fallbackSection = inferSectionFromRoute(cleanRoute);
+  const fallback: AmbientAnchor[] = [{ section: fallbackSection, bounds: SAFE_FALLBACK_BOUNDS }];
+
+  if (
+    typeof window === "undefined" ||
+    typeof document === "undefined" ||
+    typeof document.querySelectorAll !== "function"
+  ) {
+    return fallback;
+  }
+
+  const vw = Math.max(window.innerWidth || 1280, 1);
+  const vh = Math.max(window.innerHeight || 720, 1);
+  const mainEl = document.getElementById("main-content");
+  const mainRect = mainEl ? mainEl.getBoundingClientRect() : null;
+  const mainLeft = mainRect && mainRect.width > 0 ? mainRect.left : 0;
+  const mainWidth = mainRect && mainRect.width > 0 ? mainRect.width : vw;
+
+  const elements = document.querySelectorAll<HTMLElement>("[data-cursor-section]");
+  const anchors: AmbientAnchor[] = [];
+
+  for (const el of elements) {
+    const rect = el.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) {
+      continue;
+    }
+    // Skip sections completely outside the active reading viewport (header / offscreen).
+    if (rect.bottom <= 48 || rect.top >= vh - 24) {
+      continue;
+    }
+
+    const rawLeft = (rect.left - mainLeft) / mainWidth;
+    const rawRight = (rect.right - mainLeft) / mainWidth;
+    const rawTop = rect.top / vh;
+    const rawBottom = rect.bottom / vh;
+
+    let xMin = clampRange(rawLeft + 0.03, 0.04, 0.9);
+    let xMax = clampRange(rawRight - 0.03, 0.1, 0.95);
+    let yMin = clampRange(rawTop + 0.03, 0.09, 0.82);
+    let yMax = clampRange(rawBottom - 0.03, 0.14, 0.87);
+
+    if (xMax - xMin < 0.06) {
+      const cx = clampRange((xMin + xMax) / 2, 0.08, 0.91);
+      xMin = clampRange(cx - 0.04, 0.04, 0.88);
+      xMax = clampRange(cx + 0.04, 0.12, 0.95);
+    }
+    if (yMax - yMin < 0.05) {
+      const cy = clampRange((yMin + yMax) / 2, 0.12, 0.84);
+      yMin = clampRange(cy - 0.035, 0.09, 0.81);
+      yMax = clampRange(cy + 0.035, 0.15, 0.87);
+    }
+
+    const rawSection = el.dataset?.cursorSection;
+    const section = sanitizeSection(rawSection, cleanRoute);
+    anchors.push({
+      section,
+      bounds: { xMin, xMax, yMin, yMax },
+    });
+  }
+
+  return anchors.length > 0 ? anchors : fallback;
+}
+
+export class AmbientCursorEngine {
+  private readonly now: () => number;
+  private readonly random: () => number;
+  private readonly desktopTargetCount: number;
+  private readonly mobileTargetCount: number;
+  private readonly fadeOutMs: number;
+  private readonly minDwellMs: number;
+  private readonly maxDwellMs: number;
+  private readonly collectAnchors: (route: string) => AmbientAnchor[];
+
+  private route = "/";
+  private isMobile = false;
+  private suppressed = false;
+  private anchors: AmbientAnchor[];
+  private cursors: AmbientCursorState[] = [];
+  private pausedAt: number | null = null;
+  private nextSeq = 0;
+
+  constructor(options: AmbientCursorEngineOptions = {}) {
+    this.now = options.now ?? defaultNow;
+    this.random = options.random ?? Math.random;
+    this.desktopTargetCount =
+      options.desktopTargetCount !== undefined
+        ? clampRange(
+            Math.trunc(options.desktopTargetCount),
+            DESKTOP_AMBIENT_MIN,
+            DESKTOP_AMBIENT_MAX,
+          )
+        : this.random() < 0.5
+          ? DESKTOP_AMBIENT_MIN
+          : DESKTOP_AMBIENT_MAX;
+    this.mobileTargetCount =
+      options.mobileTargetCount !== undefined
+        ? Math.max(0, Math.trunc(options.mobileTargetCount))
+        : MOBILE_AMBIENT_TARGET;
+    this.fadeOutMs = options.fadeOutMs ?? AMBIENT_FADE_OUT_MS;
+    this.minDwellMs = options.minDwellMs ?? AMBIENT_MIN_DWELL_MS;
+    this.maxDwellMs = Math.max(this.minDwellMs, options.maxDwellMs ?? AMBIENT_MAX_DWELL_MS);
+    this.collectAnchors = options.collectAnchors ?? collectPageCursorAnchors;
+    this.anchors = this.collectAnchors(this.route);
+  }
+
+  get targetDesktopCount(): number {
+    return this.desktopTargetCount;
+  }
+
+  get targetMobileCount(): number {
+    return this.mobileTargetCount;
+  }
+
+  hasCursors(): boolean {
+    return this.cursors.length > 0;
+  }
+
+  getCursorBySid(sid: string): AmbientCursorState | undefined {
+    return this.cursors.find((cursor) => cursor.sid === sid);
+  }
+
+  getCursors(): AmbientCursorState[] {
+    return this.cursors.map((cursor) => ({
+      ...cursor,
+      segment: {
+        p0: { ...cursor.segment.p0 },
+        p1: { ...cursor.segment.p1 },
+        p2: { ...cursor.segment.p2 },
+        p3: { ...cursor.segment.p3 },
+      },
+    }));
+  }
+
+  refreshAnchors(route = this.route): void {
+    this.route = sanitizeRoute(route);
+    this.anchors = this.collectAnchors(this.route);
+  }
+
+  clear(): void {
+    this.cursors = [];
+    this.pausedAt = null;
+  }
+
+  pause(currentNow = this.now()): void {
+    if (this.pausedAt === null) {
+      this.pausedAt = currentNow;
+    }
+  }
+
+  resume(currentNow = this.now()): void {
+    if (this.pausedAt === null) {
+      return;
+    }
+    const delta = Math.max(0, currentNow - this.pausedAt);
+    this.pausedAt = null;
+    if (delta === 0) {
+      return;
+    }
+    for (const cursor of this.cursors) {
+      cursor.phaseStartedAt += delta;
+      if (cursor.fadeStartedAt !== null) {
+        cursor.fadeStartedAt += delta;
+      }
+    }
+  }
+
+  syncContext(input: AmbientContextInput): AmbientCursorState[] {
+    const currentNow = this.now();
+    const nextRoute = sanitizeRoute(input.route);
+    const routeChanged = nextRoute !== this.route;
+    this.route = nextRoute;
+    this.isMobile = input.isMobile;
+    this.suppressed = input.suppressed;
+
+    if (routeChanged || this.anchors.length === 0) {
+      this.anchors = this.collectAnchors(this.route);
+    }
+
+    if (this.suppressed) {
+      this.clear();
+      return [];
+    }
+
+    const goalTotal = this.isMobile ? this.mobileTargetCount : this.desktopTargetCount;
+    const neededActive = Math.max(0, goalTotal - input.realPeers.length);
+
+    const active = this.cursors.filter((cursor) => !cursor.fadingOut);
+    const fading = this.cursors.filter((cursor) => cursor.fadingOut);
+
+    if (active.length > neededActive) {
+      const excessCount = active.length - neededActive;
+      // Fade out the tail cursors smoothly over 400ms.
+      for (let i = active.length - excessCount; i < active.length; i += 1) {
+        const cursor = active[i];
+        cursor.fadingOut = true;
+        cursor.fadeStartedAt = currentNow;
+      }
+    } else if (active.length < neededActive) {
+      let deficit = neededActive - active.length;
+
+      // Revive fading cursors first (highest remaining opacity first) to avoid popping.
+      fading.sort((a, b) => b.opacity - a.opacity);
+      for (const cursor of fading) {
+        if (deficit <= 0) {
+          break;
+        }
+        cursor.fadingOut = false;
+        cursor.fadeStartedAt = null;
+        cursor.opacity = 1;
+        deficit -= 1;
+      }
+
+      const occupiedBase: Array<{ style: number; color: number }> = [
+        ...input.realPeers,
+        ...(input.self ? [input.self] : []),
+        ...this.cursors,
+      ];
+
+      for (let i = 0; i < deficit; i += 1) {
+        const pair = allocateUniqueStyleAndColor(occupiedBase);
+        occupiedBase.push(pair);
+        const created = this.spawnCursor(pair, currentNow);
+        this.cursors.push(created);
+      }
+    }
+
+    // Re-allocate any surviving active cursor whose (style, color) now collides with a real peer.
+    const realOccupiedKeys = new Set<string>();
+    for (const peer of input.realPeers) {
+      realOccupiedKeys.add(`${peer.style}:${peer.color}`);
+    }
+    if (input.self) {
+      realOccupiedKeys.add(`${input.self.style}:${input.self.color}`);
+    }
+
+    for (const cursor of this.cursors) {
+      cursor.route = this.route;
+      if (!cursor.fadingOut && realOccupiedKeys.has(`${cursor.style}:${cursor.color}`)) {
+        const others = [
+          ...input.realPeers,
+          ...(input.self ? [input.self] : []),
+          ...this.cursors.filter((other) => other !== cursor),
+        ];
+        const nextPair = allocateUniqueStyleAndColor(others);
+        cursor.style = nextPair.style;
+        cursor.color = nextPair.color;
+      }
+    }
+
+    if (routeChanged) {
+      const validSections = new Set(this.anchors.map((a) => a.section));
+      for (const cursor of this.cursors) {
+        if (!validSections.has(cursor.section)) {
+          const anchor = this.pickAnchor();
+          cursor.section = anchor.section;
+        }
+      }
+    }
+
+    return this.getCursors();
+  }
+
+  tick(currentNow = this.now()): AmbientCursorState[] {
+    if (this.suppressed || this.pausedAt !== null || this.cursors.length === 0) {
+      return this.getCursors();
+    }
+
+    const surviving: AmbientCursorState[] = [];
+    for (const cursor of this.cursors) {
+      if (cursor.fadingOut && cursor.fadeStartedAt !== null) {
+        const fadeElapsed = Math.max(0, currentNow - cursor.fadeStartedAt);
+        if (fadeElapsed >= this.fadeOutMs) {
+          continue;
+        }
+        cursor.opacity = clampRange(1 - fadeElapsed / this.fadeOutMs, 0, 1);
+      } else {
+        cursor.opacity = 1;
+      }
+
+      this.advanceCursorMotion(cursor, currentNow);
+      surviving.push(cursor);
+    }
+
+    this.cursors = surviving;
+    return this.getCursors();
+  }
+
+  private advanceCursorMotion(cursor: AmbientCursorState, currentNow: number): void {
+    let transitions = 0;
+    while (transitions < MAX_STEP_TRANSITIONS) {
+      const elapsed = Math.max(0, currentNow - cursor.phaseStartedAt);
+      if (elapsed < cursor.phaseDurationMs) {
+        if (cursor.phase === "moving") {
+          const progress = easeInOutCubic(elapsed / Math.max(cursor.phaseDurationMs, 1));
+          const pos = evaluateCubicBezier(cursor.segment, progress);
+          cursor.x = pos.x;
+          cursor.y = pos.y;
+        }
+        return;
+      }
+
+      transitions += 1;
+      const boundaryAt = cursor.phaseStartedAt + cursor.phaseDurationMs;
+
+      if (cursor.phase === "moving") {
+        cursor.x = clampNormalizedCoord(cursor.segment.p3.x);
+        cursor.y = clampNormalizedCoord(cursor.segment.p3.y);
+        cursor.phase = "dwelling";
+        cursor.phaseStartedAt = boundaryAt;
+        cursor.phaseDurationMs = this.pickDwellDurationMs();
+      } else {
+        const from = { x: cursor.x, y: cursor.y };
+        const anchor = this.pickAnchor(cursor.section);
+        const target = this.pickWaypointInAnchor(anchor, from);
+        cursor.section = anchor.section;
+        cursor.route = this.route;
+        cursor.segment = buildNaturalBezierSegment(from, target, this.random);
+        cursor.phase = "moving";
+        cursor.phaseStartedAt = boundaryAt;
+        cursor.phaseDurationMs = this.pickMoveDurationMs(from, target);
+      }
+    }
+
+    // Clamp residual timestamp if a huge background jump exceeded MAX_STEP_TRANSITIONS.
+    cursor.phaseStartedAt = currentNow;
+  }
+
+  private spawnCursor(
+    pair: { style: number; color: number },
+    currentNow: number,
+  ): AmbientCursorState {
+    const seq = this.nextSeq;
+    this.nextSeq += 1;
+    const sid = `amb-${seq}`;
+    const osHint = AMBIENT_OS_HINTS[seq % AMBIENT_OS_HINTS.length] ?? "Web";
+    const name = generateAnonymousName(osHint, `ambient-${seq}-${Math.trunc(this.random() * 1e6)}`);
+
+    const anchor = this.anchors[seq % this.anchors.length] ?? this.pickAnchor();
+    const start = this.pickPointInBounds(anchor.bounds);
+    const nextAnchor = this.pickAnchor(anchor.section);
+    const target = this.pickWaypointInAnchor(nextAnchor, start);
+    const segment = buildNaturalBezierSegment(start, target, this.random);
+
+    const startMoving = seq % 2 === 0;
+    if (startMoving) {
+      const durationMs = this.pickMoveDurationMs(start, target);
+      const staggerMs = Math.round(this.random() * 0.35 * durationMs);
+      const progress = easeInOutCubic(staggerMs / Math.max(durationMs, 1));
+      const initialPos = evaluateCubicBezier(segment, progress);
+      return {
+        sid,
+        style: pair.style,
+        color: pair.color,
+        name,
+        route: this.route,
+        section: nextAnchor.section,
+        x: initialPos.x,
+        y: initialPos.y,
+        opacity: 1,
+        fadingOut: false,
+        phase: "moving",
+        segment,
+        phaseStartedAt: currentNow - staggerMs,
+        phaseDurationMs: durationMs,
+        fadeStartedAt: null,
+      };
+    }
+
+    const dwellMs = this.pickDwellDurationMs();
+    const staggerMs = Math.round(this.random() * 0.4 * dwellMs);
+    return {
+      sid,
+      style: pair.style,
+      color: pair.color,
+      name,
+      route: this.route,
+      section: anchor.section,
+      x: start.x,
+      y: start.y,
+      opacity: 1,
+      fadingOut: false,
+      phase: "dwelling",
+      segment,
+      phaseStartedAt: currentNow - staggerMs,
+      phaseDurationMs: dwellMs,
+      fadeStartedAt: null,
+    };
+  }
+
+  private pickAnchor(preferDifferentFromSection?: string): AmbientAnchor {
+    if (this.anchors.length === 0) {
+      return { section: inferSectionFromRoute(this.route), bounds: SAFE_FALLBACK_BOUNDS };
+    }
+    if (this.anchors.length > 1 && preferDifferentFromSection && this.random() < 0.7) {
+      const others = this.anchors.filter((a) => a.section !== preferDifferentFromSection);
+      if (others.length > 0) {
+        return others[Math.floor(this.random() * others.length) % others.length]!;
+      }
+    }
+    return this.anchors[Math.floor(this.random() * this.anchors.length) % this.anchors.length]!;
+  }
+
+  private pickPointInBounds(bounds: AmbientBounds): CubicBezierPoint {
+    const x = bounds.xMin + this.random() * Math.max(0.01, bounds.xMax - bounds.xMin);
+    const y = bounds.yMin + this.random() * Math.max(0.01, bounds.yMax - bounds.yMin);
+    return {
+      x: clampNormalizedCoord(x),
+      y: clampNormalizedCoord(y),
+    };
+  }
+
+  private pickWaypointInAnchor(anchor: AmbientAnchor, from: CubicBezierPoint): CubicBezierPoint {
+    let best = this.pickPointInBounds(anchor.bounds);
+    let bestDist = Math.hypot(best.x - from.x, best.y - from.y);
+    for (let attempt = 0; attempt < 4 && bestDist < 0.08; attempt += 1) {
+      const candidate = this.pickPointInBounds(anchor.bounds);
+      const dist = Math.hypot(candidate.x - from.x, candidate.y - from.y);
+      if (dist > bestDist) {
+        best = candidate;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
+  private pickDwellDurationMs(): number {
+    return Math.round(this.minDwellMs + this.random() * (this.maxDwellMs - this.minDwellMs));
+  }
+
+  private pickMoveDurationMs(from: CubicBezierPoint, to: CubicBezierPoint): number {
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    const raw = 900 + dist * 1_650 + this.random() * 450;
+    return Math.round(clampRange(raw, AMBIENT_MIN_MOVE_MS, AMBIENT_MAX_MOVE_MS));
+  }
+}

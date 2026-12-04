@@ -541,6 +541,113 @@ describe("CursorRoomEngine & Durable Object Hibernation", () => {
     expect(persisted.color).toBe(7);
     expect(persisted.name).toBe("Alice123456789012345");
   });
+
+  it("enforces Top-8 active selection (same-route > recent activity) and move fanout trimming across 30+ concurrent peers", () => {
+    let clock = 50_000;
+    const engine = new CursorRoomEngine(() => clock);
+
+    const homeSockets: MockCursorSocket[] = [];
+    const ruumSockets: MockCursorSocket[] = [];
+    const weeklySockets: MockCursorSocket[] = [];
+
+    // 12 peers on "/", 10 peers on "/zh/products/ruum", 8 peers on "/weekly" -> 30 total concurrent peers
+    for (let i = 0; i < 12; i += 1) {
+      clock += 10;
+      const ws = new MockCursorSocket();
+      engine.acceptSocket(ws, { ipHash: `h-ip-${i}`, sid: `home-${String(i).padStart(2, "0")}` });
+      engine.handleMessage(ws, JSON.stringify({ t: "hello", route: "/", section: "home-hero" }));
+      homeSockets.push(ws);
+    }
+
+    for (let i = 0; i < 10; i += 1) {
+      clock += 10;
+      const ws = new MockCursorSocket();
+      engine.acceptSocket(ws, { ipHash: `r-ip-${i}`, sid: `ruum-${String(i).padStart(2, "0")}` });
+      engine.handleMessage(
+        ws,
+        JSON.stringify({ t: "hello", route: "/zh/products/ruum", section: "product-ruum" }),
+      );
+      ruumSockets.push(ws);
+    }
+
+    for (let i = 0; i < 8; i += 1) {
+      clock += 10;
+      const ws = new MockCursorSocket();
+      engine.acceptSocket(ws, { ipHash: `w-ip-${i}`, sid: `week-${String(i).padStart(2, "0")}` });
+      engine.handleMessage(
+        ws,
+        JSON.stringify({ t: "hello", route: "/weekly", section: "weekly-001" }),
+      );
+      weeklySockets.push(ws);
+    }
+
+    expect(engine.size).toBe(30);
+
+    // Explicitly refresh move activity on the newest 8 peers of "/" (home-04..home-11)
+    for (let i = 4; i < 12; i += 1) {
+      clock += 5;
+      engine.handleMessage(
+        homeSockets[i],
+        JSON.stringify({ t: "move", x: 0.2 + i * 0.02, y: 0.4 }),
+      );
+    }
+    // And on the newest 8 peers of "/zh/products/ruum" (ruum-02..ruum-09)
+    for (let i = 2; i < 10; i += 1) {
+      clock += 5;
+      engine.handleMessage(
+        ruumSockets[i],
+        JSON.stringify({ t: "move", x: 0.3 + i * 0.02, y: 0.6 }),
+      );
+    }
+
+    const topHome = engine.getTopActiveSidsForRoute("/", 8);
+    expect(topHome.size).toBe(8);
+    for (let i = 4; i < 12; i += 1) {
+      expect(topHome.has(`home-${String(i).padStart(2, "0")}`)).toBe(true);
+    }
+
+    const topRuum = engine.getTopActiveSidsForRoute("/zh/products/ruum", 8);
+    expect(topRuum.size).toBe(8);
+    for (let i = 2; i < 10; i += 1) {
+      expect(topRuum.has(`ruum-${String(i).padStart(2, "0")}`)).toBe(true);
+    }
+
+    // Sparse route "/essays" (0 peers) backfills Top-8 with globally most recently active peers
+    const topEssays = engine.getTopActiveSidsForRoute("/essays", 8);
+    expect(topEssays.size).toBe(8);
+    for (let i = 2; i < 10; i += 1) {
+      expect(topEssays.has(`ruum-${String(i).padStart(2, "0")}`)).toBe(true);
+    }
+
+    // Clear outbound buffers and verify cross-route move fanout is strictly trimmed:
+    // a move on "/zh/products/ruum" must NOT fan out to peers on "/" (since "/" already has 12 peers).
+    for (const ws of [...homeSockets, ...ruumSockets, ...weeklySockets]) {
+      ws.sent = [];
+    }
+    clock += 20;
+    engine.handleMessage(ruumSockets[9], JSON.stringify({ t: "move", x: 0.77, y: 0.33 }));
+
+    for (const ws of homeSockets) {
+      expect(ws.parsedFrames().filter((f) => f.t === "move")).toHaveLength(0);
+    }
+    expect(ruumSockets[2].parsedFrames().some((f) => f.t === "move" && f.sid === "ruum-09")).toBe(
+      true,
+    );
+
+    // A 31st peer joining on "/zh/products/ruum" receives onlineCount=31 and same-route peers first in welcome
+    const joiner = new MockCursorSocket();
+    engine.acceptSocket(joiner, { ipHash: "joiner-ip", sid: "joiner-01" });
+    engine.handleMessage(
+      joiner,
+      JSON.stringify({ t: "hello", route: "/zh/products/ruum", section: "product-ruum" }),
+    );
+    const welcome = joiner.parsedFrames().find((f) => f.t === "welcome");
+    expect(welcome).toBeDefined();
+    if (welcome && welcome.t === "welcome") {
+      expect(welcome.onlineCount).toBe(31);
+      expect(welcome.peers.slice(0, 10).every((p) => p.route === "/zh/products/ruum")).toBe(true);
+    }
+  });
 });
 
 describe("PresenceWsClient View Transitions & silent degradation", () => {

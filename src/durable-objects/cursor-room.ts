@@ -321,29 +321,12 @@ export class CursorRoomEngine {
   }
 
   getTopActiveSidsForRoute(route: string, limit = TOP_ACTIVE_LIMIT): Set<string> {
-    const selected = new Set<string>();
-    for (const sid of this.getActiveRouteSlotSids(route)) {
-      if (selected.size >= limit) {
-        break;
-      }
-      selected.add(sid);
-    }
+    return new Set(this.getTopActiveOrderedForRoute(route, limit));
+  }
 
-    if (selected.size >= limit) {
-      return selected;
-    }
-
-    const sameRoute: SessionState[] = [];
-    const others: SessionState[] = [];
-    for (const session of this.sessions.values()) {
-      if (selected.has(session.attachment.sid)) {
-        continue;
-      }
-      if (session.attachment.route === route) {
-        sameRoute.push(session);
-      } else {
-        others.push(session);
-      }
+  private getTopActiveOrderedForRoute(route: string, limit: number): string[] {
+    if (limit <= 0) {
+      return [];
     }
 
     const byActivityDesc = (a: SessionState, b: SessionState): number => {
@@ -353,21 +336,53 @@ export class CursorRoomEngine {
       return a.attachment.sid.localeCompare(b.attachment.sid);
     };
 
-    sameRoute.sort(byActivityDesc);
-    for (const session of sameRoute) {
-      if (selected.size >= limit) {
-        break;
+    const selected: string[] = [];
+    const selectedSet = new Set<string>();
+
+    const activeSlotSessions: SessionState[] = [];
+    for (const sid of this.getActiveRouteSlotSids(route)) {
+      const holder = this.bySid.get(sid);
+      if (holder) {
+        activeSlotSessions.push(holder);
       }
-      selected.add(session.attachment.sid);
+    }
+    activeSlotSessions.sort(byActivityDesc);
+    for (const session of activeSlotSessions) {
+      if (selected.length >= limit) {
+        return selected;
+      }
+      selected.push(session.attachment.sid);
+      selectedSet.add(session.attachment.sid);
     }
 
-    if (selected.size < limit && others.length > 0) {
+    const sameRoute: SessionState[] = [];
+    const others: SessionState[] = [];
+    for (const session of this.sessions.values()) {
+      if (selectedSet.has(session.attachment.sid)) {
+        continue;
+      }
+      if (session.attachment.route === route) {
+        sameRoute.push(session);
+      } else {
+        others.push(session);
+      }
+    }
+
+    sameRoute.sort(byActivityDesc);
+    for (const session of sameRoute) {
+      if (selected.length >= limit) {
+        return selected;
+      }
+      selected.push(session.attachment.sid);
+    }
+
+    if (selected.length < limit && others.length > 0) {
       others.sort(byActivityDesc);
       for (const session of others) {
-        if (selected.size >= limit) {
-          break;
+        if (selected.length >= limit) {
+          return selected;
         }
-        selected.add(session.attachment.sid);
+        selected.push(session.attachment.sid);
       }
     }
 
@@ -533,11 +548,33 @@ export class CursorRoomEngine {
         } satisfies ServerFrame);
 
         const routeBucketOnly = this.sessions.size > ROUTE_BUCKET_THRESHOLD;
+        const senderSid = session.attachment.sid;
+        const topCache = new Map<string, { top8: Set<string>; top9: Set<string> }>();
+        const getRouteTop = (targetRoute: string) => {
+          let cached = topCache.get(targetRoute);
+          if (!cached) {
+            const ordered = this.getTopActiveOrderedForRoute(targetRoute, TOP_ACTIVE_LIMIT + 1);
+            cached = {
+              top8: new Set(ordered.slice(0, TOP_ACTIVE_LIMIT)),
+              top9: new Set(ordered),
+            };
+            topCache.set(targetRoute, cached);
+          }
+          return cached;
+        };
+
         for (const peerSession of this.sessions.values()) {
           if (peerSession.ws === session.ws) {
             continue;
           }
-          if (routeBucketOnly && peerSession.attachment.route !== session.attachment.route) {
+          const peerRoute = peerSession.attachment.route;
+          if (routeBucketOnly && peerRoute !== session.attachment.route) {
+            continue;
+          }
+          const { top8, top9 } = getRouteTop(peerRoute);
+          const isRelevant =
+            top8.has(senderSid) || (top8.has(peerSession.attachment.sid) && top9.has(senderSid));
+          if (!isRelevant) {
             continue;
           }
           safeSend(peerSession.ws, movePayload);
@@ -594,7 +631,10 @@ export class CursorRoomEngine {
       if (bSame !== aSame) {
         return bSame - aSame;
       }
-      return b.attachment.lastActiveAt - a.attachment.lastActiveAt;
+      if (b.attachment.lastActiveAt !== a.attachment.lastActiveAt) {
+        return b.attachment.lastActiveAt - a.attachment.lastActiveAt;
+      }
+      return a.attachment.sid.localeCompare(b.attachment.sid);
     });
 
     return others.slice(0, MAX_WELCOME_PEERS).map((s) => toPresencePeer(s.attachment));
