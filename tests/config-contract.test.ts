@@ -11,22 +11,27 @@ function parseJsonc(raw: string): unknown {
 }
 
 describe("Phase 1 foundation contracts", () => {
-  it("aligns wrangler.jsonc with Phase 1 incremental bindings and owner overrides", () => {
+  it("aligns wrangler.jsonc with Phase 2 CursorRoom bindings and owner overrides", () => {
     const raw = readFileSync(resolve(root, "wrangler.jsonc"), "utf8");
     const parsed = parseJsonc(raw) as {
       main: string;
       assets?: { run_worker_first?: string[] };
       vars?: Record<string, string>;
       d1_databases?: unknown;
-      durable_objects?: unknown;
+      durable_objects?: { bindings?: Array<{ name: string; class_name: string }> };
+      migrations?: Array<{ tag: string; new_sqlite_classes?: string[] }>;
     };
 
     expect(parsed.main).toBe("./src/worker.ts");
     expect(parsed.assets?.run_worker_first).toEqual(["/api/*", "/admin", "/admin/*"]);
+    expect(parsed.vars?.SITE_ORIGIN).toBe("https://jsonlee12138.com");
     expect(parsed.vars?.MODERATION_PROVIDER).toBe("openai_compatible");
     expect(parsed.vars?.DIGEST_CRON_ENABLED).toBe("false");
     expect(parsed.d1_databases).toBeUndefined();
-    expect(parsed.durable_objects).toBeUndefined();
+    expect(parsed.durable_objects?.bindings).toEqual([
+      { name: "CURSOR_ROOM", class_name: "CursorRoom" },
+    ]);
+    expect(parsed.migrations).toEqual([{ tag: "v1", new_sqlite_classes: ["CursorRoom"] }]);
   });
 
   it("keeps exact public/_redirects rules without /en/* wildcard", () => {

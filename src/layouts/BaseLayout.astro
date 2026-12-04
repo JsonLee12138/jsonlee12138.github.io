@@ -13,6 +13,7 @@ import "../styles/crt.css";
 import { ClientRouter } from "astro:transitions";
 import { CrtBootOverlay } from "../components/boot/CrtBootOverlay";
 import { ReplayBootButton } from "../components/boot/ReplayBootButton";
+import { CursorLayer } from "../components/cursors/CursorLayer";
 import {
   LOCALES,
   createTranslator,
@@ -363,6 +364,7 @@ const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
       </div>
     </footer>
 
+    <CursorLayer client:idle transition:persist="cursor-layer" />
     <CrtBootOverlay client:load messages={commonMessages} />
 
     <script>
