@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Locale, LocaleResourceTree, MessageKey } from "../../i18n";
 import { createIslandTranslator } from "../../i18n/react";
 import type { TranslateFn } from "../../i18n/types";
@@ -180,7 +180,6 @@ export function UnifiedComments({
   slug,
   locale,
   messages,
-  discussionTerm,
   initialData,
   authSlot,
   renderAuthBar,
@@ -195,48 +194,57 @@ export function UnifiedComments({
   const [error, setError] = useState<boolean>(false);
   const [sortOrder, setSortOrder] = useState<CommentSortOrder>("oldest");
   const [replyToId, setReplyToId] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  const loadComments = useCallback(
-    async (signal?: AbortSignal) => {
-      setLoading(true);
-      setError(false);
-      const params = new URLSearchParams({ slug });
-      if (discussionTerm && discussionTerm.trim() && discussionTerm.trim() !== slug) {
-        params.set("term", discussionTerm.trim());
+  const loadComments = useCallback(async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setLoading(true);
+    setError(false);
+    const params = new URLSearchParams({ slug });
+    try {
+      const res = await fetch(`/api/comments?${params.toString()}`, {
+        headers: { Accept: "application/json" },
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
       }
-      try {
-        const res = await fetch(`/api/comments?${params.toString()}`, {
-          headers: { Accept: "application/json" },
-          signal,
-        });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const json = (await res.json()) as CommentsReadResult;
+      const json = (await res.json()) as CommentsReadResult;
+      if (!controller.signal.aborted) {
         setData(json);
-      } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") {
-          return;
-        }
-        setError(true);
-      } finally {
-        if (!signal?.aborted) {
-          setLoading(false);
-        }
       }
-    },
-    [slug, discussionTerm],
-  );
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        return;
+      }
+      if (!controller.signal.aborted) {
+        setError(true);
+      }
+    } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
+    }
+  }, [slug]);
 
   useEffect(() => {
     if (initialData) {
+      abortControllerRef.current?.abort();
       setData(initialData);
       setLoading(false);
       return;
     }
-    const controller = new AbortController();
-    void loadComments(controller.signal);
-    return () => controller.abort();
+    void loadComments();
+    return () => {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+    };
   }, [initialData, loadComments]);
 
   const sortedItems = useMemo(
@@ -359,8 +367,8 @@ export function UnifiedComments({
       {loading && (
         <div role="status" aria-live="polite" className="space-y-3">
           <p className="font-mono text-xs text-ink-muted">{t("comments.status.loading")}</p>
-          <div className="h-24 animate-pulse rounded-xl border border-hairline bg-surface" />
-          <div className="h-20 animate-pulse rounded-xl border border-hairline bg-surface" />
+          <div className="h-24 motion-safe:animate-pulse rounded-xl border border-hairline bg-surface" />
+          <div className="h-20 motion-safe:animate-pulse rounded-xl border border-hairline bg-surface" />
         </div>
       )}
 

@@ -246,6 +246,33 @@ describe("sanitize.ts — Zero-DOM XSS firewall and restricted Markdown", () => 
       expect(allowed.has(tag)).toBe(true);
     }
   });
+
+  it("avoids nested <a> tags inside markdown link labels and preserves &amp; in bare autolinks", () => {
+    const nestedUrlLabel = sanitizeCommentMarkdown(`[see https://b.com](https://a.com)`);
+    expect(nestedUrlLabel.match(/<a\b/g)).toHaveLength(1);
+    expect(nestedUrlLabel).toContain(`href="https://a.com"`);
+
+    const trailingAmp = sanitizeCommentMarkdown(`Visit https://a.com/?x=1& please`);
+    expect(trailingAmp).toContain(`href="https://a.com/?x=1&amp;"`);
+  });
+
+  it("handles 50KB adversarial delimiter/link payloads in linear time (<100ms)", () => {
+    const payloads = [
+      "*a ".repeat(16600),
+      "_a ".repeat(16600),
+      "[a](".repeat(12500),
+      "[a".repeat(25000),
+      "`a ".repeat(16600),
+    ];
+
+    for (const payload of payloads) {
+      const start = performance.now();
+      const html = sanitizeCommentMarkdown(payload);
+      const elapsedMs = performance.now() - start;
+      expect(html.length).toBeGreaterThan(0);
+      expect(elapsedMs).toBeLessThan(100);
+    }
+  });
 });
 
 describe("github/discussions.ts — Edge GraphQL proxy client", () => {
@@ -557,6 +584,101 @@ describe("db/github-cache.ts & db/comments-read.ts — SWR cache, D1 fusion & po
     }
   });
 
+  it("coalesces concurrent cold-miss fetches, persists 60s failure cooldown, and survives malformed cached JSON without hiding D1 comments", async () => {
+    const { rawDb, db } = createMigratedSqliteD1();
+    try {
+      const baseNow = Date.parse("2026-12-04T14:00:00.000Z");
+      const failingFetch = vi
+        .fn()
+        .mockImplementation(async () => new Response("Service Unavailable", { status: 503 }));
+
+      // Two concurrent cold-cache misses share a single upstream fetch and persist a 60s cooldown
+      const [missA, missB] = await Promise.all([
+        getCachedGithubDiscussion(
+          db,
+          { contentSlug: "weekly/cold-fail", discussionTerm: "weekly/cold-fail" },
+          { GITHUB_TOKEN: "tok" },
+          { nowMs: () => baseNow, fetchImpl: failingFetch as unknown as typeof fetch },
+        ),
+        getCachedGithubDiscussion(
+          db,
+          { contentSlug: "weekly/cold-fail", discussionTerm: "weekly/cold-fail" },
+          { GITHUB_TOKEN: "tok" },
+          { nowMs: () => baseNow, fetchImpl: failingFetch as unknown as typeof fetch },
+        ),
+      ]);
+
+      expect(failingFetch).toHaveBeenCalledTimes(1);
+      expect(missA.githubDegraded).toBe(true);
+      expect(missB.githubDegraded).toBe(true);
+
+      // Follow-up within 60s uses persisted cooldown row (0 upstream requests)
+      const tracker = createExecutionCtxTracker();
+      const withinCooldown = await getCachedGithubDiscussion(
+        db,
+        { contentSlug: "weekly/cold-fail", discussionTerm: "weekly/cold-fail" },
+        { GITHUB_TOKEN: "tok" },
+        {
+          ctx: tracker.ctx,
+          nowMs: () => baseNow + 15_000,
+          fetchImpl: failingFetch as unknown as typeof fetch,
+        },
+      );
+      expect(withinCooldown.githubDegraded).toBe(true);
+      expect(failingFetch).toHaveBeenCalledTimes(1);
+      expect(tracker.waitUntil).not.toHaveBeenCalled();
+
+      // Malformed cached row (missing `replies` array + unsafe `discussion_url`) must not blank healthy D1 comments
+      const d1Id = uuidv7();
+      rawDb
+        .prepare(
+          `INSERT INTO comments (
+            id, content_slug, content_type, locale, parent_id, user_id,
+            author_type, author_name, body_markdown, body_sanitized_html,
+            status, moderation_state, ip_hash, turnstile_verified, idempotency_key,
+            created_at, updated_at
+          ) VALUES (?, 'weekly/corrupt-cache', 'weekly', 'en', NULL, NULL, 'anonymous', 'HealthyUser', 'Still visible', '<p>Still visible</p>', 'approved', 'ai_approved', 'ip-h', 1, 'idem-corrupt-1', ?, ?)`,
+        )
+        .run(d1Id, "2026-12-04T13:00:00.000Z", "2026-12-04T13:00:00.000Z");
+
+      rawDb
+        .prepare(
+          `INSERT INTO github_discussion_cache (
+            id, content_slug, discussion_term, discussion_number, discussion_url,
+            comments_json, etag, fetched_at, expires_at, updated_at
+          ) VALUES (?, 'weekly/corrupt-cache', 'weekly/corrupt-cache', 12, 'javascript:alert(1)', ?, NULL, ?, ?, ?)`,
+        )
+        .run(
+          uuidv7(),
+          JSON.stringify([
+            {
+              id: "gh:no-replies",
+              source: "github",
+              authorType: "github",
+              authorName: "partial_gh",
+              bodyHtml: "<p>Partial</p>",
+              createdAt: "2026-12-04T13:10:00.000Z",
+            },
+          ]),
+          "2026-12-04T14:00:00.000Z",
+          "2026-12-04T14:05:00.000Z",
+          "2026-12-04T14:00:00.000Z",
+        );
+
+      const fused = await readUnifiedComments(
+        { slug: "weekly/corrupt-cache", discussionTerm: "weekly/corrupt-cache" },
+        { DB: db, GITHUB_TOKEN: "tok" },
+        { nowMs: () => baseNow + 1_000 },
+      );
+      expect(fused.items.map((i) => i.authorName)).toEqual(["HealthyUser", "partial_gh"]);
+      expect(fused.items[1].replies).toEqual([]);
+      expect(fused.meta.discussionUrl).toBeNull();
+      expect(fused.meta.d1Count).toBe(1);
+    } finally {
+      rawDb.close();
+    }
+  });
+
   it("fuses approved non-deleted D1 comments with GitHub cache chronologically and caps depth at 2", async () => {
     const { rawDb, db } = createMigratedSqliteD1();
     try {
@@ -782,6 +904,53 @@ describe("GET /api/comments route contract", () => {
       expect(apiBody.meta.d1Count).toBe(1);
       expect(apiBody.meta.total).toBe(1);
       expect(apiBody.meta.githubDegraded).toBe(true);
+
+      // Untrusted ?term= query parameter cannot poison or overwrite server discussion_term,
+      // and unknown slugs are rejected with 404 when content metadata is resolved.
+      rawDb
+        .prepare(
+          `INSERT INTO github_discussion_cache (
+            id, content_slug, discussion_term, discussion_number, discussion_url,
+            comments_json, etag, fetched_at, expires_at, updated_at
+          ) VALUES (?, 'essays/quiet-everyday-ai', 'trusted-server-term', 5, 'https://github.com/JsonLee12138/jsonlee12138.github.io/discussions/5', '[]', NULL, ?, ?, ?)`,
+        )
+        .run(
+          uuidv7(),
+          "2020-01-01T00:00:00.000Z",
+          "2020-01-01T00:05:00.000Z",
+          "2020-01-01T00:00:00.000Z",
+        );
+
+      const forgedRes = await GET({
+        request: new Request(
+          "https://jsonlee12138.com/api/comments?slug=essays/quiet-everyday-ai&term=attacker/poison",
+        ),
+        locals: {
+          env: { DB: db },
+          resolveContentTarget: async (slug: string) =>
+            slug === "essays/quiet-everyday-ai"
+              ? { exists: true, discussionTerm: "trusted-server-term" }
+              : { exists: false, discussionTerm: slug },
+        },
+      } as unknown as Parameters<typeof GET>[0]);
+      expect(forgedRes.status).toBe(200);
+      const cachedRow = rawDb
+        .prepare("SELECT discussion_term FROM github_discussion_cache WHERE content_slug = ?")
+        .get("essays/quiet-everyday-ai") as { discussion_term: string };
+      expect(cachedRow.discussion_term).toBe("trusted-server-term");
+
+      const unknownRes = await GET({
+        request: new Request("https://jsonlee12138.com/api/comments?slug=weekly/fake-flood-999"),
+        locals: {
+          env: { DB: db },
+          resolveContentTarget: async () => ({
+            exists: false,
+            discussionTerm: "weekly/fake-flood-999",
+          }),
+        },
+      } as unknown as Parameters<typeof GET>[0]);
+      expect(unknownRes.status).toBe(404);
+      expect(unknownRes.headers.get("Cache-Control")).toBe("no-store");
     } finally {
       rawDb.close();
     }

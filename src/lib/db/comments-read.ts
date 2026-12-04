@@ -216,7 +216,7 @@ export async function readUnifiedComments(
 
   const githubTopLevel: UnifiedComment[] = githubResult.comments.map((item) => ({
     ...item,
-    replies: [...item.replies].sort(compareChronological),
+    replies: Array.isArray(item.replies) ? [...item.replies].sort(compareChronological) : [],
   }));
   const githubCount = countGithubItems(githubTopLevel);
 

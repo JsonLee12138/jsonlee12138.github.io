@@ -1,8 +1,12 @@
 import {
   fetchGithubDiscussion,
+  type CommentAuthorType,
+  type CommentSource,
   type GithubDiscussionFetchOptions,
   type UnifiedComment,
+  type UnifiedCommentReply,
 } from "../github/discussions";
+import { sanitizeSafeUrl } from "../security/sanitize";
 import { uuidv7 } from "../uuid7";
 import type { BlogEnv } from "./env";
 
@@ -43,6 +47,43 @@ export interface CachedGithubDiscussion {
 }
 
 const inFlightRefreshes = new Map<string, Promise<void>>();
+const inFlightColdMisses = new Map<string, Promise<CachedGithubDiscussion>>();
+
+function isValidSource(val: unknown): val is CommentSource {
+  return val === "github" || val === "d1";
+}
+
+function isValidAuthorType(val: unknown): val is CommentAuthorType {
+  return val === "anonymous" || val === "github" || val === "google";
+}
+
+function normalizeCachedReply(raw: unknown): UnifiedCommentReply | null {
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.id !== "string" ||
+    typeof obj.authorName !== "string" ||
+    typeof obj.bodyHtml !== "string" ||
+    typeof obj.createdAt !== "string"
+  ) {
+    return null;
+  }
+  return {
+    id: obj.id,
+    source: isValidSource(obj.source) ? obj.source : "github",
+    authorType: isValidAuthorType(obj.authorType) ? obj.authorType : "github",
+    authorName: obj.authorName,
+    authorAvatarUrl:
+      typeof obj.authorAvatarUrl === "string" ? sanitizeSafeUrl(obj.authorAvatarUrl) : null,
+    authorUrl: typeof obj.authorUrl === "string" ? sanitizeSafeUrl(obj.authorUrl) : null,
+    bodyHtml: obj.bodyHtml,
+    viaUrl: typeof obj.viaUrl === "string" ? sanitizeSafeUrl(obj.viaUrl) : null,
+    createdAt: obj.createdAt,
+    updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : obj.createdAt,
+  };
+}
 
 function parseCachedComments(rawJson: string): { comments: UnifiedComment[]; corrupted: boolean } {
   try {
@@ -50,7 +91,37 @@ function parseCachedComments(rawJson: string): { comments: UnifiedComment[]; cor
     if (!Array.isArray(parsed)) {
       return { comments: [], corrupted: true };
     }
-    return { comments: parsed as UnifiedComment[], corrupted: false };
+    const comments: UnifiedComment[] = [];
+    let corrupted = false;
+
+    for (const rawItem of parsed) {
+      const base = normalizeCachedReply(rawItem);
+      if (!base) {
+        corrupted = true;
+        continue;
+      }
+      const rawReplies = (rawItem as Record<string, unknown>).replies;
+      const replies: UnifiedCommentReply[] = [];
+      if (Array.isArray(rawReplies)) {
+        for (const rawReply of rawReplies) {
+          const normalizedReply = normalizeCachedReply(rawReply);
+          if (normalizedReply) {
+            replies.push(normalizedReply);
+          } else {
+            corrupted = true;
+          }
+        }
+      } else if (rawReplies !== undefined) {
+        corrupted = true;
+      }
+
+      comments.push({
+        ...base,
+        replies,
+      });
+    }
+
+    return { comments, corrupted };
   } catch {
     return { comments: [], corrupted: true };
   }
@@ -118,6 +189,28 @@ async function markCacheRefreshDegraded(
     .run();
 }
 
+async function persistColdMissFailureCooldown(
+  db: D1Database,
+  contentSlug: string,
+  discussionTerm: string,
+  nowIso: string,
+): Promise<void> {
+  try {
+    await upsertCacheSnapshot(db, {
+      contentSlug,
+      discussionTerm,
+      discussionNumber: null,
+      discussionUrl: null,
+      comments: [],
+      etag: DEGRADED_ETAG_MARKER,
+      nowIso,
+      expiresIso: nowIso,
+    });
+  } catch {
+    // Non-fatal: cold-miss degradation still returns empty list without throwing 500.
+  }
+}
+
 async function refreshAndPersistDiscussion(
   db: D1Database,
   input: GithubCacheInput,
@@ -135,6 +228,7 @@ async function refreshAndPersistDiscussion(
   const nowIso = new Date(currentMs).toISOString();
 
   if (!result.ok) {
+    await persistColdMissFailureCooldown(db, input.contentSlug, discussionTerm, nowIso);
     return {
       comments: [],
       discussionNumber: null,
@@ -173,7 +267,7 @@ function scheduleBackgroundRefresh(
   env: Pick<BlogEnv, "GITHUB_TOKEN" | "GITHUB_REPO">,
   options: GithubCacheOptions,
 ): void {
-  const slugKey = `${input.contentSlug}::${discussionTerm}`;
+  const slugKey = input.contentSlug;
   if (inFlightRefreshes.has(slugKey)) {
     return;
   }
@@ -235,6 +329,8 @@ function scheduleBackgroundRefresh(
  * - Fresh hit: 5m TTL for found discussions, 10m negative TTL when none exists.
  * - Stale hit: serves snapshot immediately and schedules `ctx.waitUntil()` refresh
  *   only when elapsed time since `fetched_at` is `>= 60s`.
+ * - Cold miss: single-flight coalesced per `contentSlug`; upstream failure persists
+ *   a 60s degraded cooldown record to prevent upstream hammering.
  * - Missing token / GitHub error / timeout: gracefully degrades with snapshot or `[]`
  *   and `githubDegraded: true`, never throwing 500.
  */
@@ -288,7 +384,7 @@ export async function getCachedGithubDiscussion(
     return {
       comments: parsed.comments,
       discussionNumber: existing.discussion_number,
-      discussionUrl: existing.discussion_url,
+      discussionUrl: sanitizeSafeUrl(existing.discussion_url),
       githubDegraded: wasDegraded || !hasToken,
     };
   }
@@ -302,17 +398,36 @@ export async function getCachedGithubDiscussion(
     };
   }
 
-  try {
-    return await refreshAndPersistDiscussion(db, input, discussionTerm, env, nowMs, {
-      fetchImpl: options.fetchImpl,
-      timeoutMs: options.timeoutMs,
-    });
-  } catch {
-    return {
-      comments: [],
-      discussionNumber: null,
-      discussionUrl: null,
-      githubDegraded: true,
-    };
+  const slugKey = input.contentSlug;
+  const existingColdMiss = inFlightColdMisses.get(slugKey);
+  if (existingColdMiss) {
+    return existingColdMiss;
   }
+
+  const coldMissPromise = (async (): Promise<CachedGithubDiscussion> => {
+    try {
+      return await refreshAndPersistDiscussion(db, input, discussionTerm, env, nowMs, {
+        fetchImpl: options.fetchImpl,
+        timeoutMs: options.timeoutMs,
+      });
+    } catch {
+      await persistColdMissFailureCooldown(
+        db,
+        input.contentSlug,
+        discussionTerm,
+        new Date(nowMs()).toISOString(),
+      );
+      return {
+        comments: [],
+        discussionNumber: null,
+        discussionUrl: null,
+        githubDegraded: true,
+      };
+    } finally {
+      inFlightColdMisses.delete(slugKey);
+    }
+  })();
+
+  inFlightColdMisses.set(slugKey, coldMissPromise);
+  return coldMissPromise;
 }

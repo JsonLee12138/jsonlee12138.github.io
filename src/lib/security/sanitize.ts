@@ -1,7 +1,7 @@
 /**
  * Zero-DOM edge XSS firewall and restricted inline Markdown renderer.
  *
- * Security invariant:
+ * Security & performance invariants:
  * 1. Normalize line endings and strip dangerous control characters.
  * 2. Escape ALL HTML entities (`&`, `<`, `>`, `"`, `'`) FIRST so raw HTML tags
  *    or event-handler attributes in untrusted input can never become DOM nodes.
@@ -9,9 +9,12 @@
  *    `p, br, strong, em, code, pre, blockquote, ul, ol, li, a`
  * 4. Restrict `a[href]` strictly to `^https?://` and force
  *    `target="_blank" rel="noopener noreferrer ugc nofollow"`.
+ * 5. Linear O(n) inline scanning via dead-delimiter/close-token short-circuiting
+ *    to prevent quadratic CPU DoS on adversarial payloads.
  */
 
 const MAX_COMMENT_LENGTH = 50_000;
+const MAX_URL_LENGTH = 2048;
 
 export function stripControlChars(input: string, preserveNewlineAndTab = false): string {
   let out = "";
@@ -70,7 +73,7 @@ export function sanitizeSafeUrl(rawUrl: string | null | undefined): string | nul
     return null;
   }
   const trimmed = rawUrl.trim();
-  if (!trimmed || trimmed.length > 2048) {
+  if (!trimmed || trimmed.length > MAX_URL_LENGTH) {
     return null;
   }
   if (hasUnsafeUrlChar(trimmed)) {
@@ -93,21 +96,35 @@ export function sanitizeSafeUrl(rawUrl: string | null | undefined): string | nul
   }
 }
 
-function findClosingInlineCode(text: string, openIndex: number): number {
+function findClosingInlineCode(
+  text: string,
+  openIndex: number,
+): { closeIdx: number; noMoreBackticks: boolean } {
   const closeIdx = text.indexOf("`", openIndex + 1);
-  if (closeIdx === -1 || closeIdx === openIndex + 1) {
-    return -1;
+  if (closeIdx === -1) {
+    return { closeIdx: -1, noMoreBackticks: true };
   }
-  return closeIdx;
+  if (closeIdx === openIndex + 1) {
+    return { closeIdx: -1, noMoreBackticks: false };
+  }
+  return { closeIdx, noMoreBackticks: false };
+}
+
+interface MarkdownLinkMatch {
+  label: string;
+  rawUrlEscaped: string;
+  endIndex: number;
 }
 
 function findMarkdownLink(
   text: string,
   startIndex: number,
-): { label: string; rawUrlEscaped: string; endIndex: number } | null {
-  if (text[startIndex] !== "[") {
+  flags: { noMoreCloseBracket: boolean; noMoreCloseParen: boolean; nextCloseParenIdx: number },
+): MarkdownLinkMatch | null {
+  if (text[startIndex] !== "[" || flags.noMoreCloseBracket || flags.noMoreCloseParen) {
     return null;
   }
+
   let closeBracket = -1;
   for (let i = startIndex + 1; i < text.length; i += 1) {
     const ch = text[i];
@@ -119,13 +136,33 @@ function findMarkdownLink(
       break;
     }
   }
-  if (closeBracket === -1 || text[closeBracket + 1] !== "(") {
+  if (closeBracket === -1) {
+    flags.noMoreCloseBracket = true;
+    return null;
+  }
+  if (text[closeBracket + 1] !== "(") {
+    return null;
+  }
+
+  const urlStart = closeBracket + 2;
+  if (flags.nextCloseParenIdx < urlStart) {
+    flags.nextCloseParenIdx = text.indexOf(")", urlStart);
+    if (flags.nextCloseParenIdx === -1) {
+      flags.noMoreCloseParen = true;
+      return null;
+    }
+  }
+  if (flags.nextCloseParenIdx - urlStart > MAX_URL_LENGTH) {
     return null;
   }
 
   let depth = 1;
   let closeParen = -1;
-  for (let i = closeBracket + 2; i < text.length; i += 1) {
+
+  for (let i = urlStart; i < text.length; i += 1) {
+    if (i - urlStart > MAX_URL_LENGTH) {
+      break;
+    }
     const ch = text[i];
     if (ch === "(") {
       depth += 1;
@@ -137,12 +174,13 @@ function findMarkdownLink(
       }
     }
   }
+
   if (closeParen === -1) {
     return null;
   }
 
   const label = text.slice(startIndex + 1, closeBracket);
-  const rawUrlEscaped = text.slice(closeBracket + 2, closeParen);
+  const rawUrlEscaped = text.slice(urlStart, closeParen);
   if (!label) {
     return null;
   }
@@ -153,17 +191,17 @@ function findWrappedDelimiter(
   text: string,
   startIndex: number,
   delimiter: "**" | "__" | "*" | "_",
-): number {
+): { closeIdx: number; noMoreClosing: boolean } {
   const len = delimiter.length;
   const contentStart = startIndex + len;
   if (contentStart >= text.length || /\s/.test(text[contentStart])) {
-    return -1;
+    return { closeIdx: -1, noMoreClosing: false };
   }
   let pos = contentStart;
   while (pos < text.length) {
     const idx = text.indexOf(delimiter, pos);
     if (idx === -1) {
-      return -1;
+      return { closeIdx: -1, noMoreClosing: true };
     }
     if (idx > contentStart && !/\s/.test(text[idx - 1])) {
       // Avoid matching `**` as single `*`
@@ -176,11 +214,11 @@ function findWrappedDelimiter(
         pos = idx + len;
         continue;
       }
-      return idx;
+      return { closeIdx: idx, noMoreClosing: false };
     }
     pos = idx + len;
   }
-  return -1;
+  return { closeIdx: -1, noMoreClosing: true };
 }
 
 function isWordBoundaryBefore(text: string, index: number): boolean {
@@ -190,38 +228,43 @@ function isWordBoundaryBefore(text: string, index: number): boolean {
   return !/[a-zA-Z0-9]/.test(text[index - 1]);
 }
 
-function renderInline(escapedText: string, depth = 0): string {
+function renderInline(escapedText: string, depth = 0, insideLink = false): string {
   if (depth > 8) {
     return escapedText;
   }
   const out: string[] = [];
+  const deadDelimiters = new Set<string>();
+  const linkFlags = { noMoreCloseBracket: false, noMoreCloseParen: false, nextCloseParenIdx: -1 };
+  let noMoreBackticks = false;
   let i = 0;
 
   while (i < escapedText.length) {
     const ch = escapedText[i];
 
     // 1. Inline code
-    if (ch === "`") {
-      const closeIdx = findClosingInlineCode(escapedText, i);
-      if (closeIdx !== -1) {
-        out.push(`<code>${escapedText.slice(i + 1, closeIdx)}</code>`);
-        i = closeIdx + 1;
+    if (ch === "`" && !noMoreBackticks) {
+      const codeMatch = findClosingInlineCode(escapedText, i);
+      if (codeMatch.noMoreBackticks) {
+        noMoreBackticks = true;
+      } else if (codeMatch.closeIdx !== -1) {
+        out.push(`<code>${escapedText.slice(i + 1, codeMatch.closeIdx)}</code>`);
+        i = codeMatch.closeIdx + 1;
         continue;
       }
     }
 
-    // 2. Markdown link [label](url)
-    if (ch === "[") {
-      const link = findMarkdownLink(escapedText, i);
+    // 2. Markdown link [label](url) (never nested inside another link)
+    if (ch === "[" && !insideLink) {
+      const link = findMarkdownLink(escapedText, i, linkFlags);
       if (link) {
         const decodedUrl = decodeBasicEntities(link.rawUrlEscaped).trim();
         const safeUrl = sanitizeSafeUrl(decodedUrl);
         if (safeUrl) {
           out.push(
-            `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer ugc nofollow">${renderInline(link.label, depth + 1)}</a>`,
+            `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer ugc nofollow">${renderInline(link.label, depth + 1, true)}</a>`,
           );
         } else {
-          out.push(`[${renderInline(link.label, depth + 1)}](${link.rawUrlEscaped})`);
+          out.push(`[${renderInline(link.label, depth + 1, true)}](${link.rawUrlEscaped})`);
         }
         i = link.endIndex;
         continue;
@@ -229,43 +272,69 @@ function renderInline(escapedText: string, depth = 0): string {
     }
 
     // 3. Bold (**text** or __text__)
-    if (escapedText.startsWith("**", i)) {
-      const closeIdx = findWrappedDelimiter(escapedText, i, "**");
-      if (closeIdx !== -1) {
-        out.push(`<strong>${renderInline(escapedText.slice(i + 2, closeIdx), depth + 1)}</strong>`);
-        i = closeIdx + 2;
+    if (escapedText.startsWith("**", i) && !deadDelimiters.has("**")) {
+      const boldMatch = findWrappedDelimiter(escapedText, i, "**");
+      if (boldMatch.noMoreClosing) {
+        deadDelimiters.add("**");
+      } else if (boldMatch.closeIdx !== -1) {
+        out.push(
+          `<strong>${renderInline(escapedText.slice(i + 2, boldMatch.closeIdx), depth + 1, insideLink)}</strong>`,
+        );
+        i = boldMatch.closeIdx + 2;
         continue;
       }
     }
-    if (escapedText.startsWith("__", i) && isWordBoundaryBefore(escapedText, i)) {
-      const closeIdx = findWrappedDelimiter(escapedText, i, "__");
-      if (closeIdx !== -1) {
-        out.push(`<strong>${renderInline(escapedText.slice(i + 2, closeIdx), depth + 1)}</strong>`);
-        i = closeIdx + 2;
+    if (
+      escapedText.startsWith("__", i) &&
+      !deadDelimiters.has("__") &&
+      isWordBoundaryBefore(escapedText, i)
+    ) {
+      const boldMatch = findWrappedDelimiter(escapedText, i, "__");
+      if (boldMatch.noMoreClosing) {
+        deadDelimiters.add("__");
+      } else if (boldMatch.closeIdx !== -1) {
+        out.push(
+          `<strong>${renderInline(escapedText.slice(i + 2, boldMatch.closeIdx), depth + 1, insideLink)}</strong>`,
+        );
+        i = boldMatch.closeIdx + 2;
         continue;
       }
     }
 
     // 4. Italic (*text* or _text_)
-    if (ch === "*" && escapedText[i + 1] !== "*") {
-      const closeIdx = findWrappedDelimiter(escapedText, i, "*");
-      if (closeIdx !== -1) {
-        out.push(`<em>${renderInline(escapedText.slice(i + 1, closeIdx), depth + 1)}</em>`);
-        i = closeIdx + 1;
+    if (ch === "*" && escapedText[i + 1] !== "*" && !deadDelimiters.has("*")) {
+      const emMatch = findWrappedDelimiter(escapedText, i, "*");
+      if (emMatch.noMoreClosing) {
+        deadDelimiters.add("*");
+      } else if (emMatch.closeIdx !== -1) {
+        out.push(
+          `<em>${renderInline(escapedText.slice(i + 1, emMatch.closeIdx), depth + 1, insideLink)}</em>`,
+        );
+        i = emMatch.closeIdx + 1;
         continue;
       }
     }
-    if (ch === "_" && escapedText[i + 1] !== "_" && isWordBoundaryBefore(escapedText, i)) {
-      const closeIdx = findWrappedDelimiter(escapedText, i, "_");
-      if (closeIdx !== -1) {
-        out.push(`<em>${renderInline(escapedText.slice(i + 1, closeIdx), depth + 1)}</em>`);
-        i = closeIdx + 1;
+    if (
+      ch === "_" &&
+      escapedText[i + 1] !== "_" &&
+      !deadDelimiters.has("_") &&
+      isWordBoundaryBefore(escapedText, i)
+    ) {
+      const emMatch = findWrappedDelimiter(escapedText, i, "_");
+      if (emMatch.noMoreClosing) {
+        deadDelimiters.add("_");
+      } else if (emMatch.closeIdx !== -1) {
+        out.push(
+          `<em>${renderInline(escapedText.slice(i + 1, emMatch.closeIdx), depth + 1, insideLink)}</em>`,
+        );
+        i = emMatch.closeIdx + 1;
         continue;
       }
     }
 
-    // 5. Bare https?:// autolink at whitespace/start/open-paren boundary
+    // 5. Bare https?:// autolink at whitespace/start/open-paren boundary (not inside links)
     if (
+      !insideLink &&
       (escapedText.startsWith("https://", i) || escapedText.startsWith("http://", i)) &&
       (i === 0 || /[\s(]/.test(escapedText[i - 1]))
     ) {
@@ -283,6 +352,9 @@ function renderInline(escapedText: string, depth = 0): string {
       }
       let candidateEscaped = escapedText.slice(i, end);
       while (candidateEscaped.length > 0 && /[.,;:!?)]$/.test(candidateEscaped)) {
+        if (candidateEscaped.endsWith("&amp;")) {
+          break;
+        }
         if (candidateEscaped.endsWith(")")) {
           const opens = (candidateEscaped.match(/\(/g) ?? []).length;
           const closes = (candidateEscaped.match(/\)/g) ?? []).length;
