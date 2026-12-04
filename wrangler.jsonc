@@ -14,4 +14,18 @@
     "MODERATION_PROVIDER": "openai_compatible",
     "DIGEST_CRON_ENABLED": "false",
   },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CURSOR_ROOM",
+        "class_name": "CursorRoom",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["CursorRoom"],
+    },
+  ],
 }

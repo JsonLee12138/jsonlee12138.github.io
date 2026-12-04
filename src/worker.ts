@@ -1,4 +1,7 @@
 import { handle } from "@astrojs/cloudflare/handler";
+import { handlePresenceUpgrade, type PresenceUpgradeEnv } from "./lib/presence/upgrade";
+
+export { CursorRoom } from "./durable-objects/cursor-room";
 
 export function isAdminBlockedPath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
@@ -16,6 +19,11 @@ export default {
         },
       });
     }
+
+    if (url.pathname === "/api/presence/ws") {
+      return handlePresenceUpgrade(request, env as Env & PresenceUpgradeEnv);
+    }
+
     return handle(request, env, ctx);
   },
 } satisfies ExportedHandler<Env>;
