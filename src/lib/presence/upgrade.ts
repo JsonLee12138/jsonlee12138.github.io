@@ -21,7 +21,15 @@ export interface PresenceUpgradeOptions {
   resolveAuthUser?: PresenceAuthResolver;
 }
 
-export function isAllowedPresenceOrigin(originHeader: string | null, siteOrigin?: string): boolean {
+function isLocalhostHost(hostname: string): boolean {
+  return hostname === "localhost" || hostname === "127.0.0.1";
+}
+
+export function isAllowedPresenceOrigin(
+  originHeader: string | null,
+  siteOrigin?: string,
+  requestUrl?: string,
+): boolean {
   if (!originHeader) {
     return false;
   }
@@ -37,20 +45,34 @@ export function isAllowedPresenceOrigin(originHeader: string | null, siteOrigin?
     return false;
   }
 
-  if (
-    parsedOrigin.protocol === "http:" &&
-    (parsedOrigin.hostname === "localhost" || parsedOrigin.hostname === "127.0.0.1")
-  ) {
+  const configured = (siteOrigin || DEFAULT_SITE_ORIGIN).trim();
+  let allowedSiteOrigin: URL | null = null;
+  try {
+    allowedSiteOrigin = new URL(configured);
+  } catch {
+    allowedSiteOrigin = null;
+  }
+
+  if (allowedSiteOrigin && parsedOrigin.origin === allowedSiteOrigin.origin) {
     return true;
   }
 
-  const configured = (siteOrigin || DEFAULT_SITE_ORIGIN).trim();
-  try {
-    const allowed = new URL(configured);
-    return parsedOrigin.origin === allowed.origin;
-  } catch {
-    return false;
+  // Only allow http://localhost:* and http://127.0.0.1:* in local development requests.
+  let isDevRequest = false;
+  if (requestUrl) {
+    try {
+      isDevRequest = isLocalhostHost(new URL(requestUrl).hostname);
+    } catch {
+      isDevRequest = false;
+    }
   }
+  const isDevSiteOrigin = allowedSiteOrigin ? isLocalhostHost(allowedSiteOrigin.hostname) : false;
+
+  return (
+    (isDevRequest || isDevSiteOrigin) &&
+    parsedOrigin.protocol === "http:" &&
+    isLocalhostHost(parsedOrigin.hostname)
+  );
 }
 
 /**
@@ -112,7 +134,7 @@ export async function handlePresenceUpgrade(
     });
   }
 
-  if (!isAllowedPresenceOrigin(request.headers.get("Origin"), env.SITE_ORIGIN)) {
+  if (!isAllowedPresenceOrigin(request.headers.get("Origin"), env.SITE_ORIGIN, request.url)) {
     return new Response("Forbidden origin", {
       status: 403,
       headers: { "Cache-Control": "no-store" },

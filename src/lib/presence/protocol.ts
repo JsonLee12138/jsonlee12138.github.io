@@ -191,21 +191,18 @@ export function sanitizeRoute(raw: unknown): string {
   if (normalized.length > 1 && normalized.endsWith("/")) {
     normalized = normalized.slice(0, -1);
   }
-  if (normalized.length > MAX_ROUTE_LENGTH) {
-    normalized = normalized.slice(0, MAX_ROUTE_LENGTH);
+  if ([...normalized].length > MAX_ROUTE_LENGTH) {
+    normalized = [...normalized].slice(0, MAX_ROUTE_LENGTH).join("");
   }
   return normalized || "/";
 }
 
 export function sanitizeSection(raw: unknown, routeFallback?: string): string {
   if (typeof raw === "string") {
-    const cleaned = stripUnsafeText(raw)
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, MAX_SECTION_LENGTH)
-      .trim();
-    if (cleaned) {
-      return cleaned;
+    const cleaned = stripUnsafeText(raw).replace(/\s+/g, " ").trim();
+    const truncated = [...cleaned].slice(0, MAX_SECTION_LENGTH).join("").trim();
+    if (truncated) {
+      return truncated;
     }
   }
   return inferSectionFromRoute(routeFallback ?? "/");
@@ -260,8 +257,15 @@ export function generateAnonymousName(osHint: string, seed: string): string {
   return sanitizeName(`${os}·${noun}#${tag}`) ?? "Web · Quiet Owl #10";
 }
 
-function truncateToCodePoints(value: string, maxCodePoints: number): string {
-  return [...value].slice(0, Math.max(1, maxCodePoints)).join("").trim();
+function dropLastCodePoint(value: string, minCodePoints: number): string {
+  const codePoints = [...value];
+  if (codePoints.length <= minCodePoints) {
+    return value;
+  }
+  return codePoints
+    .slice(0, codePoints.length - 1)
+    .join("")
+    .trim();
 }
 
 export function fitAttachmentWithinLimit(attachment: CursorAttachment): CursorAttachment {
@@ -281,31 +285,29 @@ export function fitAttachmentWithinLimit(attachment: CursorAttachment): CursorAt
     y: clampNormalizedCoord(attachment.y),
   };
 
-  if (utf8ByteLength(JSON.stringify(fitted)) < MAX_ATTACHMENT_BYTES) {
-    return fitted;
-  }
+  while (utf8ByteLength(JSON.stringify(fitted)) >= MAX_ATTACHMENT_BYTES) {
+    if ([...fitted.route].length > 1) {
+      const shrunkRoute = dropLastCodePoint(fitted.route, 1);
+      fitted.route = shrunkRoute.startsWith("/") ? shrunkRoute : "/";
+      continue;
+    }
 
-  // Progressively trim variable-length fields if multi-byte UTF-8 pushes size >= 256B.
-  if (fitted.route.length > 20) {
-    fitted.route = fitted.route.slice(0, 20);
-  }
-  if (utf8ByteLength(JSON.stringify(fitted)) < MAX_ATTACHMENT_BYTES) {
-    return fitted;
-  }
+    if (fitted.section !== "home" && [...fitted.section].length > 1) {
+      fitted.section = dropLastCodePoint(fitted.section, 1) || "home";
+      continue;
+    }
 
-  if ([...fitted.section].length > 10) {
-    fitted.section = truncateToCodePoints(fitted.section, 10) || "home";
-  }
-  while (
-    utf8ByteLength(JSON.stringify(fitted)) >= MAX_ATTACHMENT_BYTES &&
-    [...fitted.name].length > 4
-  ) {
-    const codePoints = [...fitted.name];
-    fitted.name =
-      codePoints
-        .slice(0, codePoints.length - 1)
-        .join("")
-        .trim() || "Guest";
+    if ([...fitted.name].length > 1) {
+      fitted.name = dropLastCodePoint(fitted.name, 1) || "G";
+      continue;
+    }
+
+    if (fitted.section !== "h") {
+      fitted.section = "h";
+      continue;
+    }
+
+    break;
   }
 
   return fitted;

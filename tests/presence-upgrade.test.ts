@@ -37,18 +37,54 @@ function createMockNamespace() {
 }
 
 describe("Presence WebSocket upgrade & header anti-spoofing", () => {
-  it("validates Origin whitelist for SITE_ORIGIN and local dev hosts", () => {
-    expect(isAllowedPresenceOrigin("https://jsonlee12138.com", "https://jsonlee12138.com")).toBe(
-      true,
-    );
-    expect(isAllowedPresenceOrigin("http://localhost:4321", "https://jsonlee12138.com")).toBe(true);
-    expect(isAllowedPresenceOrigin("http://127.0.0.1:8787", "https://jsonlee12138.com")).toBe(true);
+  it("validates Origin whitelist for SITE_ORIGIN and allows localhost only on dev requests", () => {
+    expect(
+      isAllowedPresenceOrigin(
+        "https://jsonlee12138.com",
+        "https://jsonlee12138.com",
+        "https://jsonlee12138.com/api/presence/ws",
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedPresenceOrigin(
+        "http://localhost:4321",
+        "https://jsonlee12138.com",
+        "http://localhost:8787/api/presence/ws",
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedPresenceOrigin(
+        "http://127.0.0.1:8787",
+        "https://jsonlee12138.com",
+        "http://127.0.0.1:8787/api/presence/ws",
+      ),
+    ).toBe(true);
+
+    // Production request must reject localhost origins
+    expect(
+      isAllowedPresenceOrigin(
+        "http://localhost:3000",
+        "https://jsonlee12138.com",
+        "https://jsonlee12138.com/api/presence/ws",
+      ),
+    ).toBe(false);
+    expect(
+      isAllowedPresenceOrigin(
+        "http://127.0.0.1:8787",
+        "https://jsonlee12138.com",
+        "https://jsonlee12138.com/api/presence/ws",
+      ),
+    ).toBe(false);
 
     expect(isAllowedPresenceOrigin(null, "https://jsonlee12138.com")).toBe(false);
     expect(isAllowedPresenceOrigin("null", "https://jsonlee12138.com")).toBe(false);
     expect(isAllowedPresenceOrigin("https://evil.com", "https://jsonlee12138.com")).toBe(false);
     expect(
-      isAllowedPresenceOrigin("http://localhost.evil.com:4321", "https://jsonlee12138.com"),
+      isAllowedPresenceOrigin(
+        "http://localhost.evil.com:4321",
+        "https://jsonlee12138.com",
+        "http://localhost:8787/api/presence/ws",
+      ),
     ).toBe(false);
   });
 
@@ -83,6 +119,14 @@ describe("Presence WebSocket upgrade & header anti-spoofing", () => {
       env,
     );
     expect(badOriginRes.status).toBe(403);
+
+    const prodLocalhostOriginRes = await handlePresenceUpgrade(
+      new Request("https://jsonlee12138.com/api/presence/ws", {
+        headers: { Upgrade: "websocket", Origin: "http://localhost:3000" },
+      }),
+      env,
+    );
+    expect(prodLocalhostOriginRes.status).toBe(403);
   });
 
   it("strips all mixed-case inbound x-presence-* headers before forwarding to DO", async () => {
@@ -141,7 +185,7 @@ describe("Presence WebSocket upgrade & header anti-spoofing", () => {
     };
 
     await handlePresenceUpgrade(
-      new Request("https://jsonlee12138.com/api/presence/ws", {
+      new Request("http://localhost:4321/api/presence/ws", {
         headers: {
           Upgrade: "websocket",
           Origin: "http://localhost:4321",

@@ -112,7 +112,8 @@ export class PresenceWsClient {
 
   private lastMoveSentAt = 0;
   private lastPointerMoveAt = 0;
-  private pendingMove: { x: number; y: number } | null = null;
+  private pendingClientPoint: { clientX: number; clientY: number } | null = null;
+  private cachedMainRect: { left: number; width: number } | null = null;
   private lastSentRoute: string | null = null;
   private lastSentSection: string | null = null;
 
@@ -200,7 +201,16 @@ export class PresenceWsClient {
       }
     });
 
+    window.addEventListener(
+      "resize",
+      () => {
+        this.cachedMainRect = null;
+      },
+      { passive: true },
+    );
+
     document.addEventListener("astro:page-load", () => {
+      this.cachedMainRect = null;
       this.handlePageLoad();
     });
   }
@@ -344,17 +354,25 @@ export class PresenceWsClient {
       return;
     }
 
-    const frame = parsed as ServerFrame;
+    const frame = parsed as Partial<ServerFrame> & Record<string, unknown>;
     const now = Date.now();
 
     switch (frame.t) {
       case "welcome": {
+        if (
+          !frame.self ||
+          typeof frame.self.sid !== "string" ||
+          !Array.isArray(frame.peers) ||
+          typeof frame.onlineCount !== "number"
+        ) {
+          return;
+        }
         this.status = "connected";
         this.self = frame.self;
         this.onlineCount = frame.onlineCount;
         this.peersMap.clear();
         for (const peer of frame.peers) {
-          if (peer.sid !== frame.self.sid) {
+          if (peer && typeof peer.sid === "string" && peer.sid !== frame.self.sid) {
             this.peersMap.set(peer.sid, { ...peer, lastUpdatedAt: now });
           }
         }
@@ -364,6 +382,9 @@ export class PresenceWsClient {
 
       case "join":
       case "update": {
+        if (!frame.peer || typeof frame.peer.sid !== "string") {
+          return;
+        }
         if (this.self && frame.peer.sid === this.self.sid) {
           this.self = frame.peer;
           this.invalidateAndNotify();
@@ -371,25 +392,43 @@ export class PresenceWsClient {
         }
         const isNew = !this.peersMap.has(frame.peer.sid);
         this.peersMap.set(frame.peer.sid, { ...frame.peer, lastUpdatedAt: now });
-        if (isNew) {
-          this.onlineCount = Math.max(this.onlineCount, this.peersMap.size + (this.self ? 1 : 0));
+        if (frame.t === "join" && isNew) {
+          this.onlineCount = Math.max(
+            this.peersMap.size + (this.self ? 1 : 0),
+            this.onlineCount + 1,
+          );
         }
         this.invalidateAndNotify();
         return;
       }
 
       case "leave": {
-        if (this.peersMap.delete(frame.sid)) {
-          this.onlineCount = Math.max(
-            this.peersMap.size + (this.self ? 1 : 0),
-            this.onlineCount - 1,
-          );
+        if (typeof frame.sid !== "string") {
+          return;
+        }
+        if (this.self && frame.sid === this.self.sid) {
+          return;
+        }
+        const removed = this.peersMap.delete(frame.sid);
+        const nextCount = Math.max(this.peersMap.size + (this.self ? 1 : 0), this.onlineCount - 1);
+        const countChanged = nextCount !== this.onlineCount;
+        this.onlineCount = nextCount;
+        if (removed || countChanged) {
           this.invalidateAndNotify();
         }
         return;
       }
 
       case "move": {
+        if (
+          typeof frame.sid !== "string" ||
+          typeof frame.x !== "number" ||
+          !Number.isFinite(frame.x) ||
+          typeof frame.y !== "number" ||
+          !Number.isFinite(frame.y)
+        ) {
+          return;
+        }
         const peer = this.peersMap.get(frame.sid);
         if (!peer) {
           return;
@@ -404,6 +443,22 @@ export class PresenceWsClient {
     }
   }
 
+  private readMainRect(): { left: number; width: number } | null {
+    if (this.cachedMainRect) {
+      return this.cachedMainRect;
+    }
+    const mainEl = document.getElementById("main-content");
+    if (!mainEl) {
+      return null;
+    }
+    const rect = mainEl.getBoundingClientRect();
+    if (rect.width > 0) {
+      this.cachedMainRect = { left: rect.left, width: rect.width };
+      return this.cachedMainRect;
+    }
+    return null;
+  }
+
   private handlePointerMove(clientX: number, clientY: number): void {
     if (document.visibilityState === "hidden") {
       this.cancelPendingMove();
@@ -412,16 +467,7 @@ export class PresenceWsClient {
 
     const now = Date.now();
     this.lastPointerMoveAt = now;
-
-    const mainEl = document.getElementById("main-content");
-    const mainRect = mainEl ? mainEl.getBoundingClientRect() : null;
-    this.pendingMove = normalizePointerPosition(
-      clientX,
-      clientY,
-      window.innerWidth,
-      window.innerHeight,
-      mainRect,
-    );
+    this.pendingClientPoint = { clientX, clientY };
 
     const elapsed = now - this.lastMoveSentAt;
     if (elapsed >= MOVE_THROTTLE_MS) {
@@ -438,7 +484,7 @@ export class PresenceWsClient {
   }
 
   private flushPendingMove(): void {
-    if (!this.pendingMove) {
+    if (!this.pendingClientPoint) {
       return;
     }
     const now = Date.now();
@@ -448,12 +494,19 @@ export class PresenceWsClient {
       !this.ws ||
       this.ws.readyState !== WebSocket.OPEN
     ) {
-      this.pendingMove = null;
+      this.pendingClientPoint = null;
       return;
     }
 
-    const { x, y } = this.pendingMove;
-    this.pendingMove = null;
+    const { clientX, clientY } = this.pendingClientPoint;
+    this.pendingClientPoint = null;
+    const { x, y } = normalizePointerPosition(
+      clientX,
+      clientY,
+      window.innerWidth,
+      window.innerHeight,
+      this.readMainRect(),
+    );
     this.lastMoveSentAt = now;
 
     try {
@@ -464,7 +517,7 @@ export class PresenceWsClient {
   }
 
   private cancelPendingMove(): void {
-    this.pendingMove = null;
+    this.pendingClientPoint = null;
     if (this.moveTimer !== null) {
       window.clearTimeout(this.moveTimer);
       this.moveTimer = null;
@@ -477,21 +530,25 @@ export class PresenceWsClient {
     this.currentSection = ctx.section;
     this.invalidateAndNotify();
 
+    if (this.routeTimer !== null) {
+      window.clearTimeout(this.routeTimer);
+      this.routeTimer = null;
+    }
+
     if (ctx.route === this.lastSentRoute && ctx.section === this.lastSentSection) {
       return;
     }
 
-    if (this.routeTimer !== null) {
-      window.clearTimeout(this.routeTimer);
-    }
-
     this.routeTimer = window.setTimeout(() => {
       this.routeTimer = null;
-      this.sendRouteUpdate(ctx.route, ctx.section);
+      this.sendRouteUpdate(this.currentRoute, this.currentSection);
     }, ROUTE_DEBOUNCE_MS);
   }
 
   private sendRouteUpdate(route: string, section: string): void {
+    if (route === this.lastSentRoute && section === this.lastSentSection) {
+      return;
+    }
     this.lastSentRoute = route;
     this.lastSentSection = section;
 

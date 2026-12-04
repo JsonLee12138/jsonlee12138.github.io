@@ -1,8 +1,28 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CURSOR_PALETTE } from "../../lib/presence/protocol";
-import { getPresenceClient, type PeerState } from "./ws-client";
+import { getPresenceClient, type PeerState, type PresenceSnapshot } from "./ws-client";
 
 const CURSORS_HIDDEN_STORAGE_KEY = "blog:cursors:hidden";
+
+const SERVER_SNAPSHOT: PresenceSnapshot = {
+  status: "idle",
+  self: null,
+  peers: [],
+  onlineCount: 0,
+  currentRoute: "/",
+  currentSection: "home",
+  connectionCount: 0,
+};
+
+const subscribePresence = (listener: () => void) => getPresenceClient().subscribe(listener);
+const getClientSnapshot = () => getPresenceClient().getSnapshot();
+const getServerSnapshot = () => SERVER_SNAPSHOT;
+
+interface ContentBounds {
+  left: number;
+  width: number;
+  height: number;
+}
 
 interface LerpTrack {
   currentX: number;
@@ -36,7 +56,7 @@ function readHiddenPreference(): boolean {
   }
 }
 
-function getMainContentBounds(): { left: number; width: number; height: number } {
+function getMainContentBounds(): ContentBounds {
   const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
   const vh = typeof window !== "undefined" ? window.innerHeight : 720;
   const mainEl = typeof document !== "undefined" ? document.getElementById("main-content") : null;
@@ -161,20 +181,19 @@ function CursorGlyph({ styleIndex, color }: { styleIndex: number; color: string 
 
 export function CursorLayer() {
   const client = getPresenceClient();
-  const snapshot = useSyncExternalStore(
-    (listener) => client.subscribe(listener),
-    () => client.getSnapshot(),
-    () => client.getSnapshot(),
-  );
+  const snapshot = useSyncExternalStore(subscribePresence, getClientSnapshot, getServerSnapshot);
 
-  const [theme, setTheme] = useState<"dark" | "light">(readThemeMode);
-  const [reducedMotion, setReducedMotion] = useState<boolean>(readReducedMotion);
-  const [hiddenByUser, setHiddenByUser] = useState<boolean>(readHiddenPreference);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [hiddenByUser, setHiddenByUser] = useState<boolean>(false);
 
   const tracksRef = useRef<Map<string, LerpTrack>>(new Map());
   const nodeRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const boundsRef = useRef<ContentBounds | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const lastFrameTimeRef = useRef<number>(0);
+
+  const suppressed = hiddenByUser || reducedMotion;
 
   useEffect(() => {
     client.start();
@@ -184,6 +203,11 @@ export function CursorLayer() {
     if (typeof document === "undefined") {
       return;
     }
+    setTheme(readThemeMode());
+    setReducedMotion(readReducedMotion());
+    setHiddenByUser(readHiddenPreference());
+    boundsRef.current = getMainContentBounds();
+
     const observer = new MutationObserver(() => {
       setTheme(readThemeMode());
     });
@@ -206,16 +230,33 @@ export function CursorLayer() {
     };
     window.addEventListener("storage", onStorage);
 
+    const invalidateBounds = () => {
+      boundsRef.current = getMainContentBounds();
+    };
+    window.addEventListener("resize", invalidateBounds, { passive: true });
+    document.addEventListener("astro:page-load", invalidateBounds);
+
     return () => {
       observer.disconnect();
       media?.removeEventListener("change", onMediaChange);
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("resize", invalidateBounds);
+      document.removeEventListener("astro:page-load", invalidateBounds);
     };
   }, []);
 
   useEffect(() => {
+    if (suppressed) {
+      tracksRef.current.clear();
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+      return;
+    }
+
     const scheduleAnimation = () => {
-      if (hiddenByUser || document.visibilityState === "hidden") {
+      if (suppressed || document.visibilityState === "hidden") {
         return;
       }
       if (rafIdRef.current !== null) {
@@ -225,12 +266,11 @@ export function CursorLayer() {
       rafIdRef.current = window.requestAnimationFrame(step);
     };
 
-    const applyTransform = (sid: string, normX: number, normY: number) => {
+    const applyTransform = (sid: string, normX: number, normY: number, bounds: ContentBounds) => {
       const node = nodeRefs.current.get(sid);
       if (!node) {
         return;
       }
-      const bounds = getMainContentBounds();
       const px = Math.round((bounds.left + normX * bounds.width) * 10) / 10;
       const py = Math.round(normY * bounds.height * 10) / 10;
       node.style.transform = `translate3d(${px}px, ${py}px, 0)`;
@@ -238,13 +278,15 @@ export function CursorLayer() {
 
     const step = (now: number) => {
       rafIdRef.current = null;
-      if (hiddenByUser || document.visibilityState === "hidden") {
+      if (suppressed || document.visibilityState === "hidden") {
         return;
       }
 
+      const bounds = getMainContentBounds();
+      boundsRef.current = bounds;
       const dt = Math.min(0.064, Math.max(0.001, (now - lastFrameTimeRef.current) / 1000));
       lastFrameTimeRef.current = now;
-      const alpha = reducedMotion ? 1 : 1 - Math.exp(-16 * dt);
+      const alpha = 1 - Math.exp(-16 * dt);
 
       let needsNextFrame = false;
       for (const [sid, track] of tracksRef.current.entries()) {
@@ -258,7 +300,7 @@ export function CursorLayer() {
           track.currentY += dy * alpha;
           needsNextFrame = true;
         }
-        applyTransform(sid, track.currentX, track.currentY);
+        applyTransform(sid, track.currentX, track.currentY, bounds);
       }
 
       if (needsNextFrame) {
@@ -266,6 +308,8 @@ export function CursorLayer() {
       }
     };
 
+    const initialBounds = getMainContentBounds();
+    boundsRef.current = initialBounds;
     const activeSids = new Set<string>();
     for (const peer of snapshot.peers) {
       activeSids.add(peer.sid);
@@ -283,7 +327,7 @@ export function CursorLayer() {
       }
       const track = tracksRef.current.get(peer.sid);
       if (track) {
-        applyTransform(peer.sid, track.currentX, track.currentY);
+        applyTransform(peer.sid, track.currentX, track.currentY, initialBounds);
       }
     }
 
@@ -298,6 +342,9 @@ export function CursorLayer() {
     }
 
     const unsubscribeMove = client.onPeerMove((sid, x, y) => {
+      if (suppressed) {
+        return;
+      }
       const existing = tracksRef.current.get(sid);
       if (existing) {
         existing.targetX = x;
@@ -310,15 +357,6 @@ export function CursorLayer() {
           targetY: y,
         });
       }
-      if (reducedMotion) {
-        const track = tracksRef.current.get(sid);
-        if (track) {
-          track.currentX = x;
-          track.currentY = y;
-          applyTransform(sid, x, y);
-        }
-        return;
-      }
       scheduleAnimation();
     });
 
@@ -326,7 +364,11 @@ export function CursorLayer() {
       if (document.visibilityState === "hidden" && rafIdRef.current !== null) {
         window.cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
-      } else if (document.visibilityState === "visible" && tracksRef.current.size > 0) {
+      } else if (
+        document.visibilityState === "visible" &&
+        !suppressed &&
+        tracksRef.current.size > 0
+      ) {
         scheduleAnimation();
       }
     };
@@ -340,9 +382,9 @@ export function CursorLayer() {
         rafIdRef.current = null;
       }
     };
-  }, [client, hiddenByUser, reducedMotion, snapshot.peers]);
+  }, [client, suppressed, snapshot.peers]);
 
-  const visiblePeers: PeerState[] = hiddenByUser ? [] : snapshot.peers;
+  const visiblePeers: PeerState[] = suppressed ? [] : snapshot.peers;
 
   return (
     <div
@@ -384,7 +426,8 @@ export function CursorLayer() {
               if (el) {
                 nodeRefs.current.set(peer.sid, el);
                 const track = tracksRef.current.get(peer.sid);
-                const bounds = getMainContentBounds();
+                const bounds = boundsRef.current ?? getMainContentBounds();
+                boundsRef.current = bounds;
                 const normX = track ? track.currentX : peer.x;
                 const normY = track ? track.currentY : peer.y;
                 const px = Math.round((bounds.left + normX * bounds.width) * 10) / 10;

@@ -28,6 +28,7 @@ export const VIOLATION_WINDOW_MS = 10_000;
 export const MAX_RATE_VIOLATIONS_IN_WINDOW = 50;
 export const MAX_INVALID_FRAMES_IN_WINDOW = 5;
 export const TOP_ACTIVE_LIMIT = 8;
+export const ACTIVE_SLOT_LEASE_MS = 2_500;
 export const ROUTE_BUCKET_THRESHOLD = 64;
 export const ATTACHMENT_MOVE_SYNC_MS = 5_000;
 export const MAX_WELCOME_PEERS = 64;
@@ -118,6 +119,7 @@ export class CursorRoomEngine {
   private readonly sessions = new Map<CursorSocket, SessionState>();
   private readonly bySid = new Map<string, SessionState>();
   private readonly ipCounts = new Map<string, number>();
+  private readonly routeActiveSlots = new Map<string, Map<string, number>>();
   private readonly now: () => number;
 
   constructor(now: () => number = () => Date.now()) {
@@ -150,6 +152,7 @@ export class CursorRoomEngine {
     this.sessions.clear();
     this.bySid.clear();
     this.ipCounts.clear();
+    this.routeActiveSlots.clear();
 
     const currentNow = this.now();
     for (const ws of sockets) {
@@ -202,6 +205,22 @@ export class CursorRoomEngine {
       this.sessions.set(ws, session);
       this.bySid.set(attachment.sid, session);
       this.ipCounts.set(attachment.ipHash, (this.ipCounts.get(attachment.ipHash) ?? 0) + 1);
+    }
+
+    // Seed active route slots from recently active restored sessions.
+    const recentRestored = [...this.sessions.values()]
+      .filter((s) => currentNow - s.attachment.lastActiveAt <= ACTIVE_SLOT_LEASE_MS)
+      .sort((a, b) => b.attachment.lastActiveAt - a.attachment.lastActiveAt);
+
+    for (const session of recentRestored) {
+      let slots = this.routeActiveSlots.get(session.attachment.route);
+      if (!slots) {
+        slots = new Map<string, number>();
+        this.routeActiveSlots.set(session.attachment.route, slots);
+      }
+      if (slots.size < TOP_ACTIVE_LIMIT) {
+        slots.set(session.attachment.sid, session.attachment.lastActiveAt);
+      }
     }
   }
 
@@ -282,11 +301,45 @@ export class CursorRoomEngine {
     }
   }
 
+  getActiveRouteSlotSids(route: string): Set<string> {
+    const slots = this.routeActiveSlots.get(route);
+    if (!slots) {
+      return new Set<string>();
+    }
+    const currentNow = this.now();
+    const active = new Set<string>();
+    for (const [sid, leasedAt] of slots) {
+      const holder = this.bySid.get(sid);
+      if (
+        holder &&
+        holder.attachment.route === route &&
+        currentNow - leasedAt <= ACTIVE_SLOT_LEASE_MS
+      ) {
+        active.add(sid);
+      }
+    }
+    return active;
+  }
+
   getTopActiveSidsForRoute(route: string, limit = TOP_ACTIVE_LIMIT): Set<string> {
+    const selected = new Set<string>();
+    for (const sid of this.getActiveRouteSlotSids(route)) {
+      if (selected.size >= limit) {
+        break;
+      }
+      selected.add(sid);
+    }
+
+    if (selected.size >= limit) {
+      return selected;
+    }
+
     const sameRoute: SessionState[] = [];
     const others: SessionState[] = [];
-
     for (const session of this.sessions.values()) {
+      if (selected.has(session.attachment.sid)) {
+        continue;
+      }
       if (session.attachment.route === route) {
         sameRoute.push(session);
       } else {
@@ -302,8 +355,6 @@ export class CursorRoomEngine {
     };
 
     sameRoute.sort(byActivityDesc);
-    const selected = new Set<string>();
-
     for (const session of sameRoute) {
       if (selected.size >= limit) {
         break;
@@ -363,6 +414,9 @@ export class CursorRoomEngine {
     const frame = parsed.frame;
     switch (frame.t) {
       case "hello": {
+        if (session.attachment.route !== frame.route) {
+          this.releaseRouteSlot(session.attachment.route, session.attachment.sid);
+        }
         session.attachment.route = frame.route;
         session.attachment.section = frame.section;
         if (!session.attachment.auth && !session.customNamed && frame.os) {
@@ -402,6 +456,9 @@ export class CursorRoomEngine {
       }
 
       case "route": {
+        if (session.attachment.route !== frame.route) {
+          this.releaseRouteSlot(session.attachment.route, session.attachment.sid);
+        }
         session.attachment.route = frame.route;
         session.attachment.section = frame.section;
         session.attachment.lastActiveAt = currentNow;
@@ -440,20 +497,14 @@ export class CursorRoomEngine {
       }
 
       case "move": {
-        // Check Top-8 membership before bumping lastActiveAt so inactive outside-Top-8
-        // callers do not immediately trigger fanout on their wake-up frame.
-        const topActiveSids = this.getTopActiveSidsForRoute(
-          session.attachment.route,
-          TOP_ACTIVE_LIMIT,
-        );
-        const isTopActive = topActiveSids.has(session.attachment.sid);
+        const hasMoveSlot = this.acquireOrRefreshMoveSlot(session, currentNow);
 
         session.attachment.x = frame.x;
         session.attachment.y = frame.y;
         session.attachment.lastActiveAt = currentNow;
         this.syncAttachment(session, currentNow, false);
 
-        if (!isTopActive) {
+        if (!hasMoveSlot) {
           return;
         }
 
@@ -590,9 +641,54 @@ export class CursorRoomEngine {
     }
   }
 
+  private acquireOrRefreshMoveSlot(session: SessionState, currentNow: number): boolean {
+    const route = session.attachment.route;
+    const sid = session.attachment.sid;
+    let slots = this.routeActiveSlots.get(route);
+    if (!slots) {
+      slots = new Map<string, number>();
+      this.routeActiveSlots.set(route, slots);
+    }
+
+    if (slots.has(sid)) {
+      slots.set(sid, currentNow);
+      return true;
+    }
+
+    for (const [holderSid, leasedAt] of slots) {
+      const holder = this.bySid.get(holderSid);
+      if (
+        !holder ||
+        holder.attachment.route !== route ||
+        currentNow - leasedAt > ACTIVE_SLOT_LEASE_MS
+      ) {
+        slots.delete(holderSid);
+      }
+    }
+
+    if (slots.size < TOP_ACTIVE_LIMIT) {
+      slots.set(sid, currentNow);
+      return true;
+    }
+
+    return false;
+  }
+
+  private releaseRouteSlot(route: string, sid: string): void {
+    const slots = this.routeActiveSlots.get(route);
+    if (!slots) {
+      return;
+    }
+    slots.delete(sid);
+    if (slots.size === 0) {
+      this.routeActiveSlots.delete(route);
+    }
+  }
+
   private removeSession(session: SessionState): void {
     this.sessions.delete(session.ws);
     this.bySid.delete(session.attachment.sid);
+    this.releaseRouteSlot(session.attachment.route, session.attachment.sid);
     const currentCount = this.ipCounts.get(session.attachment.ipHash) ?? 0;
     if (currentCount <= 1) {
       this.ipCounts.delete(session.attachment.ipHash);
@@ -664,11 +760,16 @@ export class CursorRoom implements DurableObject {
 
   async webSocketClose(
     ws: WebSocket,
-    _code: number,
-    _reason: string,
+    code: number,
+    reason: string,
     _wasClean: boolean,
   ): Promise<void> {
     this.engine.handleClose(ws);
+    try {
+      ws.close(code === 1005 || code === 1006 ? 1000 : code, reason);
+    } catch {
+      // Socket may already be closed.
+    }
   }
 
   async webSocketError(ws: WebSocket, _error: unknown): Promise<void> {

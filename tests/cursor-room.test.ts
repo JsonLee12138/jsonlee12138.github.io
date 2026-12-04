@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  PresenceWsClient,
   computeReconnectDelayMs,
   normalizePointerPosition,
 } from "../src/components/cursors/ws-client";
 import {
+  ACTIVE_SLOT_LEASE_MS,
   CursorRoom,
   CursorRoomEngine,
   MAX_CONNECTIONS_PER_IP,
@@ -77,6 +79,37 @@ describe("Presence protocol & client coordinate helpers", () => {
       y: 0.987654,
     });
     expect(utf8ByteLength(JSON.stringify(oversized))).toBeLessThan(MAX_ATTACHMENT_BYTES);
+
+    // Worst-case all-CJK and all-Emoji multi-byte UTF-8 payloads must never exceed 255B or split surrogates
+    for (const worstCase of [
+      {
+        route: `/${"测".repeat(19)}`,
+        section: "测".repeat(10),
+        name: "测".repeat(20),
+      },
+      {
+        route: `/${"🚀".repeat(19)}`,
+        section: "🚀".repeat(10),
+        name: "🚀".repeat(20),
+      },
+    ]) {
+      const fitted = fitAttachmentWithinLimit({
+        sid: "12345678",
+        ipHash: "0123456789abcdef",
+        style: 3,
+        color: 7,
+        name: worstCase.name,
+        auth: true,
+        route: worstCase.route,
+        section: worstCase.section,
+        lastActiveAt: 1796385500000,
+        x: 0.5,
+        y: 0.5,
+      });
+      const json = JSON.stringify(fitted);
+      expect(utf8ByteLength(json)).toBeLessThan(MAX_ATTACHMENT_BYTES);
+      expect(json.includes("\uFFFD")).toBe(false);
+    }
   });
 
   it("rejects > 512B frames and invalid JSON cleanly in parseClientFrame", () => {
@@ -287,45 +320,72 @@ describe("CursorRoomEngine & Durable Object Hibernation", () => {
     expect(badJsonWs.closed).toEqual({ code: 1008, reason: "rate_limited" });
   });
 
-  it("suppresses move fanout for connections outside Top-8 active set and route-buckets when > 64 peers", () => {
+  it("suppresses move fanout for connections outside Top-8 active set without livelock and route-buckets when > 64 peers", () => {
     let clock = 1_000;
     const engine = new CursorRoomEngine(() => clock);
 
-    // Inactive client connects at t=1000
+    // Cold client joins at t=1000 without claiming a move slot yet
     const coldClient = new MockCursorSocket();
     engine.acceptSocket(coldClient, { ipHash: "cold-ip", sid: "cold" });
     engine.handleMessage(coldClient, JSON.stringify({ t: "hello", route: "/", section: "home" }));
 
-    // 8 newer active clients connect and stay active at t=2000..2008
+    // 8 active clients join and claim the 8 sticky move slots
     const topClients: MockCursorSocket[] = [];
     for (let i = 0; i < 8; i += 1) {
       clock = 2_000 + i;
       const ws = new MockCursorSocket();
       engine.acceptSocket(ws, { ipHash: `top-ip-${i}`, sid: `top-${i}` });
       engine.handleMessage(ws, JSON.stringify({ t: "hello", route: "/", section: "home" }));
+      engine.handleMessage(ws, JSON.stringify({ t: "move", x: 0.2, y: 0.2 }));
       topClients.push(ws);
     }
 
-    for (const ws of topClients) {
+    // Add a 10th client as well -> 10 total clients on "/"
+    const tenthClient = new MockCursorSocket();
+    engine.acceptSocket(tenthClient, { ipHash: "tenth-ip", sid: "tenth" });
+    engine.handleMessage(tenthClient, JSON.stringify({ t: "hello", route: "/", section: "home" }));
+
+    for (const ws of [...topClients, coldClient, tenthClient]) {
       ws.sent = [];
     }
 
-    // Cold client is outside Top-8 when it sends move -> zero fanout broadcast
-    clock = 3_000;
-    engine.handleMessage(coldClient, JSON.stringify({ t: "move", x: 0.3, y: 0.4 }));
-    for (const ws of topClients) {
-      expect(ws.sent).toHaveLength(0);
+    // Multiple rounds of concurrent moves across all 10 clients:
+    // the 8 slot holders continue broadcasting 100% (no livelock), while cold & tenth are suppressed.
+    for (let round = 0; round < 3; round += 1) {
+      clock += 100;
+      for (let i = 0; i < 8; i += 1) {
+        engine.handleMessage(
+          topClients[i],
+          JSON.stringify({ t: "move", x: 0.4 + round * 0.1, y: 0.5 }),
+        );
+      }
+      engine.handleMessage(coldClient, JSON.stringify({ t: "move", x: 0.3, y: 0.4 }));
+      engine.handleMessage(tenthClient, JSON.stringify({ t: "move", x: 0.9, y: 0.9 }));
     }
 
-    // Top-8 client sends move -> broadcasts to all peers
-    clock = 3_050;
-    engine.handleMessage(topClients[7], JSON.stringify({ t: "move", x: 0.7, y: 0.8 }));
-    expect(coldClient.parsedFrames().some((f) => f.t === "move" && f.sid === "top-7")).toBe(true);
+    const observerFrames = coldClient.parsedFrames().filter((f) => f.t === "move");
+    expect(observerFrames).toHaveLength(24);
+    expect(topClients[0].parsedFrames().some((f) => f.t === "move" && f.sid === "cold")).toBe(
+      false,
+    );
+    expect(topClients[0].parsedFrames().some((f) => f.t === "move" && f.sid === "tenth")).toBe(
+      false,
+    );
+
+    // When a slot holder goes idle past lease TTL, waiting coldClient takes over the freed slot smoothly
+    clock += ACTIVE_SLOT_LEASE_MS + 100;
+    for (let i = 1; i < 8; i += 1) {
+      // Only top-1..top-7 stay active; top-0 expired
+      engine.handleMessage(topClients[i], JSON.stringify({ t: "move", x: 0.55, y: 0.55 }));
+    }
+    topClients[1].sent = [];
+    engine.handleMessage(coldClient, JSON.stringify({ t: "move", x: 0.33, y: 0.44 }));
+    expect(topClients[1].parsedFrames().some((f) => f.t === "move" && f.sid === "cold")).toBe(true);
 
     // Add peers on /zh until total room size > 64 -> move on / only fans out to same-route peers
     const zhPeers: MockCursorSocket[] = [];
     for (let i = 0; i < 60; i += 1) {
-      clock = 4_000 + i;
+      clock += 10;
       const ws = new MockCursorSocket();
       engine.acceptSocket(ws, { ipHash: `zh-ip-${i}`, sid: `zh-${i}` });
       engine.handleMessage(ws, JSON.stringify({ t: "hello", route: "/zh", section: "home" }));
@@ -336,16 +396,155 @@ describe("CursorRoomEngine & Durable Object Hibernation", () => {
     for (const ws of zhPeers) {
       ws.sent = [];
     }
-    topClients[0].sent = [];
+    topClients[1].sent = [];
 
-    // Ensure topClients[7] is in Top-8 for "/"
-    clock = 5_000;
+    clock += 50;
     engine.handleMessage(topClients[7], JSON.stringify({ t: "move", x: 0.6, y: 0.6 }));
-    expect(topClients[0].parsedFrames().some((f) => f.t === "move" && f.sid === "top-7")).toBe(
+    expect(topClients[1].parsedFrames().some((f) => f.t === "move" && f.sid === "top-7")).toBe(
       true,
     );
     for (const zhWs of zhPeers) {
       expect(zhWs.sent).toHaveLength(0);
     }
+  });
+});
+
+describe("PresenceWsClient View Transitions & silent degradation", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("cancels stale routeTimer on fast A -> B -> A navigation, stops moves when hidden, and degrades silently on close", () => {
+    vi.useFakeTimers();
+
+    const docListeners = new Map<string, Set<EventListener>>();
+    const winListeners = new Map<string, Set<EventListener>>();
+    const mockDocument = {
+      visibilityState: "visible" as DocumentVisibilityState,
+      querySelector: () => null,
+      getElementById: () => null,
+      addEventListener: (type: string, cb: EventListener) => {
+        if (!docListeners.has(type)) docListeners.set(type, new Set());
+        docListeners.get(type)!.add(cb);
+      },
+    };
+    const mockLocation = {
+      protocol: "https:",
+      host: "jsonlee12138.com",
+      pathname: "/",
+    };
+    const mockWindow = {
+      location: mockLocation,
+      innerWidth: 1280,
+      innerHeight: 720,
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+      clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      setInterval: globalThis.setInterval.bind(globalThis),
+      clearInterval: globalThis.clearInterval.bind(globalThis),
+      addEventListener: (type: string, cb: EventListener) => {
+        if (!winListeners.has(type)) winListeners.set(type, new Set());
+        winListeners.get(type)!.add(cb);
+      },
+    };
+
+    const createdSockets: MockBrowserWebSocket[] = [];
+    class MockBrowserWebSocket {
+      static CONNECTING = 0;
+      static OPEN = 1;
+      static CLOSING = 2;
+      static CLOSED = 3;
+
+      readyState = MockBrowserWebSocket.CONNECTING;
+      sent: string[] = [];
+      private readonly listeners = new Map<string, Set<(event: unknown) => void>>();
+
+      constructor(public readonly url: string) {
+        createdSockets.push(this);
+      }
+
+      addEventListener(type: string, cb: (event: unknown) => void): void {
+        if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+        this.listeners.get(type)!.add(cb);
+      }
+
+      send(data: string): void {
+        this.sent.push(data);
+      }
+
+      emit(type: string, event: unknown = {}): void {
+        for (const cb of this.listeners.get(type) ?? []) {
+          cb(event);
+        }
+      }
+    }
+
+    vi.stubGlobal("window", mockWindow);
+    vi.stubGlobal("document", mockDocument);
+    vi.stubGlobal("navigator", { userAgent: "Macintosh" });
+    vi.stubGlobal("WebSocket", MockBrowserWebSocket);
+
+    const client = new PresenceWsClient();
+    client.start();
+    expect(createdSockets).toHaveLength(1);
+
+    const ws = createdSockets[0];
+    ws.readyState = MockBrowserWebSocket.OPEN;
+    ws.emit("open");
+    ws.emit("message", {
+      data: JSON.stringify({
+        t: "welcome",
+        self: {
+          sid: "self1",
+          style: 0,
+          color: 0,
+          name: "Mac · Quiet Owl #10",
+          auth: false,
+          route: "/",
+          section: "home",
+          x: 0.5,
+          y: 0.5,
+        },
+        peers: [],
+        onlineCount: 80,
+      }),
+    });
+
+    ws.sent = [];
+
+    // Fast A (/) -> B (/products) -> A (/) within 250ms debounce must NOT send stale /products
+    mockLocation.pathname = "/products";
+    for (const cb of docListeners.get("astro:page-load") ?? []) cb(new Event("astro:page-load"));
+
+    vi.advanceTimersByTime(100);
+    mockLocation.pathname = "/";
+    for (const cb of docListeners.get("astro:page-load") ?? []) cb(new Event("astro:page-load"));
+
+    vi.advanceTimersByTime(300);
+    expect(ws.sent).toHaveLength(0);
+
+    // Hidden tab stops move frames immediately
+    mockDocument.visibilityState = "hidden";
+    for (const cb of docListeners.get("visibilitychange") ?? []) {
+      cb(new Event("visibilitychange"));
+    }
+    for (const cb of winListeners.get("pointermove") ?? []) {
+      cb({ clientX: 400, clientY: 300 } as unknown as Event);
+    }
+    vi.advanceTimersByTime(100);
+    expect(ws.sent).toHaveLength(0);
+
+    // onlineCount stays accurate on join/leave even when peers > 64 (absent from peersMap)
+    ws.emit("message", { data: JSON.stringify({ t: "leave", sid: "untracked-peer" }) });
+    expect(client.getSnapshot().onlineCount).toBe(79);
+
+    // Close degrades silently and schedules exponential backoff reconnect
+    ws.readyState = MockBrowserWebSocket.CLOSED;
+    ws.emit("close");
+    expect(client.getSnapshot().status).toBe("degraded");
+    expect(client.getSnapshot().onlineCount).toBe(0);
+
+    vi.advanceTimersByTime(1_300);
+    expect(createdSockets).toHaveLength(2);
   });
 });
