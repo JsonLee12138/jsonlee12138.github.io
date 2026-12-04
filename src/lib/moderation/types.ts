@@ -84,7 +84,7 @@ function stripUnsafeControlChars(value: string): string {
  */
 export function sanitizeUntrustedSegment(value: string): string {
   return stripUnsafeControlChars(value.replace(/\r\n?/g, "\n"))
-    .replace(/<\s*\/?\s*untrusted_comment\b[^>]*>/gi, "[stripped_tag]")
+    .replace(/<\s*(?:\/\s*)?untrusted_comment\b[^>]*>/gi, "[stripped_tag]")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 }
@@ -245,30 +245,31 @@ export async function postJsonWithTimeout(options: {
   secrets?: ReadonlyArray<string | undefined>;
   httpErrorLabel: string;
 }): Promise<unknown> {
-  const response = await runWithTimeout(
-    (signal) =>
-      options.fetchImpl(options.url, {
+  return runWithTimeout(
+    async (signal) => {
+      const response = await options.fetchImpl(options.url, {
         method: "POST",
         headers: options.headers,
         body: JSON.stringify(options.body),
         signal,
-      }),
+      });
+
+      if (!response.ok) {
+        const bodySnippet = await response.text().catch(() => "");
+        const sanitizedSnippet = sanitizeErrorMessage(bodySnippet, options.secrets);
+        throw new ModerationProviderError(
+          options.provider,
+          `${options.httpErrorLabel} HTTP ${response.status}: ${sanitizedSnippet}`,
+          { providerVersion: options.providerVersion, statusCode: response.status },
+        );
+      }
+
+      return response.json();
+    },
     options.timeoutMs,
     options.provider,
     options.providerVersion,
   );
-
-  if (!response.ok) {
-    const bodySnippet = await response.text().catch(() => "");
-    const sanitizedSnippet = sanitizeErrorMessage(bodySnippet, options.secrets);
-    throw new ModerationProviderError(
-      options.provider,
-      `${options.httpErrorLabel} HTTP ${response.status}: ${sanitizedSnippet}`,
-      { providerVersion: options.providerVersion, statusCode: response.status },
-    );
-  }
-
-  return response.json();
 }
 
 /**

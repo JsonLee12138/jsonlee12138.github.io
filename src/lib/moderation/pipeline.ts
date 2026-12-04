@@ -160,10 +160,13 @@ function collectEnvSecrets(env: BlogEnv): Array<string | undefined> {
   ];
 }
 
-function validateDecisionValue(result: ModerationResult): ModerationResult {
+function validateDecisionValue(
+  result: ModerationResult,
+  providerId: ModerationProviderName,
+): ModerationResult {
   if (!MODERATION_DECISIONS.includes(result.decision)) {
     throw new ModerationProviderError(
-      "openai_compatible",
+      providerId,
       `Unsupported moderation decision "${String(result.decision)}"`,
       { providerVersion: result.providerVersion },
     );
@@ -306,7 +309,7 @@ export async function runModerationPipeline(
     providerId = provider.id;
     providerVersion = provider.version;
     const rawResult = await provider.moderate(moderationInput);
-    moderated = validateDecisionValue(rawResult);
+    moderated = validateDecisionValue(rawResult, provider.id);
     providerVersion = moderated.providerVersion || providerVersion;
   } catch (err) {
     if (err instanceof ModerationProviderError) {
@@ -473,8 +476,15 @@ export async function rescueStaleQueuedComments(
 ): Promise<RescueStaleQueuedResult> {
   const db = requireDatabase(env);
   const now = (options.now ?? (() => new Date()))();
-  const staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_QUEUED_THRESHOLD_MS;
-  const limit = Math.max(1, Math.min(500, Math.trunc(options.limit ?? 100)));
+  const staleAfterMs =
+    options.staleAfterMs !== undefined &&
+    Number.isFinite(options.staleAfterMs) &&
+    options.staleAfterMs >= 0
+      ? options.staleAfterMs
+      : DEFAULT_STALE_QUEUED_THRESHOLD_MS;
+  const rawLimit =
+    options.limit !== undefined && Number.isFinite(options.limit) ? options.limit : 100;
+  const limit = Math.max(1, Math.min(500, Math.trunc(rawLimit)));
   const generateId = options.generateId ?? uuidv7;
   const secrets = collectEnvSecrets(env);
 
