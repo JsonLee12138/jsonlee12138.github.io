@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "listTitle": "Products — JsonLee",
+    "listDescription": "Indie software, local-first tools, and Everyday AI companions built by JsonLee.",
+    "detailTitle": "{name} — Products · JsonLee"
+  },
+  "list": {
+    "eyebrow": "INDIE SOFTWARE · PRODUCTS",
+    "title": "Crafted to serve everyday life.",
+    "description": "Local-first utilities, calm AI companions, cognitive memory engines, and source-distributed UI primitives — built in public with care.",
+    "countLabel": "{count} products",
+    "viewDetail": "View details"
+  },
+  "detail": {
+    "backToList": "Back to Products",
+    "highlightsHeading": "Core Highlights",
+    "overviewHeading": "Product Story",
+    "platformsLabel": "Platforms & Stack",
+    "publishedLabel": "Published",
+    "linksHeading": "Links",
+    "website": "Official Website",
+    "github": "GitHub Repository",
+    "download": "Download",
+    "docs": "Documentation"
+  },
+  "status": {
+    "released": "Released",
+    "beta": "Beta",
+    "building": "Building",
+    "archived": "Archived"
+  }
+}

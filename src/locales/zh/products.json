@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "listTitle": "自研产品 — JsonLee",
+    "listDescription": "JsonLee 独立打造的本地优先工具与日常 AI 软件矩阵。",
+    "detailTitle": "{name} — 自研产品 · JsonLee"
+  },
+  "list": {
+    "eyebrow": "独立软件 · 自研产品",
+    "title": "为日常生活安静服务而造。",
+    "description": "涵盖本地优先桌面效率工具、日常 AI 伴侣、认知记忆引擎与源码级 UI 组件体系——秉持克制设计与公开构建持续打磨。",
+    "countLabel": "共 {count} 款产品",
+    "viewDetail": "查看详情"
+  },
+  "detail": {
+    "backToList": "返回产品展厅",
+    "highlightsHeading": "核心亮点",
+    "overviewHeading": "产品理念与细节",
+    "platformsLabel": "支持平台与技术栈",
+    "publishedLabel": "发布日期",
+    "linksHeading": "相关链接",
+    "website": "官方网站",
+    "github": "GitHub 仓库",
+    "download": "下载安装",
+    "docs": "文档与包主页"
+  },
+  "status": {
+    "released": "已发布",
+    "beta": "公测中",
+    "building": "持续打磨中",
+    "archived": "已归档"
+  }
+}

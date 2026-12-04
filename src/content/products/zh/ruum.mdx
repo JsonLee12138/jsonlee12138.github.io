@@ -1,0 +1,39 @@
+---
+slug: ruum
+locale: zh
+name: Ruum
+tagline: 基于 Rust 与 GPUI 的跨平台快速磁盘分析与 Treemap 可视化清理伴侣。
+status: released
+order: 1
+featured: true
+category: 桌面效率
+platforms:
+  - macOS
+  - Linux
+  - Windows
+  - MCP
+links:
+  website: https://ruum.jsonlee12138.com/
+  github: https://github.com/JsonLee12138/Ruum
+screenshotDark: /images/products/ruum-dark.webp
+screenshotLight: /images/products/ruum-light.webp
+visualSlot:
+  type: css-specular
+  aspectRatio: 16/10
+highlights:
+  - Rust + GPUI 原生渲染，百万级文件也能秒开交互式 Treemap 空间视图
+  - 同时支持本地磁盘与远程 SSH 磁盘扫描，跨设备存储状态一目了然
+  - AI Watchdog 容量巡检，精准识别可安全回收的构建缓存与依赖残留
+  - 内置 MCP 服务端，可在桌面端或由编码 Agent 安全执行容量巡检与清理
+publishedAt: "2026-11-15"
+---
+
+## 为什么做 Ruum
+
+磁盘空间总是在不知不觉中被构建产物、依赖缓存、容器镜像与遗忘的归档填满，直到某个紧急时刻突然弹出“磁盘已满”。**Ruum** 希望把存储清理变成一种清晰、克制、零焦虑的日常可视化仪式，而不是临时抱佛脚的命令行翻找。
+
+## 原生速度与安全边界
+
+基于 Rust 与 GPU 加速的 GPUI 构建，Ruum 能将整块硬盘的文件分布瞬间渲染为流畅交互的 Treemap 矩形树图。无论是本机工作站还是通过 SSH 连接的远程主机，每一 GB 空间去向都直观可见。
+
+借助 AI Watchdog 容量巡检与内置 MCP 能力，Ruum 仅锁定可安全回收的缓存与构建产物，严格隔离个人文件——既可在桌面端一键清理，也能由你信任的本地 AI 助手安全协助完成日常空间维护。
