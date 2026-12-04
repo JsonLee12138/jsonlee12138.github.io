@@ -57,6 +57,21 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function sanitizeEmailSubjectSegment(value: string, maxLength: number): string {
+  let cleaned = "";
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code === 0x09 || code === 0x0a || code === 0x0d) {
+      cleaned += " ";
+    } else if (code <= 0x1f || code === 0x7f) {
+      continue;
+    } else {
+      cleaned += value[i];
+    }
+  }
+  return cleaned.replace(/\s+/g, " ").trim().slice(0, maxLength);
+}
+
 export function normalizeSiteOrigin(rawOrigin?: string): string {
   const candidate = (rawOrigin || DEFAULT_SITE_ORIGIN).trim();
   try {
@@ -326,7 +341,9 @@ export async function sendModerationAlertEmail(
     : "";
 
   const subjectPrefix = antiStormNoticeIncluded ? "[Anti-Storm 5/5] " : "";
-  const subject = `${subjectPrefix}[Moderation: ${notification.moderationState}] ${notification.contentSlug} — ${notification.authorName.slice(0, 48)}`;
+  const safeSubjectSlug = sanitizeEmailSubjectSegment(notification.contentSlug, 96);
+  const safeSubjectAuthor = sanitizeEmailSubjectSegment(notification.authorName, 48);
+  const subject = `${subjectPrefix}[Moderation: ${notification.moderationState}] ${safeSubjectSlug} — ${safeSubjectAuthor}`;
 
   const html = `<!doctype html>
 <html lang="en">

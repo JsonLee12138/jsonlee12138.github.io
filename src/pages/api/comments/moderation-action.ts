@@ -17,7 +17,9 @@ const ACTION_SECURITY_HEADERS: Record<string, string> = {
   "Referrer-Policy": "no-referrer",
   "X-Robots-Tag": "noindex",
   "X-Content-Type-Options": "nosniff",
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'",
+  "X-Frame-Options": "DENY",
+  "Content-Security-Policy":
+    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
 };
 
 function htmlResponse(html: string, status: number): Response {
@@ -192,7 +194,11 @@ function prefersJson(request: Request): boolean {
 async function parsePostBody(request: Request): Promise<Partial<EmailActionPostInput>> {
   const contentType = (request.headers.get("Content-Type") ?? "").toLowerCase();
   if (contentType.includes("application/json")) {
-    const parsed = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const raw = await request.json().catch(() => null);
+    const parsed =
+      raw !== null && typeof raw === "object" && !Array.isArray(raw)
+        ? (raw as Record<string, unknown>)
+        : {};
     return {
       tid: typeof parsed.tid === "string" ? parsed.tid : undefined,
       commentId: typeof parsed.commentId === "string" ? parsed.commentId : undefined,

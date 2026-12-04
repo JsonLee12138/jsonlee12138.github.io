@@ -432,10 +432,13 @@ describe("JSO-437: Resend email delivery, HTML escaping, and 5/hr + 40/day anti-
 
         const notif: ModerationHumanNotification = {
           commentId: cid,
-          contentSlug: "weekly/issue-01",
+          contentSlug: i === 1 ? "weekly/issue-01\r\nBcc: evil@example.com" : "weekly/issue-01",
           locale: "en",
           authorType: "anonymous",
-          authorName: `Mallory <script>alert(${i})</script>`,
+          authorName:
+            i === 1
+              ? "Mallory\r\nInjected-Header: 1 <script>alert(1)</script>"
+              : `Mallory <script>alert(${i})</script>`,
           body: `Hello <img src=x onerror=alert('xss')> & "quote"`,
           createdAt: new Date(currentMs).toISOString(),
           moderationState: "need_human",
@@ -463,6 +466,7 @@ describe("JSO-437: Resend email delivery, HTML escaping, and 5/hr + 40/day anti-
       }
 
       expect(sentRequests).toHaveLength(5);
+      expect(sentRequests[0].subject).not.toMatch(/[\r\n]/);
       expect(sentRequests[0].html).not.toContain("<script>");
       expect(sentRequests[0].html).not.toContain("<img ");
       expect(sentRequests[0].html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -595,6 +599,8 @@ describe("JSO-437: Two-stage HMAC email action + claim_id atomic batch + concurr
         expect(getRes.headers.get("Cache-Control")).toBe("no-store");
         expect(getRes.headers.get("Referrer-Policy")).toBe("no-referrer");
         expect(getRes.headers.get("X-Robots-Tag")).toBe("noindex");
+        expect(getRes.headers.get("X-Frame-Options")).toBe("DENY");
+        expect(getRes.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
         const html = await getRes.text();
         expect(html).not.toContain("<script>alert(1)</script>");
         confirmFields = extractHiddenInputs(html);
@@ -618,6 +624,22 @@ describe("JSO-437: Two-stage HMAC email action + claim_id atomic batch + concurr
       const badGet = await handleModerationActionGet(new Request(badSigUrl.toString()), env);
       expect(badGet.status).toBe(403);
       expect(badGet.headers.get("Cache-Control")).toBe("no-store");
+
+      // JSON literal `null` body -> 403 (never 500 TypeError)
+      const jsonNullPost = await handleModerationActionPost(
+        new Request("https://jsonlee12138.com/api/comments/moderation-action", {
+          method: "POST",
+          headers: {
+            Origin: "https://jsonlee12138.com",
+            "Content-Type": "application/json",
+          },
+          body: "null",
+        }),
+        env,
+        { now: () => new Date("2026-12-04T10:02:30.000Z") },
+      );
+      expect(jsonNullPost.status).toBe(403);
+      expect(jsonNullPost.headers.get("X-Frame-Options")).toBe("DENY");
 
       // Cross-origin POST -> 403
       const crossOriginPost = await handleModerationActionPost(
@@ -852,6 +874,104 @@ describe("JSO-437: Two-stage HMAC email action + claim_id atomic batch + concurr
       expect(auditRows).toEqual([
         { action: "email_moderation_deleted", actor_type: "owner_email" },
       ]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("enforces cross-action mutual exclusion when sibling approve and delete links race concurrently", async () => {
+    const sqlite = createMigratedSqliteDb();
+    try {
+      const baseEnv = createBaseEnv(sqlite);
+      const commentId = seedComment(sqlite, { moderationState: "need_human" });
+
+      const sendRes = await sendModerationAlertEmail(
+        {
+          commentId,
+          contentSlug: "essays/sibling-race",
+          locale: "en",
+          authorType: "anonymous",
+          authorName: "SiblingRacer",
+          body: "Cross-action race",
+          createdAt: "2026-12-04T10:00:00.000Z",
+          moderationState: "need_human",
+          reason: "Race",
+          confidence: 0.5,
+          source: "ai_pipeline",
+        },
+        baseEnv,
+        {
+          fetch: async () =>
+            new Response(JSON.stringify({ id: "email_sibling_race" }), { status: 200 }),
+          now: () => new Date("2026-12-04T10:01:00.000Z"),
+        },
+      );
+
+      const [approveInspect, deleteInspect] = await Promise.all([
+        inspectEmailModerationAction(
+          Object.fromEntries(new URL(sendRes.actionUrls!.approve).searchParams.entries()),
+          baseEnv,
+          { now: () => new Date("2026-12-04T10:02:00.000Z") },
+        ),
+        inspectEmailModerationAction(
+          Object.fromEntries(new URL(sendRes.actionUrls!.delete).searchParams.entries()),
+          baseEnv,
+          { now: () => new Date("2026-12-04T10:02:00.000Z") },
+        ),
+      ]);
+      expect(approveInspect.ok).toBe(true);
+      expect(deleteInspect.ok).toBe(true);
+      if (!approveInspect.ok || !deleteInspect.ok) {
+        throw new Error("Expected both sibling inspections to succeed");
+      }
+
+      let waiters = 0;
+      let releaseBarrier: (() => void) | undefined;
+      const barrier = new Promise<void>((res) => {
+        releaseBarrier = res;
+      });
+
+      const racingAdapter = createD1Adapter(sqlite, {
+        async beforeStatementRun(sql) {
+          if (sql.includes("UPDATE moderation_action_tokens") && sql.includes("SET used_at")) {
+            waiters += 1;
+            if (waiters === 2 && releaseBarrier) {
+              releaseBarrier();
+            }
+            await barrier;
+          }
+        },
+      });
+      const racingEnv: BlogEnv = { ...baseEnv, DB: racingAdapter };
+
+      const [resApprove, resDelete] = await Promise.all([
+        executeEmailModerationAction(approveInspect.payload, racingEnv, {
+          now: () => new Date("2026-12-04T10:02:05.000Z"),
+        }),
+        executeEmailModerationAction(deleteInspect.payload, racingEnv, {
+          now: () => new Date("2026-12-04T10:02:05.000Z"),
+        }),
+      ]);
+
+      const statuses = [resApprove.status, resDelete.status].sort((a, b) => a - b);
+      expect(statuses).toEqual([200, 410]);
+
+      const auditRows = sqlite
+        .prepare("SELECT action, actor_type FROM audit_logs WHERE target_id = ?")
+        .all(commentId) as Array<{ action: string; actor_type: string }>;
+      expect(auditRows).toHaveLength(1);
+
+      const tokens = sqlite
+        .prepare(
+          "SELECT action, used_at, revoked_at FROM moderation_action_tokens WHERE comment_id = ?",
+        )
+        .all(commentId) as Array<{
+        action: string;
+        used_at: string | null;
+        revoked_at: string | null;
+      }>;
+      expect(tokens.filter((t) => t.used_at !== null)).toHaveLength(1);
+      expect(tokens.filter((t) => t.revoked_at !== null)).toHaveLength(2);
     } finally {
       sqlite.close();
     }
