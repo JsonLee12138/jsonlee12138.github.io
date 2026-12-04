@@ -19,6 +19,9 @@ export interface BlogEnv {
   // Moderation & scheduled digest configuration
   MODERATION_PROVIDER?: ModerationProvider;
   LLM_PROVIDER_MODE?: "workers_ai" | "openai_compatible";
+  OPENAI_MODERATION_BASE_URL?: string;
+  OPENAI_MODERATION_API_KEY?: string;
+  OPENAI_MODERATION_MODEL?: string;
   OPENAI_COMPATIBLE_BASE_URL?: string;
   OPENAI_COMPATIBLE_API_KEY?: string;
   OPENAI_COMPATIBLE_MODEL?: string;
