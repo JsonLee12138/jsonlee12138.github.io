@@ -285,8 +285,8 @@
   touch-action: none;
 }
 
-/* Platinum 3D beveled button & inset well */
-.mac-btn {
+/* Platinum 3D beveled button & inset well (zero-specificity :where() allows utility overrides) */
+:where(.mac-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -310,25 +310,11 @@
     color 120ms ease;
 }
 
-.mac-btn:hover {
+:where(.mac-btn:hover) {
   background-color: var(--bg-canvas);
 }
 
-.mac-btn:active,
-.mac-btn[aria-pressed="true"],
-.mac-btn[data-active="true"] {
-  background-color: var(--plat-recess);
-  box-shadow:
-    inset 1px 1px 0 var(--plat-shadow),
-    inset -1px -1px 0 var(--plat-highlight);
-}
-
-.mac-btn:focus-visible {
-  outline: 2px solid var(--accent-editorial);
-  outline-offset: 1px;
-}
-
-.mac-btn-primary {
+:where(.mac-btn-primary) {
   box-shadow:
     inset 1px 1px 0 var(--plat-highlight),
     inset -1px -1px 0 var(--plat-shadow),
@@ -336,7 +322,21 @@
     0 0 0 3px var(--plat-frame);
 }
 
-.mac-inset {
+:where(.mac-btn:active),
+:where(.mac-btn[aria-pressed="true"]),
+:where(.mac-btn[data-active="true"]) {
+  background-color: var(--plat-recess);
+  box-shadow:
+    inset 1px 1px 0 var(--plat-shadow),
+    inset -1px -1px 0 var(--plat-highlight);
+}
+
+:where(.mac-btn:focus-visible) {
+  outline: 2px solid var(--accent-editorial);
+  outline-offset: 1px;
+}
+
+:where(.mac-inset) {
   background-color: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--plat-shadow);
@@ -493,7 +493,7 @@ html[data-theme="dark"][data-desktop-pattern="teal-weave"] .mac-desktop-surface 
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 82px;
+  width: 96px;
   padding: 6px 4px;
   border: 1px solid transparent;
   border-radius: 2px;
@@ -516,7 +516,8 @@ html[data-theme="dark"][data-desktop-pattern="teal-weave"] .mac-desktop-surface 
   font-size: 11px;
   font-weight: 500;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .mac-desktop-icon:focus-visible {

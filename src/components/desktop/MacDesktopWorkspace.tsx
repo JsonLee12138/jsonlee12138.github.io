@@ -60,9 +60,9 @@ const CURSOR_SECTION_BY_WINDOW: Record<DesktopWindowId, string> = {
 };
 
 const CARD_SCALE_TARGET_WIDTH: Record<CardScale, number> = {
-  real: 404,
-  standard: 490,
-  large: 548,
+  real: 420,
+  standard: 510,
+  large: 564,
 };
 
 function resolveWindowTitle(t: TranslateFn<LocaleResourceTree>, id: DesktopWindowId): string {
@@ -493,26 +493,23 @@ export function MacDesktopWorkspace({
             </div>
           </section>
 
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                data-mobile-pattern-btn="true"
-                onClick={handleCyclePatternMobile}
-                className="mac-btn px-2.5 py-1 font-mono text-[11px]"
-              >
-                {t("common.os.controlStrip.patternButton")}
-              </button>
-              <button
-                type="button"
-                data-mobile-boot-btn="true"
-                onClick={(event) => dispatchReplayBoot(event.currentTarget)}
-                className="mac-btn px-2.5 py-1 font-mono text-[11px]"
-              >
-                {t("common.os.controlStrip.bootButton")}
-              </button>
-            </div>
-
+          <div className="mt-auto flex flex-wrap items-center justify-start gap-1.5 pr-16 pt-1">
+            <button
+              type="button"
+              data-mobile-pattern-btn="true"
+              onClick={handleCyclePatternMobile}
+              className="mac-btn px-2.5 py-1 font-mono text-[11px]"
+            >
+              {t("common.os.controlStrip.patternButton")}
+            </button>
+            <button
+              type="button"
+              data-mobile-boot-btn="true"
+              onClick={(event) => dispatchReplayBoot(event.currentTarget)}
+              className="mac-btn px-2.5 py-1 font-mono text-[11px]"
+            >
+              {t("common.os.controlStrip.bootButton")}
+            </button>
             <button
               type="button"
               data-mobile-trash-btn="true"

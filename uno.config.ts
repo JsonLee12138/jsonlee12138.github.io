@@ -1,6 +1,11 @@
 import { defineConfig, presetWind4, transformerDirectives } from "unocss";
 
 export default defineConfig({
+  content: {
+    pipeline: {
+      include: [/\.(vue|svelte|[jt]sx|mdx?|astro|html)($|\?)/, /src\/components\/.*\.ts($|\?)/],
+    },
+  },
   presets: [presetWind4()],
   transformers: [transformerDirectives()],
   theme: {

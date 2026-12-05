@@ -745,120 +745,135 @@ export function BusinessCard({
       </section>
 
       {showControls ? (
-        <div
-          role="toolbar"
-          aria-label={t("card.controls.toolbarLabel")}
-          className={`flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-full border backdrop-blur-xl shadow-lg text-xs max-w-full ${controlPillTone}`}
-        >
+        <div className={`w-full ${layout.widthClass} flex justify-center`}>
           <div
-            role="group"
-            aria-label={t("card.controls.scaleLabel")}
-            className="flex items-center gap-0.5"
+            role="toolbar"
+            aria-label={t("card.controls.toolbarLabel")}
+            className={`w-fit max-w-full flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1.5 px-2 py-1.5 rounded-2xl border backdrop-blur-xl shadow-lg text-[11px] leading-tight ${controlPillTone}`}
           >
-            <span className="inline-flex items-center opacity-70 pl-1 pr-0.5" aria-hidden="true">
-              <CardScaleGlyph className="w-3.5 h-3.5" />
-            </span>
-            <button
-              type="button"
-              data-scale-option="real"
-              aria-pressed={clamped.cardScale === "real"}
-              onClick={() => handleScaleSelect("real")}
-              className={`px-2 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                clamped.cardScale === "real" ? activeBtnTone : idleBtnTone
-              }`}
+            <div
+              role="group"
+              aria-label={t("card.controls.scaleLabel")}
+              className="flex items-center gap-0.5 shrink-0"
             >
-              {t("card.controls.scaleReal")}
-            </button>
-            <button
-              type="button"
-              data-scale-option="standard"
-              aria-pressed={clamped.cardScale === "standard"}
-              onClick={() => handleScaleSelect("standard")}
-              className={`px-2 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                clamped.cardScale === "standard" ? activeBtnTone : idleBtnTone
-              }`}
-            >
-              {t("card.controls.scaleStandard")}
-            </button>
-            <button
-              type="button"
-              data-scale-option="large"
-              aria-pressed={clamped.cardScale === "large"}
-              onClick={() => handleScaleSelect("large")}
-              className={`px-2 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                clamped.cardScale === "large" ? activeBtnTone : idleBtnTone
-              }`}
-            >
-              {t("card.controls.scaleLarge")}
-            </button>
-          </div>
-
-          <div className="h-3.5 w-px bg-current opacity-15 shrink-0" aria-hidden="true" />
-
-          <div
-            role="group"
-            aria-label={t("card.controls.toneLabel")}
-            className="flex items-center gap-0.5"
-          >
-            <button
-              type="button"
-              data-tone-option="auto"
-              aria-pressed={clamped.surfaceTone === "auto"}
-              onClick={() => setToneOverride("auto")}
-              className={`px-2 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                clamped.surfaceTone === "auto" ? activeBtnTone : idleBtnTone
-              }`}
-            >
-              {t("card.controls.toneAuto")}
-            </button>
-            <button
-              type="button"
-              data-tone-option="dark"
-              aria-pressed={clamped.surfaceTone === "dark"}
-              onClick={() => setToneOverride("dark")}
-              className={`px-2 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                clamped.surfaceTone === "dark" ? activeBtnTone : idleBtnTone
-              }`}
-            >
-              {t("card.controls.toneDark")}
-            </button>
-            <button
-              type="button"
-              data-tone-option="light"
-              aria-pressed={clamped.surfaceTone === "light"}
-              onClick={() => setToneOverride("light")}
-              className={`px-2 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                clamped.surfaceTone === "light" ? activeBtnTone : idleBtnTone
-              }`}
-            >
-              {t("card.controls.toneLight")}
-            </button>
-          </div>
-
-          <div className="h-3.5 w-px bg-current opacity-15 shrink-0" aria-hidden="true" />
-
-          <div className="flex items-center gap-1">
-            <label
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${idleBtnTone}`}
-            >
-              <PhotoGlyph className="w-3.5 h-3.5" />
-              <span>
-                {clamped.hasCustomBg ? t("card.controls.changeBg") : t("card.controls.uploadBg")}
+              <span
+                className="inline-flex items-center opacity-70 pl-0.5 pr-0.5"
+                aria-hidden="true"
+              >
+                <CardScaleGlyph className="w-3 h-3" />
               </span>
-              <input type="file" accept="image/*" onChange={handleBgUpload} className="sr-only" />
-            </label>
-            {clamped.hasCustomBg ? (
               <button
                 type="button"
-                data-clear-bg="true"
-                aria-label={t("card.controls.clearBg")}
-                title={t("card.controls.clearBg")}
-                onClick={handleClearBg}
-                className="w-5 h-5 rounded-full inline-flex items-center justify-center bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 transition-colors cursor-pointer"
+                data-scale-option="real"
+                aria-pressed={clamped.cardScale === "real"}
+                onClick={() => handleScaleSelect("real")}
+                className={`px-1.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  clamped.cardScale === "real" ? activeBtnTone : idleBtnTone
+                }`}
               >
-                <CloseGlyph className="w-3 h-3" />
+                {t("card.controls.scaleReal")}
               </button>
-            ) : null}
+              <button
+                type="button"
+                data-scale-option="standard"
+                aria-pressed={clamped.cardScale === "standard"}
+                onClick={() => handleScaleSelect("standard")}
+                className={`px-1.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  clamped.cardScale === "standard" ? activeBtnTone : idleBtnTone
+                }`}
+              >
+                {t("card.controls.scaleStandard")}
+              </button>
+              <button
+                type="button"
+                data-scale-option="large"
+                aria-pressed={clamped.cardScale === "large"}
+                onClick={() => handleScaleSelect("large")}
+                className={`px-1.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  clamped.cardScale === "large" ? activeBtnTone : idleBtnTone
+                }`}
+              >
+                {t("card.controls.scaleLarge")}
+              </button>
+            </div>
+
+            <div
+              className={
+                layout.isReal ? "hidden" : "hidden sm:block h-3 w-px bg-current opacity-15 shrink-0"
+              }
+              aria-hidden="true"
+            />
+
+            <div
+              role="group"
+              aria-label={t("card.controls.toneLabel")}
+              className="flex items-center gap-0.5 shrink-0"
+            >
+              <button
+                type="button"
+                data-tone-option="auto"
+                aria-pressed={clamped.surfaceTone === "auto"}
+                onClick={() => setToneOverride("auto")}
+                className={`px-1.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  clamped.surfaceTone === "auto" ? activeBtnTone : idleBtnTone
+                }`}
+              >
+                {t("card.controls.toneAuto")}
+              </button>
+              <button
+                type="button"
+                data-tone-option="dark"
+                aria-pressed={clamped.surfaceTone === "dark"}
+                onClick={() => setToneOverride("dark")}
+                className={`px-1.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  clamped.surfaceTone === "dark" ? activeBtnTone : idleBtnTone
+                }`}
+              >
+                {t("card.controls.toneDark")}
+              </button>
+              <button
+                type="button"
+                data-tone-option="light"
+                aria-pressed={clamped.surfaceTone === "light"}
+                onClick={() => setToneOverride("light")}
+                className={`px-1.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  clamped.surfaceTone === "light" ? activeBtnTone : idleBtnTone
+                }`}
+              >
+                {t("card.controls.toneLight")}
+              </button>
+            </div>
+
+            <div
+              className={
+                layout.isReal ? "hidden" : "hidden sm:block h-3 w-px bg-current opacity-15 shrink-0"
+              }
+              aria-hidden="true"
+            />
+
+            <div className="flex items-center gap-1 shrink-0">
+              <label
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${idleBtnTone}`}
+              >
+                <PhotoGlyph className="w-3 h-3" />
+                <span>
+                  {clamped.hasCustomBg ? t("card.controls.changeBg") : t("card.controls.uploadBg")}
+                </span>
+                <input type="file" accept="image/*" onChange={handleBgUpload} className="sr-only" />
+              </label>
+              {clamped.hasCustomBg ? (
+                <button
+                  type="button"
+                  data-clear-bg="true"
+                  aria-label={t("card.controls.clearBg")}
+                  title={t("card.controls.clearBg")}
+                  onClick={handleClearBg}
+                  className="w-5 h-5 rounded-full inline-flex items-center justify-center bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 transition-colors cursor-pointer"
+                >
+                  <CloseGlyph className="w-3 h-3" />
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
       ) : null}

@@ -43,6 +43,7 @@ import {
 import { pickNamespaceMessages } from "../src/i18n";
 import enCard from "../src/locales/en/card.json";
 import zhCard from "../src/locales/zh/card.json";
+import unoConfig from "../uno.config";
 
 const root = resolve(import.meta.dirname, "..");
 
@@ -1103,5 +1104,41 @@ describe("BusinessCard SSR, privacy iron rule, drag freeze, Portal QR modal & fo
     expect(css).toContain(".guard-light-text");
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(DEFAULT_CARD_APPEARANCE.cardBlur).toBe(20);
+  });
+
+  it("configures UnoCSS content.pipeline.include to scan src/components/**/*.ts so card-layout.ts utilities are extracted", () => {
+    const pipeline = unoConfig.content?.pipeline;
+    expect(pipeline).toBeDefined();
+    expect(pipeline).not.toBe(false);
+
+    const includePatterns =
+      pipeline && typeof pipeline === "object" && "include" in pipeline
+        ? Array.isArray(pipeline.include)
+          ? pipeline.include
+          : pipeline.include
+            ? [pipeline.include]
+            : []
+        : [];
+    expect(includePatterns.length).toBeGreaterThanOrEqual(2);
+
+    const matchesPath = (targetPath: string) =>
+      includePatterns.some((pattern) =>
+        pattern instanceof RegExp
+          ? pattern.test(targetPath)
+          : typeof pattern === "string"
+            ? targetPath.includes(pattern)
+            : false,
+      );
+
+    expect(matchesPath("src/components/card/card-layout.ts")).toBe(true);
+    expect(matchesPath("/abs/path/src/components/card/card-layout.ts?astro")).toBe(true);
+    expect(matchesPath("src/components/desktop/MacDesktopWorkspace.tsx")).toBe(true);
+    expect(matchesPath("src/layouts/BaseLayout.astro")).toBe(true);
+
+    const unoSource = readFileSync(resolve(root, "uno.config.ts"), "utf8");
+    expect(unoSource).toContain("content:");
+    expect(unoSource).toContain("pipeline:");
+    expect(unoSource).toContain("include:");
+    expect(unoSource).toContain("src\\/components\\/.*\\.ts");
   });
 });

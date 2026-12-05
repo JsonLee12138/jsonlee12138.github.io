@@ -58,8 +58,8 @@ interface WindowSpec {
 
 const WINDOW_SPECS: Record<DesktopWindowId, WindowSpec> = {
   card: {
-    defaultWidth: 490,
-    defaultHeight: 334,
+    defaultWidth: 510,
+    defaultHeight: 392,
     minWidth: 360,
     minHeight: 248,
   },
@@ -175,12 +175,12 @@ function computeDefaultWindowRect(id: DesktopWindowId, viewport: DesktopViewport
 
   switch (id) {
     case "card": {
-      rawX = Math.max(24, Math.min(viewport.width * 0.12, viewport.width - width - 24));
-      rawY = Math.max(24, Math.min(viewport.height * 0.14, viewport.height - height - 48));
+      rawX = Math.max(24, Math.min(viewport.width * 0.06, viewport.width - width - 24));
+      rawY = Math.max(24, Math.min(viewport.height * 0.12, viewport.height - height - 48));
       break;
     }
     case "finder": {
-      rawX = Math.max(36, Math.min(viewport.width - width - 110, viewport.width * 0.44));
+      rawX = Math.max(36, Math.min(viewport.width - width - 130, viewport.width * 0.45));
       rawY = Math.max(52, Math.min(viewport.height - height - 52, viewport.height * 0.34));
       break;
     }
