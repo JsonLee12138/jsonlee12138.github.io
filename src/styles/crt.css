@@ -19,7 +19,7 @@ html[data-boot-active="1"] {
   overflow: hidden;
   background-color: #171610;
   color: #f4f1e6;
-  font-family: var(--font-mono);
+  font-family: var(--font-grotesk);
   user-select: none;
   touch-action: none;
   outline: none;
@@ -27,7 +27,7 @@ html[data-boot-active="1"] {
   transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Final reveal handoff into live Editorial OS once GPU zoom fills viewport */
+/* Final reveal handoff into live Platinum desktop once GPU zoom fills viewport */
 .crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] {
   opacity: 0;
   transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1) 430ms;
@@ -157,7 +157,7 @@ html[data-boot-active="1"] {
   opacity: 1;
 }
 
-/* Recessed curved CRT screen cavity — all tube luminance, scanlines, and BIOS live strictly inside overflow:hidden */
+/* Recessed curved CRT screen cavity — all tube luminance, scanlines, and Mac splash live strictly inside overflow:hidden */
 .crt-screen-cavity {
   position: absolute;
   overflow: hidden;
@@ -167,17 +167,26 @@ html[data-boot-active="1"] {
   pointer-events: none;
 }
 
+/* Vintage Macintosh desktop glow matching var(--desktop-bg) inside powered-on CRT glass */
 .crt-screen-phosphor {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background-color: #0d120e;
-  background-image: radial-gradient(
-    ellipse at 50% 46%,
-    rgba(88, 217, 168, 0.14) 0%,
-    rgba(24, 38, 29, 0.72) 56%,
-    rgba(11, 15, 12, 0.96) 100%
-  );
+  background-color: var(--desktop-bg);
+  background-image:
+    radial-gradient(
+      ellipse at 50% 45%,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.04) 55%,
+      rgba(8, 12, 24, 0.36) 100%
+    ),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.06) 0px,
+      rgba(255, 255, 255, 0.06) 2px,
+      transparent 2px,
+      transparent 6px
+    );
   opacity: 0;
   transition: opacity 220ms ease-out;
 }
@@ -203,20 +212,20 @@ html[data-boot-active="1"] {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(116, 232, 186, 0.78) 18%,
-    #f6fff9 50%,
-    rgba(116, 232, 186, 0.78) 82%,
+    rgba(158, 178, 255, 0.8) 18%,
+    #ffffff 50%,
+    rgba(158, 178, 255, 0.8) 82%,
     transparent 100%
   );
   box-shadow:
-    0 0 14px rgba(116, 232, 186, 0.85),
-    0 0 32px rgba(88, 217, 168, 0.4);
+    0 0 14px rgba(158, 178, 255, 0.85),
+    0 0 32px rgba(90, 109, 154, 0.45);
   opacity: 0;
   pointer-events: none;
 }
 
 .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-screen-beam {
-  animation: crt-beam-bloom 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: crt-beam-bloom 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Subtle CRT scanlines + cathode tube corner falloff — confined strictly to screen cavity and retired during zoom */
@@ -228,18 +237,18 @@ html[data-boot-active="1"] {
   background-image:
     repeating-linear-gradient(
       to bottom,
-      rgba(255, 255, 255, 0.024) 0px,
-      rgba(255, 255, 255, 0.024) 1px,
-      rgba(0, 0, 0, 0.34) 1px,
-      rgba(0, 0, 0, 0.34) 3px
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      rgba(0, 0, 0, 0.22) 1px,
+      rgba(0, 0, 0, 0.22) 3px
     ),
-    radial-gradient(ellipse at 50% 48%, transparent 60%, rgba(5, 8, 6, 0.68) 100%);
+    radial-gradient(ellipse at 50% 48%, transparent 62%, rgba(6, 9, 18, 0.5) 100%);
   opacity: 0;
   transition: opacity 240ms ease-out;
 }
 
 .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-screen-scanlines {
-  opacity: 0.64;
+  opacity: 0.42;
 }
 
 .crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-screen-scanlines {
@@ -254,8 +263,8 @@ html[data-boot-active="1"] {
   pointer-events: none;
   border-radius: inherit;
   box-shadow:
-    inset 0 0 18px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 rgba(255, 250, 235, 0.05);
+    inset 0 0 18px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 250, 235, 0.06);
   opacity: 1;
   transition: opacity 260ms ease-out;
 }
@@ -264,178 +273,162 @@ html[data-boot-active="1"] {
   opacity: 0;
 }
 
-/* Proportional retro-editorial BIOS POST readout scaled cleanly in cqi units */
-.crt-bios-stage {
+/* Centered Mac OS 8/9 Platinum "Welcome to JsonOS" boot splash scaled entirely in cqi units */
+.crt-mac-stage {
   position: relative;
   z-index: 3;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  padding: 5.5cqi 6.5cqi;
-  color: #dce5dc;
+  padding: 7cqi 8cqi;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-mac-stage {
+  opacity: 1;
+}
+
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-mac-stage {
   opacity: 0;
   transition: opacity 200ms ease-out;
 }
 
-.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-stage {
-  opacity: 1;
-}
-
-.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-bios-stage {
-  opacity: 0;
-  transition: opacity 220ms ease-out;
-}
-
-.crt-bios-header {
+.crt-mac-splash {
+  width: 82cqi;
+  max-width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 0.9cqi;
-  padding-bottom: 2.2cqi;
-  border-bottom: 1px solid rgba(116, 232, 186, 0.2);
-}
-
-.crt-bios-badge-row {
-  display: flex;
   align-items: center;
-  gap: 1.6cqi;
-  font-size: clamp(7.5px, 2.2cqi, 14px);
-  line-height: 1.2;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: #b7c8bc;
+  text-align: center;
+  gap: 2.6cqi;
+  padding: 5.2cqi 6cqi 4.8cqi;
+  background-color: var(--plat-face);
+  color: var(--text-primary);
+  border: clamp(1px, 0.4cqi, 2px) solid var(--plat-frame);
+  border-radius: 0.6cqi;
+  box-shadow:
+    inset 1px 1px 0 var(--plat-highlight),
+    inset -1px -1px 0 var(--plat-shadow),
+    0 0 0 clamp(1.5px, 0.55cqi, 3px) var(--plat-face),
+    0 0 0 clamp(2.5px, 0.9cqi, 4.5px) var(--plat-frame),
+    0 2.5cqi 5cqi rgba(0, 0, 0, 0.36);
+  transform: scale(0.97);
+  opacity: 0;
 }
 
-.crt-bios-dot {
-  width: clamp(4px, 1.35cqi, 8px);
-  height: clamp(4px, 1.35cqi, 8px);
-  border-radius: 9999px;
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-mac-splash {
+  animation: crt-mac-splash-reveal 200ms cubic-bezier(0.22, 1, 0.36, 1) 70ms forwards;
+}
+
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-mac-splash {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.crt-happy-mac {
+  display: block;
+  width: 14.5cqi;
+  height: 14.5cqi;
+  min-width: 22px;
+  min-height: 22px;
+  max-width: 64px;
+  max-height: 64px;
   flex-shrink: 0;
-  background-color: #58d9a8;
-  box-shadow: 0 0 8px rgba(88, 217, 168, 0.85);
 }
 
-.crt-bios-substatus {
-  font-size: clamp(6.8px, 1.85cqi, 12px);
-  line-height: 1.25;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(154, 218, 190, 0.82);
-}
-
-.crt-bios-lines {
+.crt-mac-copy {
   display: flex;
   flex-direction: column;
-  gap: 1.9cqi;
+  align-items: center;
+  gap: 1.1cqi;
+}
+
+.crt-mac-title {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: clamp(8px, 2.55cqi, 16.5px);
-  line-height: 1.38;
-  color: #dde5dd;
+  font-family: var(--font-display);
+  font-size: clamp(10px, 6.2cqi, 32px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
 }
 
-.crt-bios-line {
-  opacity: 0;
-  transform: translateY(2px);
+.crt-mac-subtitle {
+  margin: 0;
+  font-family: var(--font-grotesk);
+  font-size: clamp(6.5px, 2.4cqi, 13px);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-secondary);
 }
 
-.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-line {
-  animation: crt-line-reveal 160ms ease-out forwards;
-}
-
-.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-bios-line {
-  opacity: 1;
-  transform: none;
-}
-
-.crt-bios-line:nth-child(1) {
-  animation-delay: 140ms;
-}
-
-.crt-bios-line:nth-child(2) {
-  animation-delay: 320ms;
-  color: #c5d4c8;
-}
-
-.crt-bios-line:nth-child(3) {
-  animation-delay: 540ms;
-  color: #74e8ba;
-  text-shadow: 0 0 10px rgba(88, 217, 168, 0.28);
-}
-
-.crt-bios-line:nth-child(4) {
-  animation-delay: 780ms;
-}
-
-.crt-bios-cursor {
-  display: inline-block;
-  width: 0.55ch;
-  height: 0.95em;
-  margin-left: 0.35ch;
-  vertical-align: -0.12em;
-  background-color: #74e8ba;
-  animation: crt-cursor-blink 640ms steps(2, start) infinite;
-}
-
-.crt-bios-footer {
+.crt-mac-progress-wrap {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 1.3cqi;
-  padding-top: 1.8cqi;
-  border-top: 1px solid rgba(116, 232, 186, 0.14);
-  opacity: 0;
+  align-items: center;
+  gap: 1.5cqi;
+  margin-top: 0.6cqi;
 }
 
-.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-footer {
-  animation: crt-line-reveal 180ms ease-out 880ms forwards;
-}
-
-.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-bios-footer {
-  opacity: 1;
-  transform: none;
-}
-
-.crt-bios-entering {
-  font-size: clamp(7px, 1.95cqi, 12.5px);
-  line-height: 1.2;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #9ddbc2;
-}
-
-.crt-bios-progress-track {
-  width: 100%;
-  height: clamp(2px, 0.55cqi, 3.5px);
-  border-radius: 9999px;
-  background-color: rgba(116, 232, 186, 0.16);
+.crt-mac-progress-track {
+  width: 84%;
+  height: clamp(6px, 2.8cqi, 13px);
+  box-sizing: border-box;
+  background-color: var(--plat-recess);
+  border: 1px solid var(--plat-frame);
+  box-shadow:
+    inset 1px 1px 0 var(--plat-shadow),
+    inset -1px -1px 0 var(--plat-highlight);
   overflow: hidden;
 }
 
-.crt-bios-progress-fill {
+/* Iconic Mac OS 8/9 blue-and-white diagonal barber-pole striped progress bar */
+.crt-mac-progress-bar {
   width: 100%;
   height: 100%;
-  background-color: #74e8ba;
-  transform-origin: left center;
-  transform: scaleX(0);
+  background-image: repeating-linear-gradient(
+    135deg,
+    #333399 0px,
+    #333399 5px,
+    #7d90e8 5px,
+    #7d90e8 7px,
+    #f4f6ff 7px,
+    #f4f6ff 12px
+  );
+  background-size: 17px 17px;
+  clip-path: inset(0 100% 0 0);
 }
 
-.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-progress-fill {
-  animation: crt-progress-sweep 1150ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-mac-progress-bar {
+  animation:
+    crt-mac-progress-fill 1120ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards,
+    crt-mac-stripes-scroll 420ms linear infinite;
 }
 
-.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-bios-progress-fill {
-  transform: scaleX(1);
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-mac-progress-bar {
+  clip-path: inset(0 0 0 0);
 }
 
-/* Theme-aware Editorial OS canvas crossfade inside the zooming CRT glass (reads --bg-canvas directly, never touches dataset.theme) */
+.crt-mac-status {
+  font-family: var(--font-mono);
+  font-size: clamp(6px, 2.2cqi, 11.5px);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+/* Zero-flash handoff wash matched directly to var(--desktop-bg) inside zooming CRT glass */
 .crt-screen-os-wash {
   position: absolute;
   inset: -2px;
   z-index: 5;
-  background-color: var(--bg-canvas);
+  background-color: var(--desktop-bg);
   opacity: 0;
   pointer-events: none;
   transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1) 110ms;
@@ -604,9 +597,9 @@ html[data-boot-active="1"] {
   align-items: center;
   gap: 0.5rem;
   padding: 0.4375rem 0.9375rem;
-  border-radius: 9999px;
-  border: 1px solid rgba(235, 228, 210, 0.2);
-  background-color: rgba(23, 22, 16, 0.84);
+  border-radius: 2px;
+  border: 1px solid rgba(235, 228, 210, 0.26);
+  background-color: rgba(23, 22, 16, 0.88);
   color: #e2dccb;
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -623,9 +616,9 @@ html[data-boot-active="1"] {
 
 .crt-skip-hint:hover,
 .crt-skip-hint:focus-visible {
-  color: #f7f7ee;
-  border-color: rgba(88, 217, 168, 0.72);
-  background-color: rgba(31, 30, 23, 0.94);
+  color: #ffffff;
+  border-color: rgba(158, 178, 255, 0.8);
+  background-color: rgba(31, 34, 41, 0.94);
   outline: none;
 }
 
@@ -756,10 +749,10 @@ html[data-boot-active="1"] {
     opacity: 0;
   }
   90% {
-    opacity: 0.24;
+    opacity: 0.26;
   }
   100% {
-    opacity: 0.18;
+    opacity: 0.2;
   }
 }
 
@@ -778,38 +771,36 @@ html[data-boot-active="1"] {
   }
 }
 
-@keyframes crt-line-reveal {
+@keyframes crt-mac-splash-reveal {
   from {
     opacity: 0;
-    transform: translateY(2px);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: scale(1);
   }
 }
 
-@keyframes crt-cursor-blink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes crt-progress-sweep {
+@keyframes crt-mac-progress-fill {
   from {
-    transform: scaleX(0);
+    clip-path: inset(0 100% 0 0);
   }
   to {
-    transform: scaleX(1);
+    clip-path: inset(0 0 0 0);
   }
 }
 
-/* Reduced motion mode (both media query and explicit replay state): static CRT readout, zero cursor glide, zero GPU zoom */
+@keyframes crt-mac-stripes-scroll {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 17px 0;
+  }
+}
+
+/* Reduced motion mode (both media query and explicit replay state): static Happy Mac splash, zero cursor glide, zero GPU zoom */
 .crt-boot-overlay[data-boot-reduced-motion="true"],
 .crt-boot-overlay[data-boot-reduced-motion="true"] * {
   transition-duration: 0.01ms !important;
@@ -826,15 +817,14 @@ html[data-boot-active="1"] {
   display: none;
 }
 
-.crt-boot-overlay[data-boot-reduced-motion="true"][data-boot-phase="CRT_BOOT"] .crt-bios-line,
-.crt-boot-overlay[data-boot-reduced-motion="true"][data-boot-phase="CRT_BOOT"] .crt-bios-footer {
+.crt-boot-overlay[data-boot-reduced-motion="true"][data-boot-phase="CRT_BOOT"] .crt-mac-splash {
   opacity: 1;
-  transform: none;
+  transform: scale(1);
 }
 
 .crt-boot-overlay[data-boot-reduced-motion="true"][data-boot-phase="CRT_BOOT"]
-  .crt-bios-progress-fill {
-  transform: scaleX(1);
+  .crt-mac-progress-bar {
+  clip-path: inset(0 0 0 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -846,7 +836,7 @@ html[data-boot-active="1"] {
   .crt-screen-phosphor,
   .crt-screen-scanlines,
   .crt-screen-curvature,
-  .crt-bios-stage,
+  .crt-mac-stage,
   .crt-screen-os-wash,
   .crt-power-button,
   .crt-power-keycap,
@@ -861,10 +851,8 @@ html[data-boot-active="1"] {
   .crt-power-ripple,
   .crt-power-led,
   .crt-screen-phosphor,
-  .crt-bios-line,
-  .crt-bios-cursor,
-  .crt-bios-footer,
-  .crt-bios-progress-fill {
+  .crt-mac-splash,
+  .crt-mac-progress-bar {
     animation: none !important;
   }
 
@@ -878,13 +866,12 @@ html[data-boot-active="1"] {
     display: none;
   }
 
-  .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-line,
-  .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-footer {
+  .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-mac-splash {
     opacity: 1;
-    transform: none;
+    transform: scale(1);
   }
 
-  .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-progress-fill {
-    transform: scaleX(1);
+  .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-mac-progress-bar {
+    clip-path: inset(0 0 0 0);
   }
 }

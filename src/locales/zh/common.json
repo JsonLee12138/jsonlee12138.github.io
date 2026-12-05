@@ -24,8 +24,8 @@
   "theme": {
     "dark": "暗黑",
     "light": "浅色",
-    "switchToLight": "切换至暖调纸面浅色模式",
-    "switchToDark": "切换至暖调画廊暗色模式"
+    "switchToLight": "切换至 Mac OS 8/9 白金浅色模式",
+    "switchToDark": "切换至石墨暗夜深色模式"
   },
   "footer": {
     "copyright": "© {year} JsonLee",
@@ -35,15 +35,11 @@
   },
   "boot": {
     "dialogLabel": "CRT 开机仪式",
-    "systemBadge": "CRT-84 // 引导自检",
     "monitorAlt": "暖调工作室桌面上的复古大脑壳 CRT 显示器",
     "powerButtonLabel": "按下 CRT 显示器电源开关",
-    "poweringOn": "正在通电启动 CRT · 预热荧光屏",
-    "enteringOs": "正在切入 JsonOS 全屏工作台 ...",
-    "biosLine1": "JSONLEE PERSONAL SYSTEM · 版本 1994/2026",
-    "biosLine2": "内存自检 640K ... OK · 日常 AI 内核就绪",
-    "biosLine3": "「AI 不该只是为了在职场上替代人类——它应当安静地服务每个人的日常生活。」",
-    "biosLine4": "正在挂载数字客厅 ... 就绪",
+    "welcomeTitle": "欢迎使用 JsonOS",
+    "welcomeSubtitle": "日常 AI · 经典白金个人工作台",
+    "startingUp": "正在启动...",
     "skipHint": "点击屏幕或按任意键跳过",
     "replayButton": "重播开机",
     "replayAriaLabel": "重播开机（CRT 仪式）"

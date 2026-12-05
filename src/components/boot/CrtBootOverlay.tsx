@@ -452,29 +452,60 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
           <div className="crt-screen-phosphor" aria-hidden="true" />
           <div className="crt-screen-beam" aria-hidden="true" />
 
-          <div className="crt-bios-stage">
-            <div className="crt-bios-header">
-              <div className="crt-bios-badge-row">
-                <span className="crt-bios-dot" aria-hidden="true" />
-                <span>{t("common.boot.systemBadge")}</span>
+          <div className="crt-mac-stage">
+            <div className="crt-mac-splash" data-crt-mac-splash="true">
+              {/* Classic 32x32 pixel-art Happy Mac icon */}
+              <svg
+                className="crt-happy-mac"
+                data-crt-happy-mac="true"
+                viewBox="0 0 32 32"
+                width="32"
+                height="32"
+                shapeRendering="crispEdges"
+                aria-hidden="true"
+              >
+                {/* Compact Macintosh silhouette outline */}
+                <rect x="6" y="2" width="20" height="1" fill="#111111" />
+                <rect x="5" y="3" width="22" height="24" fill="#111111" />
+                <rect x="7" y="27" width="18" height="3" fill="#111111" />
+                {/* Platinum front housing + 3D bevel */}
+                <rect x="6" y="3" width="20" height="23" fill="#DDDDDD" />
+                <rect x="6" y="3" width="19" height="1" fill="#FFFFFF" />
+                <rect x="6" y="3" width="1" height="22" fill="#FFFFFF" />
+                <rect x="25" y="4" width="1" height="22" fill="#888888" />
+                <rect x="7" y="25" width="19" height="1" fill="#888888" />
+                {/* Pedestal base */}
+                <rect x="8" y="27" width="16" height="2" fill="#CCCCCC" />
+                <rect x="8" y="28" width="16" height="1" fill="#888888" />
+                {/* Recessed CRT screen frame & phosphor glass */}
+                <rect x="8" y="5" width="16" height="14" fill="#111111" />
+                <rect x="9" y="6" width="14" height="12" fill="#DCE6F5" />
+                <rect x="9" y="6" width="14" height="1" fill="#F2F6FC" />
+                {/* Happy Mac pixel eyes, classic nose hook & smile */}
+                <rect x="12" y="8" width="2" height="2" fill="#111111" />
+                <rect x="18" y="8" width="2" height="2" fill="#111111" />
+                <rect x="16" y="9" width="1" height="3" fill="#111111" />
+                <rect x="15" y="11" width="1" height="1" fill="#111111" />
+                <rect x="12" y="13" width="1" height="1" fill="#111111" />
+                <rect x="13" y="14" width="6" height="1" fill="#111111" />
+                <rect x="19" y="13" width="1" height="1" fill="#111111" />
+                {/* Badge & floppy disk drive slot */}
+                <rect x="8" y="21" width="2" height="2" fill="#333399" />
+                <rect x="8" y="21" width="1" height="1" fill="#11553D" />
+                <rect x="16" y="21" width="7" height="1" fill="#111111" />
+                <rect x="21" y="22" width="2" height="1" fill="#4D4D4D" />
+              </svg>
+
+              <div className="crt-mac-copy">
+                <h2 className="crt-mac-title">{t("common.boot.welcomeTitle")}</h2>
+                <p className="crt-mac-subtitle">{t("common.boot.welcomeSubtitle")}</p>
               </div>
-              <div className="crt-bios-substatus">{t("common.boot.poweringOn")}</div>
-            </div>
 
-            <ol className="crt-bios-lines">
-              <li className="crt-bios-line">{t("common.boot.biosLine1")}</li>
-              <li className="crt-bios-line">{t("common.boot.biosLine2")}</li>
-              <li className="crt-bios-line">{t("common.boot.biosLine3")}</li>
-              <li className="crt-bios-line">
-                <span>{t("common.boot.biosLine4")}</span>
-                <span className="crt-bios-cursor" aria-hidden="true" />
-              </li>
-            </ol>
-
-            <div className="crt-bios-footer">
-              <div className="crt-bios-entering">{t("common.boot.enteringOs")}</div>
-              <div className="crt-bios-progress-track" aria-hidden="true">
-                <div className="crt-bios-progress-fill" />
+              <div className="crt-mac-progress-wrap">
+                <div className="crt-mac-progress-track" aria-hidden="true">
+                  <div className="crt-mac-progress-bar" />
+                </div>
+                <div className="crt-mac-status">{t("common.boot.startingUp")}</div>
               </div>
             </div>
           </div>
@@ -516,8 +547,8 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
           <svg viewBox="0 0 24 28" fill="none" aria-hidden="true">
             <path
               d="M2.5 2.2L2.5 22.8L8.1 17.6L12.1 25.5L15.4 23.9L11.4 16.0L19.2 15.6L2.5 2.2Z"
-              fill="#F7F7EE"
-              stroke="#191812"
+              fill="#DDDDDD"
+              stroke="#111111"
               strokeWidth="1.9"
               strokeLinejoin="round"
             />

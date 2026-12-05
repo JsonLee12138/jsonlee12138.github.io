@@ -10,7 +10,7 @@ import "@fontsource/maple-mono/latin-500.css";
 import "@fontsource/newsreader/latin-400.css";
 import "@fontsource/newsreader/latin-400-italic.css";
 import "../styles/tokens.css";
-import "../styles/editorial-os.css";
+import "../styles/mac-platinum.css";
 import "../styles/crt.css";
 import { ClientRouter } from "astro:transitions";
 import { CrtBootOverlay } from "../components/boot/CrtBootOverlay";
@@ -44,6 +44,7 @@ interface Props {
   robots?: string;
   quietMode?: boolean;
   fullBleed?: boolean;
+  desktopMode?: boolean;
   chapters?: readonly EditorialChapter[];
 }
 
@@ -60,6 +61,7 @@ const {
   robots,
   quietMode = false,
   fullBleed = false,
+  desktopMode = false,
   chapters,
 } = Astro.props;
 
@@ -79,7 +81,7 @@ const siteOrigin = (Astro.site?.toString() || "https://jsonlee12138.com").replac
 const currentPath = alternatePaths?.[locale] ?? localePath(locale, subpath);
 const canonicalUrl = `${siteOrigin}${currentPath}`;
 const currentYear = new Date().getUTCFullYear();
-const hasChapters = Boolean(chapters && chapters.length > 0);
+const hasChapters = Boolean(!desktopMode && chapters && chapters.length > 0);
 
 const activeSection = resolveSectionFromSubpath(subpath) ?? sectionFallback ?? null;
 const switchTarget = resolveLocaleSwitchTarget({
@@ -139,11 +141,17 @@ const xDefaultHref = hasTargetTranslation
   : canonicalUrl;
 const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
 
-const mainClasses = fullBleed
-  ? "relative z-10 flex w-full flex-1 flex-col"
-  : hasChapters
-    ? "relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-14 sm:py-20 xl:pl-56 xl:pr-8"
-    : "relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-14 sm:py-20";
+const bodyClasses = desktopMode
+  ? "min-h-dvh md:h-dvh md:overflow-hidden bg-desktop-bg text-ink antialiased flex flex-col"
+  : "min-h-screen bg-canvas text-ink antialiased flex flex-col";
+
+const mainClasses = desktopMode
+  ? "relative flex min-h-0 w-full flex-1 flex-col"
+  : fullBleed
+    ? "relative z-10 flex w-full flex-1 flex-col"
+    : hasChapters
+      ? "relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-14 sm:py-20 xl:pl-56 xl:pr-8"
+      : "relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-14 sm:py-20";
 
 const footerInnerClasses = hasChapters
   ? "mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-ink-muted xl:pl-56 xl:pr-24"
@@ -151,13 +159,13 @@ const footerInnerClasses = hasChapters
 ---
 
 <!doctype html>
-<html lang={htmlLang} data-theme="light">
+<html lang={htmlLang} data-theme="light" data-desktop-pattern="periwinkle">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#F7F7EE" />
+    <meta name="theme-color" content="#DDDDDD" />
     {robots && <meta name="robots" content={robots} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalUrl} />
@@ -215,10 +223,19 @@ const footerInnerClasses = hasChapters
           }
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) {
-            var themeColor = theme === "dark" ? "#141411" : "#F7F7EE";
+            var themeColor = theme === "dark" ? "#2A2E38" : "#DDDDDD";
             if (meta.getAttribute("content") !== themeColor) {
               meta.setAttribute("content", themeColor);
             }
+          }
+
+          var savedPattern = localStorage.getItem("blog:desktop:pattern");
+          var pattern =
+            savedPattern === "platinum-linen" || savedPattern === "teal-weave"
+              ? savedPattern
+              : "periwinkle";
+          if (document.documentElement.dataset.desktopPattern !== pattern) {
+            document.documentElement.dataset.desktopPattern = pattern;
           }
 
           var skip =
@@ -246,15 +263,15 @@ const footerInnerClasses = hasChapters
       })();
     </script>
   </head>
-  <body class="min-h-screen bg-canvas text-ink antialiased flex flex-col">
+  <body class={bodyClasses}>
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:border focus:border-rim focus:bg-surface focus:px-3 focus:py-2 focus:text-xs focus:text-ink"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:border focus:border-plat-frame focus:bg-plat-face focus:px-3 focus:py-2 focus:text-xs focus:text-ink"
     >
       {t("common.site.skipToContent")}
     </a>
 
-    <EditorialGridBackdrop quietMode={quietMode} />
+    {!desktopMode && <EditorialGridBackdrop quietMode={quietMode} />}
 
     <OsMenuBar
       locale={locale}
@@ -276,7 +293,7 @@ const footerInnerClasses = hasChapters
         data-text-light={t("common.theme.light")}
         aria-label={t("common.theme.switchToDark")}
         aria-pressed="false"
-        class="os-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] leading-none text-ink-secondary hover:text-ink cursor-pointer"
+        class="os-pill inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 font-mono text-[11px] leading-none text-ink-secondary hover:text-ink cursor-pointer"
       >
         <svg
           data-theme-icon="dark"
@@ -307,6 +324,7 @@ const footerInnerClasses = hasChapters
 
     <main
       id="main-content"
+      data-desktop-mode={desktopMode ? "true" : undefined}
       data-reading-quiet={quietMode ? "true" : undefined}
       data-full-bleed={fullBleed ? "true" : undefined}
       data-has-chapters={hasChapters ? "true" : undefined}
@@ -326,39 +344,45 @@ const footerInnerClasses = hasChapters
       )
     }
 
-    <footer class="relative z-10 border-t border-hairline bg-surface">
-      <div class={footerInnerClasses}>
-        <div class="flex items-center gap-2.5">
-          <span class="font-medium text-ink-secondary">{t("common.footer.copyright", { year: currentYear })}</span>
-          <span class="text-hairline" aria-hidden="true">·</span>
-          <span class="font-mono text-[11px] text-ink-muted">{t("common.os.systemName")}</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-4 font-mono">
-          <a href={rssHref} class="text-ink-secondary hover:text-ink transition-colors">
-            {t("common.footer.rss")}
-          </a>
-          <a
-            href="https://github.com/JsonLee12138"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-ink-secondary hover:text-ink transition-colors"
-          >
-            {t("common.footer.github")}
-          </a>
-          <a
-            href="https://x.com/json_lee12138"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-ink-secondary hover:text-ink transition-colors"
-          >
-            {t("common.footer.x")}
-          </a>
-          <div class="flex items-center gap-3 empty:hidden" data-slot="replay-boot">
-            <slot name="footer-actions" />
+    {
+      !desktopMode && (
+        <footer class="relative z-10 border-t border-hairline bg-surface">
+          <div class={footerInnerClasses}>
+            <div class="flex items-center gap-2.5">
+              <span class="font-medium text-ink-secondary">
+                {t("common.footer.copyright", { year: currentYear })}
+              </span>
+              <span class="text-hairline" aria-hidden="true">·</span>
+              <span class="font-mono text-[11px] text-ink-muted">{t("common.os.systemName")}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 font-mono">
+              <a href={rssHref} class="text-ink-secondary hover:text-ink transition-colors">
+                {t("common.footer.rss")}
+              </a>
+              <a
+                href="https://github.com/JsonLee12138"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-ink-secondary hover:text-ink transition-colors"
+              >
+                {t("common.footer.github")}
+              </a>
+              <a
+                href="https://x.com/json_lee12138"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-ink-secondary hover:text-ink transition-colors"
+              >
+                {t("common.footer.x")}
+              </a>
+              <div class="flex items-center gap-3 empty:hidden" data-slot="replay-boot">
+                <slot name="footer-actions" />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-    </footer>
+        </footer>
+      )
+    }
 
     <CursorLayer
       client:idle
@@ -369,6 +393,12 @@ const footerInnerClasses = hasChapters
     <CrtBootOverlay client:load messages={commonMessages} />
 
     <script>
+      import {
+        DESKTOP_PATTERN_STORAGE_KEY,
+        applyDesktopPattern,
+        readDesktopPattern,
+        resolveDesktopPattern,
+      } from "../lib/desktop-events";
       import {
         THEME_STORAGE_KEY,
         applyThemeToDocument,
@@ -422,9 +452,11 @@ const footerInnerClasses = hasChapters
         document.addEventListener("astro:before-swap", (event) => {
           closeMobileMenu();
           const currentTheme = readDocumentTheme(document);
+          const currentPattern = readDesktopPattern(document);
           const swapEvent = event as Event & { newDocument?: Document };
           if (!swapEvent.newDocument) return;
           swapEvent.newDocument.documentElement.dataset.theme = currentTheme;
+          swapEvent.newDocument.documentElement.dataset.desktopPattern = currentPattern;
           delete swapEvent.newDocument.documentElement.dataset.bootPending;
           delete swapEvent.newDocument.documentElement.dataset.bootActive;
           const meta = swapEvent.newDocument.querySelector('meta[name="theme-color"]');
@@ -441,6 +473,11 @@ const footerInnerClasses = hasChapters
               document.documentElement.dataset.theme !== raw
             ) {
               applyThemeToDocument(document, raw);
+            }
+            const rawPattern = localStorage.getItem(DESKTOP_PATTERN_STORAGE_KEY);
+            const resolvedPattern = resolveDesktopPattern(rawPattern);
+            if (document.documentElement.dataset.desktopPattern !== resolvedPattern) {
+              applyDesktopPattern(document, resolvedPattern, null);
             }
           } catch {
             // ignore storage errors

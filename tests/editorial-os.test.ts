@@ -154,8 +154,10 @@ describe("Editorial OS shell, Roman chapter nav, and atelier asset contracts (P4
     expect(baseLayout).toContain("<EditorialGridBackdrop");
     expect(baseLayout).toContain("<RomanChapterNav");
     expect(baseLayout).toContain('<ReplayBootButton slot="replay-boot"');
-    expect(baseLayout).toContain('<html lang={htmlLang} data-theme="light">');
-    expect(baseLayout).toContain('<meta name="theme-color" content="#F7F7EE" />');
+    expect(baseLayout).toContain(
+      '<html lang={htmlLang} data-theme="light" data-desktop-pattern="periwinkle">',
+    );
+    expect(baseLayout).toContain('<meta name="theme-color" content="#DDDDDD" />');
     expect(baseLayout).toContain("/images/boot/crt-monitor-studio.webp");
     expect(baseLayout).toContain("2600");
     expect(baseLayout).toContain('transition:persist="cursor-layer"');

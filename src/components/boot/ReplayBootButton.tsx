@@ -23,23 +23,22 @@ export function ReplayBootButton({ messages }: ReplayBootButtonProps) {
       data-replay-boot
       aria-label={t("common.boot.replayAriaLabel")}
       onClick={handleClick}
-      className="os-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-xs text-ink-secondary hover:text-ink cursor-pointer"
+      className="mac-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] leading-none text-ink"
     >
       <svg
-        className="h-3.5 w-3.5 text-phosphor"
-        viewBox="0 0 24 24"
+        className="h-3.5 w-3.5 text-editorial"
+        viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        strokeWidth="1.4"
+        strokeLinecap="square"
+        strokeLinejoin="miter"
         aria-hidden="true"
       >
-        <rect x="3" y="3.5" width="18" height="13.5" rx="2" />
-        <path d="M8 20.5h8" />
-        <path d="M12 17v3.5" />
-        <path d="M7.5 11.5l2.5-2-2.5-2" />
-        <path d="M12 11.5h4.5" />
+        <rect x="2.5" y="1.5" width="11" height="11" />
+        <rect x="4.5" y="3.5" width="7" height="5" />
+        <path d="M6.2 5.5v.8M9.8 5.5v.8M6.5 7.2h3" />
+        <path d="M5 14.5h6M8 12.5v2" />
       </svg>
       <span>{t("common.boot.replayButton")}</span>
     </button>

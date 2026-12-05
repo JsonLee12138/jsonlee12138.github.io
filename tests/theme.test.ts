@@ -54,7 +54,7 @@ function extractCssVarHex(block: string, varName: string): string {
 }
 
 describe("theme system contracts", () => {
-  it("defaults to warm editorial light theme when storage is empty or invalid", () => {
+  it("defaults to Mac OS 8/9 Platinum light theme when storage is empty or invalid", () => {
     expect(DEFAULT_THEME).toBe("light");
     expect(THEME_STORAGE_KEY).toBe("blog:theme");
     expect(resolveStoredTheme(null)).toBe("light");
@@ -65,13 +65,13 @@ describe("theme system contracts", () => {
     expect(resolveStoredTheme("dark")).toBe("dark");
   });
 
-  it("toggles between light and dark themes and returns exact warm editorial theme-color values", () => {
+  it("toggles between light and dark themes and returns exact Platinum / Graphite theme-color values", () => {
     expect(toggleTheme("light")).toBe("dark");
     expect(toggleTheme("dark")).toBe("light");
-    expect(THEME_COLORS.light).toBe("#F7F7EE");
-    expect(THEME_COLORS.dark).toBe("#141411");
-    expect(getThemeColor("light")).toBe("#F7F7EE");
-    expect(getThemeColor("dark")).toBe("#141411");
+    expect(THEME_COLORS.light).toBe("#DDDDDD");
+    expect(THEME_COLORS.dark).toBe("#2A2E38");
+    expect(getThemeColor("light")).toBe("#DDDDDD");
+    expect(getThemeColor("dark")).toBe("#2A2E38");
   });
 
   it("reads and applies theme state onto documentElement and meta[name=theme-color] without redundant writes", () => {
@@ -115,19 +115,19 @@ describe("theme system contracts", () => {
     expect(mockDocWithMeta.documentElement.dataset.theme).toBe("dark");
     expect(readDocumentTheme(mockDocWithMeta)).toBe("dark");
     expect(themeWriteCount).toBe(1);
-    expect(setAttributeCalls).toEqual([["content", "#141411"]]);
+    expect(setAttributeCalls).toEqual([["content", "#2A2E38"]]);
 
     // Applying the same theme again must not trigger redundant DOM mutations
     applyThemeToDocument(mockDocWithMeta, "dark");
     expect(themeWriteCount).toBe(1);
-    expect(setAttributeCalls).toEqual([["content", "#141411"]]);
+    expect(setAttributeCalls).toEqual([["content", "#2A2E38"]]);
 
     applyThemeToDocument(mockDocWithMeta, "light");
     expect(mockDocWithMeta.documentElement.dataset.theme).toBe("light");
     expect(themeWriteCount).toBe(2);
     expect(setAttributeCalls).toEqual([
-      ["content", "#141411"],
-      ["content", "#F7F7EE"],
+      ["content", "#2A2E38"],
+      ["content", "#DDDDDD"],
     ]);
 
     const mockDocWithoutMeta = {
@@ -140,11 +140,12 @@ describe("theme system contracts", () => {
     expect(readDocumentTheme(mockDocWithoutMeta)).toBe("dark");
   });
 
-  it("enforces light-default BaseLayout head, local fonts, editorial-os.css, conditional CRT preload, and mutation guard", () => {
+  it("enforces Platinum light-default BaseLayout head, mac-platinum.css, wallpaper restore, desktopMode stacking guardrail, and conditional CRT preload", () => {
     const baseLayout = readFileSync(resolve(root, "src/layouts/BaseLayout.astro"), "utf8");
 
     expect(baseLayout).toContain("ClientRouter");
-    expect(baseLayout).toContain('import "../styles/editorial-os.css"');
+    expect(baseLayout).toContain('import "../styles/mac-platinum.css"');
+    expect(baseLayout).not.toContain("../styles/editorial-os.css");
     expect(baseLayout).not.toContain("../styles/mirror.css");
     expect(baseLayout).toContain("@fontsource/instrument-serif");
     expect(baseLayout).toContain("@fontsource/inter/latin-700.css");
@@ -152,18 +153,23 @@ describe("theme system contracts", () => {
     expect(baseLayout).toContain("@fontsource/maple-mono");
     expect(baseLayout).not.toContain("cdn.jsdelivr.net");
 
-    expect(baseLayout).toContain('<html lang={htmlLang} data-theme="light">');
-    expect(baseLayout).toContain('<meta name="theme-color" content="#F7F7EE" />');
+    expect(baseLayout).toContain(
+      '<html lang={htmlLang} data-theme="light" data-desktop-pattern="periwinkle">',
+    );
+    expect(baseLayout).toContain('<meta name="theme-color" content="#DDDDDD" />');
     expect(baseLayout).toContain('aria-label={t("common.theme.switchToDark")}');
     expect(baseLayout).toContain('<span data-theme-label>{t("common.theme.light")}</span>');
 
     expect(baseLayout).toContain('localStorage.getItem("blog:theme")');
     expect(baseLayout).toContain('saved === "dark" ? "dark" : "light"');
-    expect(baseLayout).toContain("#141411");
-    expect(baseLayout).toContain("#F7F7EE");
+    expect(baseLayout).toContain("#2A2E38");
+    expect(baseLayout).toContain("#DDDDDD");
     expect(baseLayout).toContain("document.documentElement.dataset.theme");
+    expect(baseLayout).toContain('localStorage.getItem("blog:desktop:pattern")');
+    expect(baseLayout).toContain("document.documentElement.dataset.desktopPattern");
     expect(baseLayout).toContain("astro:before-swap");
     expect(baseLayout).toContain("newDocument.documentElement.dataset.theme");
+    expect(baseLayout).toContain("newDocument.documentElement.dataset.desktopPattern");
     expect(baseLayout).toContain("bootPending");
     expect(baseLayout).toContain('raw === "light" || raw === "dark"');
     expect(baseLayout).toContain("document.documentElement.dataset.theme !== raw");
@@ -173,6 +179,13 @@ describe("theme system contracts", () => {
     expect(baseLayout).toContain('hreflang="x-default"');
     expect(baseLayout).not.toContain("window.location.replace");
     expect(baseLayout).not.toContain('http-equiv="refresh"');
+
+    // desktopMode mainClasses must NOT set z-10 or isolation: isolate (preserves glass card sampling)
+    expect(baseLayout).toContain("desktopMode?: boolean");
+    const desktopMainBranch = baseLayout.match(/const mainClasses = desktopMode\s*\?\s*"([^"]+)"/);
+    expect(desktopMainBranch).not.toBeNull();
+    expect(desktopMainBranch?.[1]).not.toMatch(/\bz-\d+\b/);
+    expect(desktopMainBranch?.[1]).not.toContain("isolate");
 
     // CRT studio asset must only be preloaded inside the runtime if (!skip) branch
     expect(baseLayout).not.toMatch(/<link[^>]+crt-monitor-studio\.webp/i);
@@ -184,11 +197,12 @@ describe("theme system contracts", () => {
     expect(ifNotSkipMatch?.[1]).toContain('preload.setAttribute("fetchpriority", "high")');
   });
 
-  it("removes mirror.css and enforces flat Editorial OS surfaces, ReadingLayout quiet mode, and zero ::before glare", () => {
+  it("removes mirror.css and editorial-os.css and enforces Mac OS 8/9 Platinum primitives, ReadingLayout quiet mode, and zero ::before/::after/backdrop glare", () => {
     expect(existsSync(resolve(root, "src/styles/mirror.css"))).toBe(false);
+    expect(existsSync(resolve(root, "src/styles/editorial-os.css"))).toBe(false);
 
     const readingLayout = readFileSync(resolve(root, "src/layouts/ReadingLayout.astro"), "utf8");
-    const editorialCss = readFileSync(resolve(root, "src/styles/editorial-os.css"), "utf8");
+    const platinumCss = readFileSync(resolve(root, "src/styles/mac-platinum.css"), "utf8");
     const unoConfig = readFileSync(resolve(root, "uno.config.ts"), "utf8");
 
     expect(readingLayout).toContain("quietMode={true}");
@@ -206,11 +220,23 @@ describe("theme system contracts", () => {
       ".os-panel",
       ".os-pill",
       ".os-menubar",
-      ".editorial-theater",
       ".reading-prose",
       '[data-reading-quiet="true"]',
+      ".mac-window",
+      ".mac-window-titlebar",
+      ".mac-window-titlebar-stripes",
+      ".mac-window-box",
+      ".mac-btn",
+      ".mac-inset",
+      ".mac-desktop-surface",
+      ".mac-desktop-icon",
+      ".mac-control-strip",
+      ".mac-dropdown",
+      'html[data-desktop-pattern="periwinkle"]',
+      'html[data-desktop-pattern="platinum-linen"]',
+      'html[data-desktop-pattern="teal-weave"]',
     ]) {
-      expect(editorialCss).toContain(selector);
+      expect(platinumCss).toContain(selector);
     }
 
     for (const legacySelector of [
@@ -218,21 +244,38 @@ describe("theme system contracts", () => {
       ".mirror-elevated",
       ".mirror-nav",
       ".mirror-pill",
+      ".editorial-theater",
     ]) {
-      expect(editorialCss).not.toContain(legacySelector);
+      expect(platinumCss).not.toContain(legacySelector);
     }
 
-    expect(editorialCss).toContain("max-width: 68ch");
-    expect(editorialCss).toContain("line-height: 1.8");
-    expect(editorialCss).not.toContain("::before");
-    expect(editorialCss).not.toContain("--mirror-highlight");
-    expect(editorialCss).not.toContain("--surface-sheen");
+    expect(platinumCss).toContain("max-width: 68ch");
+    expect(platinumCss).toContain("line-height: 1.8");
+    expect(platinumCss).not.toContain("::before");
+    expect(platinumCss).not.toContain("::after");
+    expect(platinumCss).not.toContain("backdrop-filter");
+    expect(platinumCss).not.toContain("--mirror-highlight");
+    expect(platinumCss).not.toContain("--surface-sheen");
+    expect(platinumCss).not.toContain("via-white/30");
+
+    // Outer window shells must never establish a stacking/transform boundary that clips card glass refraction
+    const macWindowBlock = extractCssBlock(platinumCss, ".mac-window");
+    expect(macWindowBlock).not.toContain("transform");
+    expect(macWindowBlock).not.toContain("will-change");
+    expect(macWindowBlock).not.toContain("filter");
+    expect(macWindowBlock).not.toContain("isolation");
 
     expect(unoConfig).toContain("grotesk:");
     expect(unoConfig).toContain("editorial:");
     expect(unoConfig).toContain('stone: "var(--bg-stone)"');
     expect(unoConfig).toContain('strong: "var(--border-strong)"');
     expect(unoConfig).toContain('editorial: "var(--accent-editorial)"');
+    expect(unoConfig).toContain('"plat-highlight": "var(--plat-highlight)"');
+    expect(unoConfig).toContain('"plat-face": "var(--plat-face)"');
+    expect(unoConfig).toContain('"plat-recess": "var(--plat-recess)"');
+    expect(unoConfig).toContain('"plat-shadow": "var(--plat-shadow)"');
+    expect(unoConfig).toContain('"plat-frame": "var(--plat-frame)"');
+    expect(unoConfig).toContain('"desktop-bg": "var(--desktop-bg)"');
   });
 
   it("ships CRT studio WebP asset within <= 140KB budget and exact 1376x768 resolution", () => {
@@ -260,12 +303,17 @@ describe("theme system contracts", () => {
     expect(height).toBe(768);
   });
 
-  it("enforces warm editorial tokens, typography stacks, zero plastic sheen vars, and WCAG AA >= 4.5:1 across Light, Dark, and .editorial-theater", () => {
+  it("enforces Platinum Light, Graphite Night, and transitional .editorial-theater tokens with WCAG AA >= 4.5:1 and responsive --os-menubar-h", () => {
     const tokensCss = readFileSync(resolve(root, "src/styles/tokens.css"), "utf8");
 
     expect(tokensCss).not.toContain("--mirror-highlight");
     expect(tokensCss).not.toContain("--surface-sheen");
     expect(tokensCss).not.toContain("--mirror-shadow");
+
+    expect(tokensCss).toContain("--os-menubar-h: 40px;");
+    expect(tokensCss).toMatch(
+      /@media\s*\(min-width:\s*768px\)\s*\{[\s\S]*?--os-menubar-h:\s*30px;/,
+    );
 
     for (const fontToken of [
       "--font-grotesk",
@@ -322,9 +370,53 @@ describe("theme system contracts", () => {
         }
       }
     }
+
+    // Verify Mac OS 8/9 Platinum & Graphite Night bevel/selection tokens and >= 4.5:1 surface contrast
+    const platinumScopes = [
+      { name: "light", block: lightBlock },
+      { name: "dark", block: darkBlock },
+    ] as const;
+    for (const scope of platinumScopes) {
+      for (const token of [
+        "--plat-highlight",
+        "--plat-face",
+        "--plat-recess",
+        "--plat-shadow",
+        "--plat-frame",
+        "--plat-stripe",
+        "--plat-selection-bg",
+        "--plat-selection-fg",
+        "--desktop-bg",
+      ]) {
+        expect(() => extractCssVarHex(scope.block, token)).not.toThrow();
+      }
+
+      const platSurfaces = ["--plat-face", "--plat-recess"].map((v) => ({
+        name: v,
+        hex: extractCssVarHex(scope.block, v),
+      }));
+      const fgs = fgTokenNames.map((v) => ({ name: v, hex: extractCssVarHex(scope.block, v) }));
+
+      for (const surface of platSurfaces) {
+        for (const fg of fgs) {
+          const ratio = contrastRatio(fg.hex, surface.hex);
+          expect(
+            ratio,
+            `${scope.name} ${fg.name} (${fg.hex}) on ${surface.name} (${surface.hex}) must be >= 4.5:1`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+
+      const selBg = extractCssVarHex(scope.block, "--plat-selection-bg");
+      const selFg = extractCssVarHex(scope.block, "--plat-selection-fg");
+      expect(
+        contrastRatio(selFg, selBg),
+        `${scope.name} --plat-selection-fg (${selFg}) on --plat-selection-bg (${selBg}) must be >= 4.5:1`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
-  it("enforces zero legacy mirror-* / sheen tokens across all src/ files (excluding src/content/**)", () => {
+  it("enforces zero legacy mirror-* / sheen tokens and scopes backdrop-filter strictly to business-card assets across src/", () => {
     const srcRoot = resolve(root, "src");
     const contentRoot = resolve(root, "src/content");
     const scannedFiles: string[] = [];
@@ -348,7 +440,7 @@ describe("theme system contracts", () => {
 
     const forbiddenMirrorClass = /\bmirror-(surface|elevated|nav|pill|highlight)\b/;
     for (const filePath of scannedFiles) {
-      const rel = relative(root, filePath);
+      const rel = relative(root, filePath).replaceAll("\\", "/");
       const source = readFileSync(filePath, "utf8");
       expect(source, `${rel} must not contain legacy mirror-* classes`).not.toMatch(
         forbiddenMirrorClass,
@@ -358,6 +450,15 @@ describe("theme system contracts", () => {
       );
       expect(source, `${rel} must not contain --surface-sheen`).not.toContain("--surface-sheen");
       expect(source, `${rel} must not contain via-white/30`).not.toContain("via-white/30");
+
+      const isBackdropExempt =
+        rel === "src/styles/business-card.css" || rel.startsWith("src/components/card/");
+      if (!isBackdropExempt) {
+        expect(
+          source,
+          `${rel} must not contain backdrop-filter (reserved for S2 business card)`,
+        ).not.toContain("backdrop-filter");
+      }
     }
   });
 });

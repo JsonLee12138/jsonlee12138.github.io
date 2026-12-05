@@ -487,18 +487,26 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
     expect(baseLayout).toContain("delete swapEvent.newDocument.documentElement.dataset.bootActive");
     expect(baseLayout).not.toMatch(/main[^>]*display:\s*none/i);
 
-    // crt.css matches #171610 studio backdrop, single-axis feathering, OS canvas crossfade, and zero mirror artifacts
+    // crt.css matches #171610 studio backdrop, single-axis feathering, Happy Mac Platinum splash, var(--desktop-bg) zero-flash wash, and zero mirror artifacts
     expect(crtCss).toMatch(
       /html\[data-boot-pending="1"\]::after\s*\{[\s\S]*?background-color:\s*#171610/i,
     );
     expect(crtCss).toContain('.crt-stage-frame[data-crt-feather="vertical"]');
     expect(crtCss).toContain('.crt-stage-frame[data-crt-feather="horizontal"]');
-    expect(crtCss).toContain("background-color: var(--bg-canvas)");
+    expect(crtCss).toContain(".crt-mac-splash");
+    expect(crtCss).toContain(".crt-mac-progress-bar");
+    expect(crtCss).toContain(".crt-happy-mac");
+    expect(crtCss).toContain("cqi");
+    expect(crtCss).toMatch(
+      /\.crt-screen-os-wash\s*\{[\s\S]*?background-color:\s*var\(--desktop-bg\)/,
+    );
     expect(crtCss).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(crtCss).not.toContain(".crt-bios-header");
+    expect(crtCss).not.toContain(".crt-bios-lines");
     expect(crtCss).not.toContain("mirror-sheen");
     expect(crtCss).not.toContain("mirror-pill");
 
-    // CrtBootOverlay DOM-commit handoff, 4500ms failsafe, progressive chassis, and zero theme tampering
+    // CrtBootOverlay DOM-commit handoff, 4500ms failsafe, Happy Mac 32x32 SVG splash, progressive chassis, and zero theme tampering
     expect(overlayTsx).toContain('role="dialog"');
     expect(overlayTsx).toContain('aria-modal="true"');
     expect(overlayTsx).toContain("shouldSkipOnKeyDown");
@@ -506,6 +514,13 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
     expect(overlayTsx).toContain("/images/boot/crt-monitor-studio.webp");
     expect(overlayTsx).toContain("draggable={false}");
     expect(overlayTsx).toContain("BOOT_TIMINGS.FAILSAFE_MS");
+    expect(overlayTsx).toContain('data-crt-mac-splash="true"');
+    expect(overlayTsx).toContain('data-crt-happy-mac="true"');
+    expect(overlayTsx).toContain('viewBox="0 0 32 32"');
+    expect(overlayTsx).toContain("crt-mac-splash");
+    expect(overlayTsx).toContain("crt-mac-progress-bar");
+    expect(overlayTsx).not.toContain("crt-bios-header");
+    expect(overlayTsx).not.toContain("crt-bios-lines");
     expect(overlayTsx).toMatch(
       /useEffect\(\(\)\s*=>\s*\{\s*if\s*\(!isBootActive\(state\.phase\)\s*\|\|\s*!overlayRef\.current\)\s*\{\s*return;\s*\}\s*clearBootPendingState\(\);/,
     );
@@ -521,26 +536,34 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
     expect(autoSkipBlock?.[1]).not.toContain("markBootPlayed");
     expect(autoSkipBlock?.[1]).not.toContain("FINISH");
 
-    // All pre-seeded common.boot.* i18n keys are consumed
+    // All updated Happy Mac common.boot.* i18n keys are consumed and legacy DOS keys are removed
     for (const key of [
       "common.boot.dialogLabel",
-      "common.boot.systemBadge",
       "common.boot.monitorAlt",
       "common.boot.powerButtonLabel",
-      "common.boot.poweringOn",
-      "common.boot.enteringOs",
-      "common.boot.biosLine1",
-      "common.boot.biosLine2",
-      "common.boot.biosLine3",
-      "common.boot.biosLine4",
+      "common.boot.welcomeTitle",
+      "common.boot.welcomeSubtitle",
+      "common.boot.startingUp",
       "common.boot.skipHint",
     ]) {
       expect(overlayTsx).toContain(key);
     }
+    for (const deprecatedKey of [
+      "systemBadge",
+      "poweringOn",
+      "enteringOs",
+      "biosLine1",
+      "biosLine2",
+      "biosLine3",
+      "biosLine4",
+    ]) {
+      expect(deprecatedKey in enCommon.boot).toBe(false);
+      expect(deprecatedKey in zhCommon.boot).toBe(false);
+    }
 
-    // ReplayBootButton uses .os-pill with zero mirror-pill residue and preserves WCAG 2.5.3 parity
+    // ReplayBootButton uses Mac Platinum .mac-btn with zero mirror-pill residue and preserves WCAG 2.5.3 parity
     expect(replayTsx).toContain("dispatchReplayBoot");
-    expect(replayTsx).toContain("os-pill");
+    expect(replayTsx).toContain("mac-btn");
     expect(replayTsx).not.toContain("mirror-pill");
     expect(BOOT_REPLAY_EVENT).toBe("blog:boot:replay");
     expect(enCommon.boot.replayAriaLabel).toContain(enCommon.boot.replayButton);

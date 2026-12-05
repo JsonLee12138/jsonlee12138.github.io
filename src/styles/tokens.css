@@ -1,46 +1,65 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --bg-canvas: #f7f7ee;
+  --bg-canvas: #e8e8e4;
   --bg-surface: #ffffff;
-  --bg-elevated: #ecece2;
-  --bg-stone: #dcdcd0;
-  --text-primary: #292919;
-  --text-secondary: #4d4d3b;
-  --text-muted: #575743;
-  --accent-phosphor: #1e664b;
-  --accent-phosphor-soft: rgba(30, 102, 75, 0.1);
-  --accent-editorial: #5433eb;
-  --accent-editorial-soft: rgba(84, 51, 235, 0.09);
-  --border-hairline: rgba(41, 41, 25, 0.12);
-  --border-strong: rgba(41, 41, 25, 0.24);
-  --border-grid: rgba(41, 41, 25, 0.06);
-  --header-backdrop: rgba(247, 247, 238, 0.92);
-  --shadow-window: 0 20px 44px -22px rgba(41, 41, 25, 0.16), 0 1px 2px rgba(41, 41, 25, 0.06);
-  --shadow-card: 0 8px 24px -16px rgba(41, 41, 25, 0.12), 0 1px 2px rgba(41, 41, 25, 0.04);
+  --bg-elevated: #dddddd;
+  --bg-stone: #cccccc;
+  --text-primary: #111111;
+  --text-secondary: #333333;
+  --text-muted: #4d4d4d;
+  --accent-phosphor: #11553d;
+  --accent-phosphor-soft: rgba(17, 85, 61, 0.12);
+  --accent-editorial: #333399;
+  --accent-editorial-soft: rgba(51, 51, 153, 0.1);
+  --border-hairline: rgba(17, 17, 17, 0.16);
+  --border-strong: rgba(17, 17, 17, 0.36);
+  --border-grid: rgba(17, 17, 17, 0.06);
+  --header-backdrop: #dddddd;
+  --shadow-window: 2px 2px 0 rgba(17, 17, 17, 0.42);
+  --shadow-card: 1px 1px 0 rgba(17, 17, 17, 0.28);
+  --plat-highlight: #ffffff;
+  --plat-face: #dddddd;
+  --plat-recess: #cccccc;
+  --plat-shadow: #888888;
+  --plat-frame: #111111;
+  --plat-stripe: #888888;
+  --plat-selection-bg: #333399;
+  --plat-selection-fg: #ffffff;
+  --desktop-bg: #5a6d9a;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg-canvas: #141411;
-  --bg-surface: #1c1c18;
-  --bg-elevated: #24241f;
-  --bg-stone: #20201b;
-  --text-primary: #f4f4ea;
-  --text-secondary: #c4c4b4;
-  --text-muted: #9e9e8b;
+  --bg-canvas: #181a1f;
+  --bg-surface: #1f2229;
+  --bg-elevated: #2a2e38;
+  --bg-stone: #232730;
+  --text-primary: #f2f4f8;
+  --text-secondary: #c6cbd6;
+  --text-muted: #9fa6b5;
   --accent-phosphor: #58d9a8;
-  --accent-phosphor-soft: rgba(88, 217, 168, 0.14);
-  --accent-editorial: #b49bff;
-  --accent-editorial-soft: rgba(180, 155, 255, 0.14);
-  --border-hairline: rgba(244, 244, 234, 0.12);
-  --border-strong: rgba(244, 244, 234, 0.24);
-  --border-grid: rgba(244, 244, 234, 0.06);
-  --header-backdrop: rgba(20, 20, 17, 0.92);
-  --shadow-window: 0 24px 48px -20px rgba(0, 0, 0, 0.65), 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-card: 0 10px 28px -16px rgba(0, 0, 0, 0.52), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --accent-phosphor-soft: rgba(88, 217, 168, 0.15);
+  --accent-editorial: #9eb2ff;
+  --accent-editorial-soft: rgba(158, 178, 255, 0.15);
+  --border-hairline: rgba(242, 244, 248, 0.14);
+  --border-strong: rgba(242, 244, 248, 0.28);
+  --border-grid: rgba(242, 244, 248, 0.06);
+  --header-backdrop: #2a2e38;
+  --shadow-window: 2px 2px 0 rgba(0, 0, 0, 0.65);
+  --shadow-card: 1px 1px 0 rgba(0, 0, 0, 0.5);
+  --plat-highlight: #474d5c;
+  --plat-face: #2a2e38;
+  --plat-recess: #20242c;
+  --plat-shadow: #121419;
+  --plat-frame: #0a0b0e;
+  --plat-stripe: #505768;
+  --plat-selection-bg: #3d52b5;
+  --plat-selection-fg: #ffffff;
+  --desktop-bg: #1e2433;
 }
 
+/* Transitional compatibility block retained through Wave 2; removed in P5-S4 */
 .editorial-theater {
   color-scheme: dark;
   --bg-canvas: #181814;
@@ -60,9 +79,14 @@
   --header-backdrop: rgba(24, 24, 20, 0.92);
   --shadow-window: 0 28px 56px -22px rgba(0, 0, 0, 0.72), 0 1px 2px rgba(0, 0, 0, 0.48);
   --shadow-card: 0 14px 32px -16px rgba(0, 0, 0, 0.56), 0 1px 2px rgba(0, 0, 0, 0.38);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 :root {
+  --os-menubar-h: 40px;
   --font-grotesk: "Inter", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Instrument Serif", "Newsreader", "Songti SC", "Noto Serif SC", Georgia, serif;
   --font-editorial: "Newsreader", "Instrument Serif", "Songti SC", "Noto Serif SC", Georgia, serif;
@@ -71,6 +95,12 @@
   --font-mono:
     "Maple Mono", "Maple Mono NF CN", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     monospace;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --os-menubar-h: 30px;
+  }
 }
 
 html {
@@ -96,8 +126,8 @@ body {
 }
 
 ::selection {
-  background-color: var(--accent-phosphor-soft);
-  color: var(--text-primary);
+  background-color: var(--plat-selection-bg);
+  color: var(--plat-selection-fg);
 }
 
 @media (prefers-reduced-motion: reduce) {

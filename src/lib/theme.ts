@@ -4,8 +4,8 @@ export const THEME_STORAGE_KEY = "blog:theme";
 export const DEFAULT_THEME: ThemeMode = "light";
 
 export const THEME_COLORS: Record<ThemeMode, string> = {
-  light: "#F7F7EE",
-  dark: "#141411",
+  light: "#DDDDDD",
+  dark: "#2A2E38",
 };
 
 export function resolveStoredTheme(raw: string | null | undefined): ThemeMode {
