@@ -1,0 +1,46 @@
+{
+  "owner": {
+    "subtitle": "独立创造者 · 日常 AI",
+    "bio": "公开构建 · 沉静工具",
+    "siteQrLabel": "JsonOS",
+    "siteQrHint": "扫码打开 jsonlee12138.com"
+  },
+  "actions": {
+    "qr": "点击扫码",
+    "copy": "点击复制",
+    "link": "点击跳转",
+    "call": "拨打电话",
+    "email": "发送邮件"
+  },
+  "controls": {
+    "toolbarLabel": "电子名片显示控制栏",
+    "scaleLabel": "名片尺幅",
+    "scaleReal": "实寸 360",
+    "scaleStandard": "标准 450",
+    "scaleLarge": "宽舒 510",
+    "toneLabel": "磨砂色调",
+    "toneAuto": "自动",
+    "toneDark": "深色",
+    "toneLight": "浅色",
+    "uploadBg": "传卡面图",
+    "changeBg": "换卡面图",
+    "clearBg": "清除卡面图"
+  },
+  "qr": {
+    "titleSuffix": "二维码",
+    "defaultHint": "扫一扫建立联系",
+    "customCaption": "长按或使用对应 App 扫一扫",
+    "demoCaption": "名片入口二维码 · 可扫码或保存 PNG",
+    "customImgAlt": "{label} 二维码",
+    "copyBtn": "复制账号",
+    "saveBtn": "保存二维码",
+    "closeLabel": "关闭二维码弹窗",
+    "copiedToast": "已复制 {label}",
+    "copyFailedToast": "当前浏览器不支持自动复制",
+    "emptyCopyToast": "尚未设置 {label}",
+    "savedToast": "已保存 {label} 二维码",
+    "bgUpdatedToast": "已设置自定义卡面背景图",
+    "bgClearedToast": "已恢复默认纯半透明磨砂",
+    "invalidImageToast": "请选择图片文件"
+  }
+}

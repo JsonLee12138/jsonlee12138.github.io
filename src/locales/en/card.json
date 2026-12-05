@@ -1,0 +1,46 @@
+{
+  "owner": {
+    "subtitle": "Independent Builder · Everyday AI",
+    "bio": "Build in Public · Quiet Tools",
+    "siteQrLabel": "JsonOS",
+    "siteQrHint": "Scan to open jsonlee12138.com"
+  },
+  "actions": {
+    "qr": "View QR",
+    "copy": "Copy handle",
+    "link": "Open link",
+    "call": "Call phone",
+    "email": "Send email"
+  },
+  "controls": {
+    "toolbarLabel": "Business card display controls",
+    "scaleLabel": "Card scale",
+    "scaleReal": "Real 360",
+    "scaleStandard": "Std 450",
+    "scaleLarge": "Large 510",
+    "toneLabel": "Glass tone",
+    "toneAuto": "Auto",
+    "toneDark": "Dark",
+    "toneLight": "Light",
+    "uploadBg": "Card photo",
+    "changeBg": "Change photo",
+    "clearBg": "Clear card photo"
+  },
+  "qr": {
+    "titleSuffix": "QR Code",
+    "defaultHint": "Scan to connect",
+    "customCaption": "Long-press or scan with the matching app",
+    "demoCaption": "Site & handle QR · Scan or save PNG",
+    "customImgAlt": "{label} QR code",
+    "copyBtn": "Copy handle",
+    "saveBtn": "Save PNG",
+    "closeLabel": "Close QR modal",
+    "copiedToast": "Copied {label}",
+    "copyFailedToast": "Copy unavailable in this browser",
+    "emptyCopyToast": "Nothing set for {label}",
+    "savedToast": "Saved {label} QR code",
+    "bgUpdatedToast": "Custom card photo applied",
+    "bgClearedToast": "Restored translucent frosted glass",
+    "invalidImageToast": "Please choose an image file"
+  }
+}

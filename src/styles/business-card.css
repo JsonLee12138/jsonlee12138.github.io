@@ -1,0 +1,77 @@
+/* Layout B 90x54mm (5:3) frosted glass business card surface, 3D tilt, and contrast guards */
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.guard-dark-text {
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.58),
+    0 0 1px rgba(0, 0, 0, 0.42);
+}
+
+.guard-light-text {
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.78);
+}
+
+.card-stage-perspective {
+  perspective: 1100px;
+}
+
+.biz-card-shell {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease;
+}
+
+.card-sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 25%),
+    rgba(255, 255, 255, 0.14),
+    transparent 60%
+  );
+}
+
+.biz-card-shell:hover .card-sheen {
+  opacity: 1;
+}
+
+/* Freeze 3D perspective tilt and sheen immediately while parent window is dragged */
+.biz-card-shell[data-dragging="true"] {
+  transform: none !important;
+  transition: none;
+}
+
+.biz-card-shell[data-dragging="true"] .card-sheen,
+.biz-card-shell[data-dragging="true"]:hover .card-sheen {
+  display: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-sheen {
+    display: none !important;
+  }
+
+  .biz-card-shell {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .biz-card-toast {
+    transition: none !important;
+  }
+}
