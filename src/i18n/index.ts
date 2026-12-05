@@ -1,9 +1,11 @@
+import enCard from "../locales/en/card.json";
 import enCommon from "../locales/en/common.json";
 import enComments from "../locales/en/comments.json";
 import enCursors from "../locales/en/cursors.json";
 import enEditorial from "../locales/en/editorial.json";
 import enHome from "../locales/en/home.json";
 import enProducts from "../locales/en/products.json";
+import zhCard from "../locales/zh/card.json";
 import zhCommon from "../locales/zh/common.json";
 import zhComments from "../locales/zh/comments.json";
 import zhCursors from "../locales/zh/cursors.json";
@@ -22,6 +24,7 @@ export type SiteSection = (typeof SITE_SECTIONS)[number];
 
 const RESOURCES = {
   en: {
+    card: enCard,
     common: enCommon,
     home: enHome,
     editorial: enEditorial,
@@ -30,6 +33,7 @@ const RESOURCES = {
     comments: enComments,
   },
   zh: {
+    card: zhCard,
     common: zhCommon,
     home: zhHome,
     editorial: zhEditorial,

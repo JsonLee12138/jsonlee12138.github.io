@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import enCard from "../src/locales/en/card.json";
 import enCommon from "../src/locales/en/common.json";
 import enEditorial from "../src/locales/en/editorial.json";
 import enHome from "../src/locales/en/home.json";
+import zhCard from "../src/locales/zh/card.json";
 import zhCommon from "../src/locales/zh/common.json";
 import zhEditorial from "../src/locales/zh/editorial.json";
 import zhHome from "../src/locales/zh/home.json";
@@ -38,6 +40,7 @@ describe("x18n lightweight runtime & bilingual routing", () => {
     expect(collectLeafKeys(enCommon)).toEqual(collectLeafKeys(zhCommon));
     expect(collectLeafKeys(enHome)).toEqual(collectLeafKeys(zhHome));
     expect(collectLeafKeys(enEditorial)).toEqual(collectLeafKeys(zhEditorial));
+    expect(collectLeafKeys(enCard)).toEqual(collectLeafKeys(zhCard));
   });
 
   it("keeps React island translator decoupled from server locale JSON runtime imports", () => {
@@ -66,6 +69,22 @@ describe("x18n lightweight runtime & bilingual routing", () => {
 
     const t = createIslandTranslator(homeMessages);
     expect(t("home.hero.status", { localeLabel: "EN" })).toContain("EN");
+
+    const enCardMessages = pickNamespaceMessages("en", "card");
+    const zhCardMessages = pickNamespaceMessages("zh", "card");
+    const enCardKeys = Object.keys(enCardMessages);
+    const zhCardKeys = Object.keys(zhCardMessages);
+    expect(enCardKeys.length).toBeGreaterThan(0);
+    expect(enCardKeys.every((key) => key.startsWith("card."))).toBe(true);
+    expect(enCardKeys.some((key) => key.startsWith("home."))).toBe(false);
+    expect(enCardKeys.sort()).toEqual(zhCardKeys.sort());
+
+    const tCardEn = createIslandTranslator(enCardMessages);
+    const tCardZh = createIslandTranslator(zhCardMessages);
+    expect(tCardEn("card.qr.copiedToast", { label: "JsonOS" })).toBe("Copied JsonOS");
+    expect(tCardZh("card.qr.copiedToast", { label: "JsonOS" })).toBe("已复制 JsonOS");
+    expect(tCardEn("card.owner.siteQrHint")).toContain("jsonlee12138.com");
+    expect(tCardZh("card.owner.siteQrHint")).toContain("jsonlee12138.com");
   });
 
   it("builds bilingual routes without /en prefix", () => {
