@@ -5,8 +5,21 @@ import { createTranslator } from "../../i18n";
 
 const locale = "zh" as const;
 const t = createTranslator(locale);
+
+const chapters = [
+  { id: "manifesto", roman: "I", label: t("home.chapters.manifesto") },
+  { id: "products", roman: "II", label: t("home.chapters.products") },
+  { id: "writing", roman: "III", label: t("home.chapters.writing") },
+  { id: "colophon", roman: "IV", label: t("home.chapters.colophon") },
+] as const;
 ---
 
-<BaseLayout locale={locale} title={t("home.meta.title")} description={t("home.meta.description")}>
+<BaseLayout
+  locale={locale}
+  title={t("home.meta.title")}
+  description={t("home.meta.description")}
+  fullBleed={true}
+  chapters={chapters}
+>
   <HomeLanding locale={locale} />
 </BaseLayout>

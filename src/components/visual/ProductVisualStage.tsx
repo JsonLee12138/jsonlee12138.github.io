@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { ProductVisualSlot, VisualSlotType } from "../../lib/products";
 
 export interface RiveInstance {
@@ -98,9 +98,9 @@ export function resolveVisualStageMode(options: {
   };
 }
 
-function readTheme(): DocumentTheme {
-  if (typeof document === "undefined") return "dark";
-  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+export function readDocumentStageTheme(): DocumentTheme {
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
 function readReducedMotion(): boolean {
@@ -114,10 +114,6 @@ function resolveGlobalRiveLoader(): RiveLoader | undefined {
   return typeof host.__productVisualRiveLoader === "function"
     ? host.__productVisualRiveLoader
     : undefined;
-}
-
-function buildRestSpecularGradient(useLightAsset: boolean): string {
-  return `linear-gradient(135deg, rgba(255, 255, 255, ${useLightAsset ? "0.18" : "0.075"}) 0%, rgba(255, 255, 255, 0.015) 38%, transparent 64%)`;
 }
 
 export function ProductVisualStage({
@@ -136,11 +132,10 @@ export function ProductVisualStage({
   const poster = visualSlot?.poster;
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const specularRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const [theme, setTheme] = useState<DocumentTheme>("dark");
+  const [theme, setTheme] = useState<DocumentTheme>("light");
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [globalRiveLoader, setGlobalRiveLoader] = useState<RiveLoader | undefined>(undefined);
   const [inView, setInView] = useState<boolean>(false);
@@ -149,12 +144,12 @@ export function ProductVisualStage({
   const [videoFailed, setVideoFailed] = useState<boolean>(false);
 
   useEffect(() => {
-    setTheme(readTheme());
+    setTheme(readDocumentStageTheme());
     setReducedMotion(readReducedMotion());
     setGlobalRiveLoader(() => resolveGlobalRiveLoader());
 
     const observer = new MutationObserver(() => {
-      setTheme(readTheme());
+      setTheme(readDocumentStageTheme());
     });
     observer.observe(document.documentElement, {
       attributes: true,
@@ -287,33 +282,17 @@ export function ProductVisualStage({
     };
   }, [slotType, slotSrc, inView, reducedMotion, videoFailed]);
 
-  useEffect(() => {
-    if (specularRef.current) {
-      specularRef.current.style.background = buildRestSpecularGradient(useLightAsset);
-    }
-  }, [useLightAsset]);
-
-  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (reducedMotion || slotType !== "css-specular" || !specularRef.current) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
-    const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
-    specularRef.current.style.background = `radial-gradient(560px circle at ${x}% ${y}%, rgba(255, 255, 255, ${useLightAsset ? "0.28" : "0.11"}), transparent 58%)`;
-  }
-
-  function handlePointerLeave() {
-    if (!specularRef.current) return;
-    specularRef.current.style.background = buildRestSpecularGradient(useLightAsset);
-  }
-
   const stageStyle: CSSProperties = {
     aspectRatio,
   };
 
   const frameClasses = useLightAsset
-    ? "bg-[#f4f4f6] border border-black/12 shadow-[0_18px_48px_-22px_rgba(9,9,11,0.14),inset_0_1px_0_0_rgba(255,255,255,0.9)]"
-    : "bg-[#050507] border border-white/14 border-t-white/26 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.94),inset_0_1px_0_0_rgba(255,255,255,0.2)]";
+    ? "bg-[#f2f2ea] border border-[rgba(41,41,25,0.14)] shadow-[0_14px_32px_-20px_rgba(41,41,25,0.18)]"
+    : "bg-[#11110e] border border-[rgba(244,244,234,0.14)] shadow-[0_18px_40px_-22px_rgba(0,0,0,0.62)]";
+
+  const mediaMotionClass = reducedMotion
+    ? ""
+    : "transition-transform duration-300 ease-out group-hover:scale-[1.012]";
 
   return (
     <div
@@ -323,24 +302,8 @@ export function ProductVisualStage({
       data-stage-surface={surface}
       data-product-name={name}
       style={stageStyle}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className={`relative w-full overflow-hidden rounded-xl transition-colors duration-200 ${frameClasses} ${className}`.trim()}
+      className={`relative w-full overflow-hidden rounded-lg transition-colors duration-200 ${frameClasses} ${className}`.trim()}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
-      />
-
-      {!reducedMotion && slotType === "css-specular" && (
-        <div
-          ref={specularRef}
-          aria-hidden="true"
-          style={{ background: buildRestSpecularGradient(useLightAsset) }}
-          className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-200"
-        />
-      )}
-
       {canAttemptRive && (
         <canvas
           ref={canvasRef}
@@ -362,7 +325,7 @@ export function ProductVisualStage({
           preload="none"
           aria-label={alt}
           onError={() => setVideoFailed(true)}
-          className="relative z-0 h-full w-full object-contain"
+          className={`relative z-0 h-full w-full object-contain ${mediaMotionClass}`.trim()}
         />
       ) : (
         (!canAttemptRive || !riveReady) && (
@@ -372,7 +335,7 @@ export function ProductVisualStage({
             loading="eager"
             decoding={priority ? "sync" : "async"}
             fetchPriority={priority ? "high" : "auto"}
-            className="relative z-0 h-full w-full object-contain"
+            className={`relative z-0 h-full w-full object-contain ${mediaMotionClass}`.trim()}
           />
         )
       )}

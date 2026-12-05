@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import enHome from "../src/locales/en/home.json";
 import enProducts from "../src/locales/en/products.json";
@@ -7,7 +9,9 @@ import zhHome from "../src/locales/zh/home.json";
 import zhProducts from "../src/locales/zh/products.json";
 import { createTranslator } from "../src/i18n";
 import {
+  ProductVisualStage,
   normalizeAspectRatio,
+  readDocumentStageTheme,
   resolveStageSurfaceAndMedia,
   resolveVisualStageMode,
 } from "../src/components/visual/ProductVisualStage";
@@ -307,12 +311,15 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
     ).toEqual(["Official Website", "GitHub Repository", "Documentation", "Download"]);
   });
 
-  it("guards ProductVisualStage against static Rive bundle imports and preserves motion fallbacks", () => {
+  it("guards ProductVisualStage against static Rive bundle imports, plastic glare, and enforces light SSR default", () => {
     const source = readFileSync(
       resolve(root, "src/components/visual/ProductVisualStage.tsx"),
       "utf8",
     );
     expect(source).not.toContain("@rive-app/canvas-lite");
+    expect(source).not.toContain("via-white/30");
+    expect(source).not.toContain("mirror-");
+    expect(source).not.toContain("radial-gradient(");
     expect(source).toContain("riveLoader");
     expect(source).toContain("css-specular");
     expect(source).toContain("video-sequence");
@@ -320,6 +327,31 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
     expect(source).toContain("prefers-reduced-motion: reduce");
     expect(source).toContain("IntersectionObserver");
     expect(source).toContain("visibilitychange");
+
+    // SSR default theme resolves to light when document is unavailable
+    expect(readDocumentStageTheme()).toBe("light");
+
+    const lightSsrHtml = renderToStaticMarkup(
+      createElement(ProductVisualStage, {
+        name: "Ruum",
+        alt: "Ruum preview",
+        screenshotDark: "/images/products/ruum-dark.webp",
+        screenshotLight: "/images/products/ruum-light.webp",
+      }),
+    );
+    expect(lightSsrHtml).toContain('data-stage-surface="light"');
+    expect(lightSsrHtml).toContain('src="/images/products/ruum-light.webp"');
+    expect(lightSsrHtml).not.toContain("via-white/30");
+
+    const darkOnlySsrHtml = renderToStaticMarkup(
+      createElement(ProductVisualStage, {
+        name: "Tuulik",
+        alt: "Tuulik preview",
+        screenshotDark: "/images/products/tuulik-dark.webp",
+      }),
+    );
+    expect(darkOnlySsrHtml).toContain('data-stage-surface="dark"');
+    expect(darkOnlySsrHtml).toContain('src="/images/products/tuulik-dark.webp"');
   });
 
   it("resolves ProductVisualStage surface, light/dark media, aspect ratio, and fallback modes deterministically", () => {
