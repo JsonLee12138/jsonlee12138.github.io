@@ -8,7 +8,6 @@
     "edition": "The Everyday AI Edition",
     "title": "Quietly serving everyday life.",
     "manifesto": "AI shouldn't exist to replace people at work — it should quietly serve everyone in everyday life.",
-    "atelierAlt": "Graphite architectural sketch of a vintage CRT studio desk",
     "status": "Everyday AI · {localeLabel}",
     "exploreProducts": "Explore Products",
     "readWeekly": "Read Weekly",
@@ -16,17 +15,6 @@
     "githubLabel": "GitHub / JsonLee12138",
     "xLabel": "X / @json_lee12138",
     "rssLabel": "RSS Feed"
-  },
-  "chapters": {
-    "indexLabel": "Contents",
-    "manifesto": "Manifesto",
-    "products": "Products",
-    "writing": "Writing",
-    "colophon": "Colophon"
-  },
-  "theater": {
-    "eyebrow": "CHAPTER II · PRODUCT GALLERY",
-    "windowTitle": "Selected Software"
   },
   "products": {
     "heading": "Selected Software",
@@ -52,5 +40,68 @@
     "weeklySummary": "Hands-on software picks and practical AI tools worth using every day.",
     "essaysTitle": "Essays",
     "essaysSummary": "Calm long-form notes on software craft, design systems, and building in public."
+  },
+  "desktop": {
+    "workspaceLabel": "JsonOS Classic Desktop",
+    "iconsLabel": "Desktop icons",
+    "mobileTabsLabel": "Desktop windows",
+    "windows": {
+      "card": "JsonLee.card",
+      "finder": "Macintosh HD",
+      "products": "Products",
+      "weekly": "Weekly",
+      "essays": "Essays",
+      "about": "About JsonOS"
+    },
+    "windowControls": {
+      "close": "Close {title}",
+      "shade": "Collapse {title}",
+      "unshade": "Expand {title}",
+      "zoom": "Zoom {title}",
+      "restore": "Restore {title}",
+      "resize": "Resize {title}"
+    },
+    "icons": {
+      "card": "JsonLee.card",
+      "finder": "Macintosh HD",
+      "products": "Products",
+      "weekly": "Weekly",
+      "essays": "Essays",
+      "rss": "RSS Feeds",
+      "trash": "Trash"
+    },
+    "finder": {
+      "itemCount": "{count} items",
+      "iconViewLabel": "Icon View",
+      "listViewLabel": "List View",
+      "viewToggleLabel": "Finder view mode",
+      "colName": "Name",
+      "colKind": "Kind",
+      "colMeta": "Details",
+      "folderKind": "Folder",
+      "cardKind": "Business Card",
+      "aboutKind": "System Info",
+      "rssKind": "Feed",
+      "openPage": "Open page",
+      "openWindow": "Open",
+      "hdSubtitle": "Everyday AI Personal Workstation"
+    },
+    "about": {
+      "version": "JsonOS 8.9 · Platinum Edition",
+      "stackHeading": "System Architecture",
+      "stackValue": "Astro 7 · React 19 · Cloudflare Workers · Durable Objects · D1",
+      "rssHeading": "RSS Subscriptions (5 Feeds)",
+      "rssAll": "Site Feed (Default)",
+      "rssEn": "English Feed",
+      "rssZh": "Chinese Feed",
+      "rssWeeklyEn": "Weekly (EN)",
+      "rssWeeklyZh": "Weekly (ZH)",
+      "replayBoot": "Replay CRT Boot"
+    },
+    "trash": {
+      "dialogTitle": "Trash",
+      "message": "The Trash is already spotless. Good tools belong on your desk, not in the bin — and JsonOS refuses to throw away JsonLee.card.",
+      "confirm": "Keep Desktop Tidy"
+    }
   }
 }

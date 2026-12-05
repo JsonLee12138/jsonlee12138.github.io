@@ -16,10 +16,55 @@
   },
   "os": {
     "systemName": "JsonOS",
-    "edition": "策展工作台",
+    "edition": "经典白金工作台",
     "menuBarLabel": "JsonOS 顶部菜单栏",
-    "chapterIndexLabel": "章节目录",
-    "statusReady": "日常 AI 就绪"
+    "statusReady": "日常 AI 就绪",
+    "activeAppLabel": "当前应用",
+    "appFinder": "访达",
+    "menu": {
+      "appleLabel": "JsonOS 菜单",
+      "aboutJsonOs": "关于 JsonOS",
+      "replayBoot": "重播 CRT 开机",
+      "file": "文件",
+      "openCard": "JsonLee.card 名片",
+      "openFinder": "Macintosh HD 磁盘",
+      "openProducts": "自研产品",
+      "openWeekly": "好物周刊",
+      "openEssays": "思考随笔",
+      "closeWindow": "关闭当前窗口",
+      "backToDesktop": "返回桌面工作台",
+      "edit": "编辑",
+      "copySiteLink": "复制网站链接",
+      "copyPageLink": "复制当前页链接",
+      "copyRssLink": "复制 RSS 订阅链接",
+      "copiedSiteToast": "已复制网站链接",
+      "copiedPageToast": "已复制当前页链接",
+      "copiedRssToast": "已复制 RSS 订阅链接",
+      "copyFailedToast": "剪贴板暂不可用",
+      "view": "视图",
+      "viewAsIcons": "图标视图",
+      "viewAsList": "列表视图",
+      "cleanUp": "整理桌面窗口",
+      "wallpaperHeading": "桌面壁纸纹样",
+      "special": "特别",
+      "themePlatinum": "白金浅色",
+      "themeGraphite": "石墨暗夜",
+      "resetDesktop": "重置默认桌面"
+    },
+    "wallpaper": {
+      "periwinkle": "长春花格纹",
+      "platinumLinen": "白金亚麻纹",
+      "tealWeave": "青灰斜织纹"
+    },
+    "controlStrip": {
+      "regionLabel": "控制条",
+      "collapseLabel": "收起控制条",
+      "expandLabel": "展开控制条",
+      "patternButton": "壁纸",
+      "themeButton": "主题",
+      "cleanUpButton": "整理",
+      "bootButton": "开机"
+    }
   },
   "theme": {
     "dark": "暗黑",

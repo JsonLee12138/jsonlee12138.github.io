@@ -1,6 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import type { MessageKey } from "../../i18n";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { LocaleResourceTree, MessageKey } from "../../i18n";
 import { createIslandTranslator } from "../../i18n/react";
+import type { TranslateFn } from "../../i18n/types";
+import { subscribeDesktopState, type DesktopStateDetail } from "../../lib/desktop-events";
+import type { DesktopWindowId } from "../../lib/desktop-wm";
 import { getPresenceClient, type PresenceSnapshot } from "../cursors/ws-client";
 
 export const INITIAL_OS_CLOCK = "--:--";
@@ -29,14 +32,50 @@ export function formatOsClock(date: Date): string {
   return `${hours}:${minutes}`;
 }
 
-export interface OsStatusClusterProps {
-  messages: Partial<Record<MessageKey, string>>;
+function resolveActiveAppLabel(
+  focusedId: DesktopWindowId | null,
+  desktopMode: boolean,
+  currentSectionLabel: string | undefined,
+  t: TranslateFn<LocaleResourceTree>,
+): string {
+  if (!desktopMode) {
+    return currentSectionLabel || t("common.os.appFinder");
+  }
+  switch (focusedId) {
+    case "card":
+      return t("common.os.menu.openCard");
+    case "finder":
+      return t("common.os.menu.openFinder");
+    case "products":
+      return t("common.os.menu.openProducts");
+    case "weekly":
+      return t("common.os.menu.openWeekly");
+    case "essays":
+      return t("common.os.menu.openEssays");
+    case "about":
+      return t("common.os.menu.aboutJsonOs");
+    default:
+      return t("common.os.appFinder");
+  }
 }
 
-export function OsStatusCluster({ messages }: OsStatusClusterProps) {
-  const t = createIslandTranslator(messages);
+export interface OsStatusClusterProps {
+  messages: Partial<Record<MessageKey, string>>;
+  desktopMode?: boolean;
+  currentSectionLabel?: string;
+}
+
+export function OsStatusCluster({
+  messages,
+  desktopMode = false,
+  currentSectionLabel,
+}: OsStatusClusterProps) {
+  const t = useMemo(() => createIslandTranslator(messages), [messages]);
   const snapshot = useSyncExternalStore(subscribePresence, getClientSnapshot, getServerSnapshot);
   const [clock, setClock] = useState<string>(INITIAL_OS_CLOCK);
+  const [focusedWindowId, setFocusedWindowId] = useState<DesktopWindowId | null>(
+    desktopMode ? "card" : null,
+  );
 
   useEffect(() => {
     let intervalId: number | null = null;
@@ -62,10 +101,26 @@ export function OsStatusCluster({ messages }: OsStatusClusterProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!desktopMode) {
+      setFocusedWindowId(null);
+      return;
+    }
+    return subscribeDesktopState((detail: DesktopStateDetail) => {
+      setFocusedWindowId(detail.focusedId);
+    });
+  }, [desktopMode]);
+
   const isLive = snapshot.status === "connected" && snapshot.onlineCount > 0;
   const presenceLabel = isLive
     ? t("cursors.panel.onlineExploring", { count: snapshot.onlineCount })
     : t("common.os.statusReady");
+  const activeAppLabel = resolveActiveAppLabel(
+    focusedWindowId,
+    desktopMode,
+    currentSectionLabel,
+    t,
+  );
 
   const handleToggleCursorPanel = () => {
     if (typeof window === "undefined") return;
@@ -73,7 +128,7 @@ export function OsStatusCluster({ messages }: OsStatusClusterProps) {
   };
 
   return (
-    <div data-os-status-cluster="true" className="inline-flex items-center gap-2">
+    <div data-os-status-cluster="true" className="inline-flex items-center gap-1.5">
       <button
         type="button"
         data-cursor-panel-external-trigger="true"
@@ -81,24 +136,38 @@ export function OsStatusCluster({ messages }: OsStatusClusterProps) {
         data-online-count={String(snapshot.onlineCount)}
         aria-label={t("cursors.panel.triggerLabel")}
         onClick={handleToggleCursorPanel}
-        className="os-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] leading-none text-ink-secondary hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
+        className="os-pill inline-flex h-[22px] items-center gap-1.5 rounded-[2px] px-2 font-mono text-[11px] leading-none text-ink hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editorial"
       >
         <span
-          className={`h-1.5 w-1.5 shrink-0 rounded-full ${isLive ? "bg-phosphor" : "bg-ink-muted/60"}`}
+          className={`h-1.5 w-1.5 shrink-0 rounded-[1px] ${isLive ? "bg-phosphor" : "bg-ink-muted"}`}
           aria-hidden="true"
         />
         <span className="whitespace-nowrap">{presenceLabel}</span>
       </button>
 
-      <span className="h-3 w-px bg-hairline" aria-hidden="true" />
+      <span className="h-3.5 w-px bg-plat-shadow" aria-hidden="true" />
 
       <time
         data-os-clock="true"
         aria-live="off"
-        className="font-mono text-[11px] tabular-nums tracking-wide text-ink-muted select-none min-w-[2.75rem] text-right"
+        className="font-mono text-[11px] font-medium tabular-nums tracking-tight text-ink select-none min-w-[2.5rem] text-center"
       >
         {clock}
       </time>
+
+      <span className="h-3.5 w-px bg-plat-shadow" aria-hidden="true" />
+
+      <span
+        data-os-active-app={focusedWindowId ?? "finder"}
+        aria-label={`${t("common.os.activeAppLabel")}: ${activeAppLabel}`}
+        className="inline-flex h-[22px] max-w-[144px] items-center gap-1.5 rounded-[2px] border border-plat-frame bg-plat-recess px-2 font-grotesk text-[11px] font-medium leading-none text-ink shadow-[inset_1px_1px_0_var(--plat-highlight),inset_-1px_-1px_0_var(--plat-shadow)] select-none"
+      >
+        <span
+          className="inline-block h-2 w-2 shrink-0 border border-plat-frame bg-plat-selection-bg"
+          aria-hidden="true"
+        />
+        <span className="truncate">{activeAppLabel}</span>
+      </span>
     </div>
   );
 }

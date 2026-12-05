@@ -16,10 +16,55 @@
   },
   "os": {
     "systemName": "JsonOS",
-    "edition": "Editorial Workstation",
+    "edition": "Classic Platinum Workstation",
     "menuBarLabel": "JsonOS menu bar",
-    "chapterIndexLabel": "Chapter index",
-    "statusReady": "Everyday AI Ready"
+    "statusReady": "Everyday AI Ready",
+    "activeAppLabel": "Active application",
+    "appFinder": "Finder",
+    "menu": {
+      "appleLabel": "JsonOS menu",
+      "aboutJsonOs": "About JsonOS",
+      "replayBoot": "Replay CRT Boot",
+      "file": "File",
+      "openCard": "JsonLee.card",
+      "openFinder": "Macintosh HD",
+      "openProducts": "Products",
+      "openWeekly": "Weekly",
+      "openEssays": "Essays",
+      "closeWindow": "Close Window",
+      "backToDesktop": "Return to Desktop",
+      "edit": "Edit",
+      "copySiteLink": "Copy Site Link",
+      "copyPageLink": "Copy Page Link",
+      "copyRssLink": "Copy RSS Feed Link",
+      "copiedSiteToast": "Copied site link",
+      "copiedPageToast": "Copied page link",
+      "copiedRssToast": "Copied RSS feed link",
+      "copyFailedToast": "Clipboard unavailable",
+      "view": "View",
+      "viewAsIcons": "as Icons",
+      "viewAsList": "as List",
+      "cleanUp": "Clean Up Windows",
+      "wallpaperHeading": "Desktop Pattern",
+      "special": "Special",
+      "themePlatinum": "Platinum Light",
+      "themeGraphite": "Graphite Night",
+      "resetDesktop": "Reset Desktop Layout"
+    },
+    "wallpaper": {
+      "periwinkle": "Periwinkle Tile",
+      "platinumLinen": "Platinum Linen",
+      "tealWeave": "Teal Weave"
+    },
+    "controlStrip": {
+      "regionLabel": "Control Strip",
+      "collapseLabel": "Collapse Control Strip",
+      "expandLabel": "Expand Control Strip",
+      "patternButton": "Pattern",
+      "themeButton": "Theme",
+      "cleanUpButton": "Clean Up",
+      "bootButton": "Boot"
+    }
   },
   "theme": {
     "dark": "Dark",
