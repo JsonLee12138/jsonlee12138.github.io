@@ -8,7 +8,6 @@
     "edition": "日常 AI 策展版",
     "title": "安静地服务日常生活。",
     "manifesto": "AI 不该只是为了在职场上替代人类——它应当安静地服务每个人的日常生活。",
-    "atelierAlt": "复古 CRT 工作室桌面石墨建筑手稿",
     "status": "日常 AI · {localeLabel}",
     "exploreProducts": "浏览自研产品",
     "readWeekly": "阅读好物周刊",
@@ -16,17 +15,6 @@
     "githubLabel": "GitHub (@JsonLee12138)",
     "xLabel": "X (@json_lee12138)",
     "rssLabel": "RSS 订阅"
-  },
-  "chapters": {
-    "indexLabel": "目录",
-    "manifesto": "宣言",
-    "products": "产品",
-    "writing": "文字",
-    "colophon": "尾记"
-  },
-  "theater": {
-    "eyebrow": "第二章 · 产品展厅",
-    "windowTitle": "精选软件展厅"
   },
   "products": {
     "heading": "精选自研产品",
@@ -52,5 +40,68 @@
     "weeklySummary": "持续发掘并实测真正顺手、能融入日常生活的实用软件与 AI 工具。",
     "essaysTitle": "思考与随笔",
     "essaysSummary": "关于软件造物、设计系统与 Build in Public 实践的安静长文。"
+  },
+  "desktop": {
+    "workspaceLabel": "JsonOS 经典桌面工作台",
+    "iconsLabel": "桌面图标",
+    "mobileTabsLabel": "桌面窗口切换",
+    "windows": {
+      "card": "JsonLee.card · 名片",
+      "finder": "Macintosh HD · 磁盘",
+      "products": "自研产品",
+      "weekly": "好物周刊",
+      "essays": "思考随笔",
+      "about": "关于 JsonOS"
+    },
+    "windowControls": {
+      "close": "关闭 {title}",
+      "shade": "折叠 {title}",
+      "unshade": "展开 {title}",
+      "zoom": "缩放 {title}",
+      "restore": "还原 {title}",
+      "resize": "调整 {title} 大小"
+    },
+    "icons": {
+      "card": "电子名片",
+      "finder": "系统磁盘",
+      "products": "自研产品",
+      "weekly": "好物周刊",
+      "essays": "思考随笔",
+      "rss": "RSS 订阅",
+      "trash": "废纸篓"
+    },
+    "finder": {
+      "itemCount": "{count} 个项目",
+      "iconViewLabel": "图标视图",
+      "listViewLabel": "列表视图",
+      "viewToggleLabel": "访达视图切换",
+      "colName": "名称",
+      "colKind": "类型",
+      "colMeta": "信息",
+      "folderKind": "文件夹",
+      "cardKind": "电子名片",
+      "aboutKind": "系统说明",
+      "rssKind": "订阅源",
+      "openPage": "打开页面",
+      "openWindow": "打开",
+      "hdSubtitle": "日常 AI 个人工作台目录"
+    },
+    "about": {
+      "version": "JsonOS 8.9 · 白金经典版",
+      "stackHeading": "系统架构",
+      "stackValue": "Astro 7 · React 19 · Cloudflare 边缘节点 · Durable Objects · D1",
+      "rssHeading": "RSS 订阅源（5 路通道）",
+      "rssAll": "全站主订阅（默认）",
+      "rssEn": "英文站订阅",
+      "rssZh": "中文站订阅",
+      "rssWeeklyEn": "好物周刊（英文）",
+      "rssWeeklyZh": "好物周刊（中文）",
+      "replayBoot": "重播 CRT 开机仪式"
+    },
+    "trash": {
+      "dialogTitle": "废纸篓",
+      "message": "废纸篓已经一尘不染。趁手的工具理应留在桌面上，而不是被丢进垃圾桶——况且 JsonOS 绝不会删掉 JsonLee.card。",
+      "confirm": "保持桌面整洁"
+    }
   }
 }
