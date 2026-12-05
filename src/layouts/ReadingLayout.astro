@@ -43,6 +43,7 @@ const {
 const t = createTranslator(locale);
 const resolvedBackHref = backHref ?? localePath(locale, section ?? "");
 const resolvedBackLabel = backLabel ?? t("editorial.nav.backFallback");
+const desktopHref = localePath(locale);
 const showMonolingualNotice = Boolean(contentLocale && contentLocale !== locale);
 const sourceLocaleName = contentLocale === "zh" ? "中文" : "English";
 const hasTocSlot = Astro.slots.has("toc");
@@ -62,55 +63,75 @@ const readerPath = (subpath || section || "reader").replace(/^\/+/, "");
   publishedTime={publishedAt}
   quietMode={true}
 >
-  <article class="mx-auto w-full max-w-[74ch] space-y-10">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <a
-        href={resolvedBackHref}
-        class="os-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs text-ink-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
-      >
-        <span aria-hidden="true">←</span>
-        <span>{resolvedBackLabel}</span>
-      </a>
-
-      {
-        publishedAt && (
-          <span class="font-mono text-[11px] text-ink-muted">
-            {t("editorial.meta.published")} <time datetime={publishedAt}>{publishedAt}</time>
+  <article class="mx-auto w-full max-w-[78ch] space-y-8">
+    <div class="mac-window" data-focused="true" data-platinum-document="true">
+      <div class="mac-window-titlebar" data-focused="true">
+        <span class="mac-window-controls" aria-hidden="true">
+          <span class="mac-window-box pointer-events-none cursor-default">
+            <span class="block h-1.5 w-1.5 border border-plat-frame/70"></span>
           </span>
-        )
-      }
-    </div>
-
-    <div class="os-window">
-      <div class="os-window-titlebar">
-        <div class="flex min-w-0 items-center gap-2.5">
-          <span class="inline-flex shrink-0 items-center gap-1" aria-hidden="true">
-            <span class="h-2 w-2 rounded-full border border-strong/70"></span>
-            <span class="h-2 w-2 rounded-full border border-strong/45"></span>
-            <span class="h-2 w-2 rounded-full border border-strong/30"></span>
-          </span>
-          <span class="truncate text-ink-secondary">~/{readerPath}</span>
-        </div>
-
-        {
-          typeof readingTimeMinutes === "number" && (
-            <span class="shrink-0 font-mono text-[11px] text-ink-muted">
-              {t("editorial.meta.readingTime", { minutes: readingTimeMinutes })}
+        </span>
+        <span class="mac-window-titlebar-stripes" aria-hidden="true"></span>
+        <span class="mac-window-title font-mono text-[11px] font-semibold text-ink">
+          ~/{readerPath}
+        </span>
+        <span class="mac-window-titlebar-stripes" aria-hidden="true"></span>
+        <span class="mac-window-controls" aria-hidden="true">
+          <span class="mac-window-box pointer-events-none cursor-default">
+            <span class="block h-2 w-2 border border-plat-frame/70">
+              <span class="block h-1 w-1 border-r border-b border-plat-frame/70"></span>
             </span>
-          )
-        }
+          </span>
+          <span class="mac-window-box pointer-events-none cursor-default">
+            <span class="block h-[3px] w-2 border-y border-plat-frame/70"></span>
+          </span>
+        </span>
       </div>
 
-      <div class="px-5 py-7 sm:px-9 sm:py-10 md:px-11 md:py-12">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-plat-shadow bg-plat-face px-3 py-2 sm:px-4 shadow-[inset_0_1px_0_var(--plat-highlight)]">
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            href={resolvedBackHref}
+            class="mac-btn font-mono text-[11px]"
+          >
+            <span aria-hidden="true">←</span>
+            <span>{resolvedBackLabel}</span>
+          </a>
+          <a
+            href={desktopHref}
+            class="mac-btn font-mono text-[11px]"
+          >
+            <span aria-hidden="true">⌂</span>
+            <span>{t("editorial.nav.backToDesktop")}</span>
+          </a>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 font-mono text-[11px] text-ink-secondary">
+          {
+            publishedAt && (
+              <span>
+                {t("editorial.meta.published")} <time datetime={publishedAt}>{publishedAt}</time>
+              </span>
+            )
+          }
+          {
+            typeof readingTimeMinutes === "number" && (
+              <span>{t("editorial.meta.readingTime", { minutes: readingTimeMinutes })}</span>
+            )
+          }
+        </div>
+      </div>
+
+      <div class="mac-window-body !overflow-visible px-5 py-7 sm:px-9 sm:py-10 md:px-11 md:py-12">
         <div class="mx-auto w-full max-w-[68ch]">
           {
             showMonolingualNotice && (
-              <aside class="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-canvas px-4 py-3 text-xs text-ink-secondary">
+              <aside class="mac-inset mb-8 flex flex-wrap items-center justify-between gap-3 bg-canvas px-4 py-3 text-xs text-ink-secondary">
                 <span>{t("editorial.notice.monolingual", { sourceLocale: sourceLocaleName })}</span>
                 {originalHref && (
                   <a
                     href={originalHref}
-                    class="font-mono text-ink underline decoration-strong underline-offset-4 transition-colors hover:text-phosphor"
+                    class="mac-btn font-mono text-[11px] text-ink"
                   >
                     {t("editorial.notice.readOriginal")}
                   </a>
@@ -160,7 +181,7 @@ const readerPath = (subpath || section || "reader").replace(/^\/+/, "");
               tags.length > 0 && (
                 <ul class="flex flex-wrap gap-1.5 pt-1" role="list">
                   {tags.map((tag) => (
-                    <li class="rounded border border-hairline bg-elevated px-2.5 py-0.5 font-mono text-[11px] text-ink-secondary">
+                    <li class="rounded-[2px] border border-plat-shadow bg-plat-face px-2.5 py-0.5 font-mono text-[11px] text-ink-secondary">
                       #{tag}
                     </li>
                   ))}
@@ -174,7 +195,7 @@ const readerPath = (subpath || section || "reader").replace(/^\/+/, "");
             hasTocSlot && (
               <aside
                 aria-label={t("editorial.toc.heading")}
-                class="my-8 rounded-xl border border-hairline bg-canvas px-5 py-4"
+                class="mac-inset my-8 bg-canvas px-5 py-4"
               >
                 <p class="mb-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted">
                   {t("editorial.toc.heading")}
@@ -194,17 +215,33 @@ const readerPath = (subpath || section || "reader").replace(/^\/+/, "");
     {
       hasCommentsSlot && (
         <section
-          class="pt-2"
+          class="mac-window"
+          data-focused="true"
           data-slot="comments"
           aria-label={t("editorial.comments.heading")}
         >
-          <div class="mb-6 flex flex-wrap items-baseline justify-between gap-3 border-b border-hairline pb-3">
-            <h2 class="font-display text-2xl sm:text-3xl tracking-tight text-ink">
-              {t("editorial.comments.heading")}
-            </h2>
-            <span class="font-mono text-[11px] text-ink-muted">~/{readerPath}/discussion</span>
+          <div class="mac-window-titlebar" data-focused="true">
+            <span class="mac-window-controls" aria-hidden="true">
+              <span class="mac-window-box pointer-events-none cursor-default">
+                <span class="block h-1.5 w-1.5 border border-plat-frame/70"></span>
+              </span>
+            </span>
+            <span class="mac-window-titlebar-stripes" aria-hidden="true"></span>
+            <span class="mac-window-title font-mono text-[11px] font-semibold text-ink">
+              ~/{readerPath}/discussion
+            </span>
+            <span class="mac-window-titlebar-stripes" aria-hidden="true"></span>
           </div>
-          <slot name="comments" />
+
+          <div class="mac-window-body !overflow-visible p-5 sm:p-7 md:p-8">
+            <div class="mb-6 flex flex-wrap items-baseline justify-between gap-3 border-b border-hairline pb-3">
+              <h2 class="font-display text-2xl sm:text-3xl tracking-tight text-ink">
+                {t("editorial.comments.heading")}
+              </h2>
+              <span class="font-mono text-[11px] text-ink-muted">~/{readerPath}/discussion</span>
+            </div>
+            <slot name="comments" />
+          </div>
         </section>
       )
     }

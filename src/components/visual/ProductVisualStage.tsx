@@ -287,8 +287,8 @@ export function ProductVisualStage({
   };
 
   const frameClasses = useLightAsset
-    ? "bg-[#f2f2ea] border border-[rgba(41,41,25,0.14)] shadow-[0_14px_32px_-20px_rgba(41,41,25,0.18)]"
-    : "bg-[#11110e] border border-[rgba(244,244,234,0.14)] shadow-[0_18px_40px_-22px_rgba(0,0,0,0.62)]";
+    ? "bg-[#f2f2ee] border border-plat-frame shadow-[inset_1px_1px_0_var(--plat-shadow),inset_-1px_-1px_0_var(--plat-highlight)]"
+    : "bg-[#14171d] border border-plat-frame shadow-[inset_1px_1px_0_rgba(0,0,0,0.68),inset_-1px_-1px_0_var(--plat-highlight)]";
 
   const mediaMotionClass = reducedMotion
     ? ""
@@ -301,8 +301,9 @@ export function ProductVisualStage({
       data-visual-mode={activeMode}
       data-stage-surface={surface}
       data-product-name={name}
+      data-platinum-frame="true"
       style={stageStyle}
-      className={`relative w-full overflow-hidden rounded-lg transition-colors duration-200 ${frameClasses} ${className}`.trim()}
+      className={`relative w-full overflow-hidden rounded-[2px] transition-colors duration-200 ${frameClasses} ${className}`.trim()}
     >
       {canAttemptRive && (
         <canvas

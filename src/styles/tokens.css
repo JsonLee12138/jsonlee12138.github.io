@@ -59,32 +59,6 @@
   --desktop-bg: #1e2433;
 }
 
-/* Transitional compatibility block retained through Wave 2; removed in P5-S4 */
-.editorial-theater {
-  color-scheme: dark;
-  --bg-canvas: #181814;
-  --bg-surface: #20201b;
-  --bg-elevated: #282822;
-  --bg-stone: #22221d;
-  --text-primary: #f4f4ea;
-  --text-secondary: #c4c4b4;
-  --text-muted: #9e9e8b;
-  --accent-phosphor: #58d9a8;
-  --accent-phosphor-soft: rgba(88, 217, 168, 0.14);
-  --accent-editorial: #b49bff;
-  --accent-editorial-soft: rgba(180, 155, 255, 0.14);
-  --border-hairline: rgba(244, 244, 234, 0.14);
-  --border-strong: rgba(244, 244, 234, 0.26);
-  --border-grid: rgba(244, 244, 234, 0.07);
-  --header-backdrop: rgba(24, 24, 20, 0.92);
-  --shadow-window: 0 28px 56px -22px rgba(0, 0, 0, 0.72), 0 1px 2px rgba(0, 0, 0, 0.48);
-  --shadow-card: 0 14px 32px -16px rgba(0, 0, 0, 0.56), 0 1px 2px rgba(0, 0, 0, 0.38);
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  border-top: 1px solid var(--border-hairline);
-  border-bottom: 1px solid var(--border-hairline);
-}
-
 :root {
   --os-menubar-h: 40px;
   --font-grotesk: "Inter", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

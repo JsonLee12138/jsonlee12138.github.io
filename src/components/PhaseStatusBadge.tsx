@@ -26,10 +26,10 @@ export function PhaseStatusBadge({
     <span
       data-status-badge="true"
       data-status-tone={tone}
-      className={`os-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] leading-tight text-ink-secondary ${className}`.trim()}
+      className={`os-pill inline-flex items-center gap-1.5 rounded-[2px] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] leading-tight ${isActive ? "text-ink" : "text-ink-secondary"} ${className}`.trim()}
     >
       <span
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${isActive ? "bg-phosphor" : "bg-ink-muted/70"}`}
+        className={`h-1.5 w-1.5 shrink-0 rounded-[1px] ${isActive ? "bg-phosphor" : "bg-ink-muted"}`}
         aria-hidden="true"
       />
       <span>{text}</span>

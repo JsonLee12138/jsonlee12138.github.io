@@ -686,12 +686,12 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
             >
               <div className="relative flex items-start gap-1.5">
                 <CursorGlyph styleIndex={cursor.style} color={accentColor} />
-                <div className="os-pill mt-3 inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-0.5 font-mono text-[11px] leading-tight text-ink shadow-[var(--shadow-card)] whitespace-nowrap">
+                <div className="os-pill mt-3 inline-flex items-center gap-1.5 rounded-[2px] border border-plat-frame bg-plat-face px-2 py-0.5 font-mono text-[11px] leading-tight text-ink shadow-[var(--shadow-card)] whitespace-nowrap">
                   <span
-                    className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+                    className="inline-block h-2 w-2 shrink-0 rounded-[1px] border border-plat-frame/40"
                     style={{ backgroundColor: accentColor }}
                   />
-                  <span className="font-medium text-ink">{cursor.name}</span>
+                  <span className="font-semibold text-ink">{cursor.name}</span>
                   <span className="text-ink-muted">{sectionLabel}</span>
                 </div>
               </div>

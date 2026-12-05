@@ -310,19 +310,27 @@ export function CommentForm({
   };
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} data-comment-form="true" className="os-window">
-      <div className="os-window-titlebar">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="inline-flex shrink-0 items-center gap-1" aria-hidden="true">
-            <span className="h-2 w-2 rounded-full border border-strong/70"></span>
-            <span className="h-2 w-2 rounded-full border border-strong/45"></span>
-            <span className="h-2 w-2 rounded-full border border-strong/30"></span>
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      data-comment-form="true"
+      data-focused="true"
+      className="mac-window"
+    >
+      <div className="mac-window-titlebar" data-focused="true">
+        <span className="mac-window-controls" aria-hidden="true">
+          <span className="mac-window-box pointer-events-none cursor-default">
+            <span className="block h-1.5 w-1.5 border border-plat-frame/70" />
           </span>
-          <h3 className="truncate font-mono text-[11px] uppercase tracking-[0.16em] text-ink">
-            {t("comments.compose.title")}
-          </h3>
-        </div>
-        <span className="truncate font-mono text-[11px] text-ink-muted">
+        </span>
+        <span className="mac-window-titlebar-stripes" aria-hidden="true" />
+        <h3 className="mac-window-title font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink">
+          {t("comments.compose.title")}
+        </h3>
+        <span className="mac-window-titlebar-stripes" aria-hidden="true" />
+      </div>
+
+      <div className="flex items-center justify-end border-b border-plat-shadow bg-plat-face px-3.5 py-1.5 shadow-[inset_0_1px_0_var(--plat-highlight)]">
+        <span className="truncate font-mono text-[11px] text-ink-secondary">
           {authUser
             ? t("comments.compose.postingAs", {
                 name: authUser.displayName,
@@ -332,11 +340,11 @@ export function CommentForm({
         </span>
       </div>
 
-      <div className="space-y-4 p-4 sm:p-5">
+      <div className="mac-window-body !overflow-visible space-y-4 p-4 sm:p-5">
         {replyTo && (
           <div
             data-reply-banner="true"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-elevated px-3.5 py-2"
+            className="mac-inset flex flex-wrap items-center justify-between gap-2 bg-canvas px-3 py-2"
           >
             <span className="font-mono text-xs text-ink-secondary">
               {t("comments.compose.replyingTo", { author: replyTo.authorName })}
@@ -344,7 +352,7 @@ export function CommentForm({
             <button
               type="button"
               onClick={onClearReply}
-              className="font-mono text-[11px] text-ink-muted transition-colors hover:text-phosphor cursor-pointer"
+              className="mac-btn px-2 py-0.5 font-mono text-[11px] text-ink"
             >
               {t("comments.compose.cancelReply")}
             </button>
@@ -363,7 +371,7 @@ export function CommentForm({
               maxLength={MAX_AUTHOR_NAME_LENGTH}
               onChange={(e) => setAuthorName(e.target.value)}
               placeholder={t("comments.compose.namePlaceholder")}
-              className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-phosphor/40"
+              className="mac-inset w-full px-3 py-2 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-plat-frame focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial"
             />
           </div>
         )}
@@ -387,7 +395,7 @@ export function CommentForm({
             maxLength={MAX_COMMENT_LENGTH}
             onChange={(e) => handleBodyChange(e.target.value)}
             placeholder={t("comments.compose.bodyPlaceholder")}
-            className="w-full resize-y rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted transition-colors focus:border-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-phosphor/40"
+            className="mac-inset w-full resize-y px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted transition-colors focus:border-plat-frame focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial"
           />
         </div>
 
@@ -402,7 +410,7 @@ export function CommentForm({
           ) : (
             <p
               data-turnstile-unconfigured="true"
-              className="rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 font-mono text-[11px] leading-relaxed text-ink-muted"
+              className="mac-inset bg-canvas px-3 py-2 font-mono text-[11px] leading-relaxed text-ink-muted"
             >
               {t("comments.turnstile.notConfigured")}
             </p>
@@ -415,19 +423,19 @@ export function CommentForm({
             data-submit-feedback={feedback.kind}
             className={
               feedback.kind === "success"
-                ? "rounded-xl border border-phosphor/40 bg-elevated px-3.5 py-2.5 text-xs text-phosphor"
-                : "rounded-xl border border-strong bg-elevated px-3.5 py-2.5 text-xs text-ink"
+                ? "mac-inset border-phosphor bg-canvas px-3 py-2 text-xs text-phosphor"
+                : "mac-inset border-plat-frame bg-plat-face px-3 py-2 text-xs text-ink"
             }
           >
             {feedback.text}
           </div>
         )}
 
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end pt-1">
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2 font-mono text-xs font-medium text-canvas transition-opacity hover:opacity-88 disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            className="mac-btn mac-btn-primary px-4 py-1.5 font-mono text-xs font-semibold disabled:opacity-60"
           >
             {submitting ? t("comments.compose.submitting") : t("comments.compose.submit")}
           </button>

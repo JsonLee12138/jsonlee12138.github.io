@@ -763,19 +763,27 @@ describe("CursorLayer SSR, light mode, hidden suppression, and BaseLayout cross-
     expect(baseLayout).toContain('<meta name="twitter:card" content="summary" />');
   });
 
-  it("uses Editorial OS surfaces, light-default SSR theme, external trigger exemption, and blog:cursors:toggle-panel toggle lifecycle", () => {
+  it("uses Mac OS 8/9 Platinum tool palette surfaces, light-default SSR theme, external trigger exemption, and blog:cursors:toggle-panel toggle lifecycle", () => {
     const panelSrc = readFileSync(resolve(root, "src/components/cursors/CursorPanel.tsx"), "utf8");
     const layerSrc = readFileSync(resolve(root, "src/components/cursors/CursorLayer.tsx"), "utf8");
 
     expect(CURSOR_PANEL_TOGGLE_EVENT).toBe("blog:cursors:toggle-panel");
     expect(panelSrc).toContain("os-panel");
     expect(panelSrc).toContain("os-pill");
+    expect(panelSrc).toContain("mac-window");
+    expect(panelSrc).toContain("mac-window-titlebar");
+    expect(panelSrc).toContain("mac-window-titlebar-stripes");
+    expect(panelSrc).toContain("mac-inset");
+    expect(panelSrc).toContain("mac-btn");
+    expect(panelSrc).toContain("mac-control-strip");
     expect(panelSrc).toContain("[data-cursor-panel-external-trigger]");
     expect(panelSrc).not.toMatch(/\bmirror-(surface|elevated|nav|pill|highlight)\b/);
+    expect(panelSrc).not.toContain("backdrop-filter");
 
     expect(layerSrc).toContain("os-pill");
     expect(layerSrc).toContain('useState<"dark" | "light">("light")');
     expect(layerSrc).not.toMatch(/\bmirror-(surface|elevated|nav|pill|highlight)\b/);
+    expect(layerSrc).not.toContain("backdrop-filter");
     expect(layerSrc).not.toContain("#484b54");
     expect(layerSrc).not.toContain("#a6a8b1");
 

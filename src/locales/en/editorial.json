@@ -15,7 +15,8 @@
     "heading": "Discussion"
   },
   "nav": {
-    "backFallback": "Back"
+    "backFallback": "Back",
+    "backToDesktop": "Back to Desktop"
   },
   "localeBadge": {
     "en": "EN",

@@ -40,7 +40,7 @@ export function CursorGlyph({
           <path
             d="M2 2h3v3h3v3h3v3H8v3H5v-3H2V2z"
             fill={color}
-            stroke="var(--bg-canvas, #f7f7ee)"
+            stroke="var(--bg-canvas, #e8e8e4)"
             strokeWidth="1.2"
           />
         </svg>
@@ -52,7 +52,7 @@ export function CursorGlyph({
           <polygon
             points="2,2 16,7 9,10 6,16"
             fill={color}
-            stroke="var(--bg-canvas, #f7f7ee)"
+            stroke="var(--bg-canvas, #e8e8e4)"
             strokeWidth="1.25"
             strokeLinejoin="round"
           />
@@ -74,7 +74,7 @@ export function CursorGlyph({
           <polygon
             points="9,2 15,9 9,16 3,9"
             fill={color}
-            stroke="var(--bg-canvas, #f7f7ee)"
+            stroke="var(--bg-canvas, #e8e8e4)"
             strokeWidth="1.2"
           />
         </svg>
@@ -86,7 +86,7 @@ export function CursorGlyph({
           <path
             d="M3 2l12 6-5.5 1.8L7.5 15 3 2z"
             fill={color}
-            stroke="var(--bg-canvas, #f7f7ee)"
+            stroke="var(--bg-canvas, #e8e8e4)"
             strokeWidth="1.2"
             strokeLinejoin="round"
           />
@@ -99,10 +99,10 @@ export function CursorGlyph({
           <path
             d="M3 3l11 4-4 2.5L7.5 14 3 3z"
             fill={color}
-            stroke="var(--bg-canvas, #f7f7ee)"
+            stroke="var(--bg-canvas, #e8e8e4)"
             strokeWidth="1.2"
           />
-          <circle cx="8" cy="8" r="1.1" fill="var(--bg-canvas, #f7f7ee)" />
+          <circle cx="8" cy="8" r="1.1" fill="var(--bg-canvas, #e8e8e4)" />
         </svg>
       );
     case 7:
@@ -128,7 +128,7 @@ export function CursorGlyph({
           <path
             d="M2.5 2L14.5 9.2L8.8 10.6L6.2 15.8L2.5 2Z"
             fill={color}
-            stroke="var(--bg-canvas, #f7f7ee)"
+            stroke="var(--bg-canvas, #e8e8e4)"
             strokeWidth="1.25"
             strokeLinejoin="round"
           />
@@ -412,68 +412,72 @@ export function CursorPanel({
           id={panelId}
           role="region"
           aria-label={t("cursors.panel.title")}
-          className="os-panel w-[min(calc(100vw-2rem),20rem)] overflow-hidden text-ink"
+          data-focused="true"
+          data-cursor-tool-palette="true"
+          className="os-panel mac-window w-[min(calc(100vw-2rem),20.5rem)] overflow-hidden text-ink"
         >
-          <div className="os-window-titlebar px-3.5 py-2.5">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="mac-window-titlebar" data-focused="true">
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                triggerRef.current?.focus({ preventScroll: true });
+              }}
+              aria-label={t("cursors.panel.closeLabel")}
+              className="mac-window-box"
+            >
+              <svg
+                className="h-2.5 w-2.5"
+                viewBox="0 0 12 12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <path d="M9 3L3 9M3 3l6 6" />
+              </svg>
+            </button>
+            <span className="mac-window-titlebar-stripes" aria-hidden="true" />
+            <div className="mac-window-title flex items-center gap-1.5">
               <span
-                className="inline-block h-2 w-2 shrink-0 rounded-full"
+                className="inline-block h-2 w-2 shrink-0 rounded-[1px] border border-plat-frame/40"
                 style={{
                   backgroundColor: status === "connected" ? accentColor : "var(--text-muted)",
                 }}
                 aria-hidden="true"
               />
-              <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink truncate">
+              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink truncate">
                 {t("cursors.panel.title")}
               </h2>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="font-mono text-[11px] tracking-normal text-ink-muted">
-                {statusText}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsOpen(false);
-                  triggerRef.current?.focus({ preventScroll: true });
-                }}
-                aria-label={t("cursors.panel.closeLabel")}
-                className="os-pill inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-secondary hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
-              >
-                <svg
-                  className="h-3.5 w-3.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  aria-hidden="true"
-                >
-                  <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+            <span className="mac-window-titlebar-stripes" aria-hidden="true" />
           </div>
 
-          <div className="p-3.5">
+          <div className="flex items-center justify-between gap-2 border-b border-plat-shadow bg-plat-face px-3 py-1 font-mono text-[10px] text-ink-secondary shadow-[inset_0_1px_0_var(--plat-highlight)]">
+            <span className="shrink-0">{statusText}</span>
+            <span className="truncate text-ink-muted">{currentSectionLabel}</span>
+          </div>
+
+          <div className="mac-window-body !overflow-visible p-3">
             <div
               data-cursor-preview="true"
-              className="flex items-center justify-between gap-2 rounded-xl border border-hairline bg-canvas px-2.5 py-2"
+              className="mac-inset flex items-center justify-between gap-2 bg-canvas px-2.5 py-2"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span className="sr-only">{t("cursors.panel.previewLabel")}</span>
                 <CursorGlyph styleIndex={activeStyle} color={accentColor} size={18} />
-                <div className="os-pill inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[11px] leading-tight min-w-0">
+                <div className="os-pill inline-flex items-center gap-1.5 rounded-[2px] border border-plat-frame bg-plat-face px-2 py-0.5 font-mono text-[11px] leading-tight min-w-0">
                   <span
-                    className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+                    className="inline-block h-2 w-2 shrink-0 rounded-[1px] border border-plat-frame/40"
                     style={{ backgroundColor: accentColor }}
                     aria-hidden="true"
                   />
-                  <span className="truncate font-medium text-ink">{activeName}</span>
+                  <span className="truncate font-semibold text-ink">{activeName}</span>
                   <span className="truncate text-ink-muted">{currentSectionLabel}</span>
                 </div>
               </div>
               {isAuthenticated && (
-                <span className="shrink-0 rounded-full border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[10px] text-phosphor">
+                <span className="shrink-0 rounded-[2px] border border-plat-shadow bg-surface px-1.5 py-0.5 font-mono text-[10px] text-phosphor">
                   {t("cursors.panel.authBadge")}
                 </span>
               )}
@@ -500,10 +504,8 @@ export function CursorPanel({
                       aria-pressed={selected}
                       title={label}
                       onClick={() => onUpdatePref({ style: styleIdx })}
-                      className={`flex flex-col items-center justify-center gap-1 rounded-lg border py-1.5 px-1 text-[10px] font-mono transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor ${
-                        selected
-                          ? "border-strong bg-elevated text-ink font-medium"
-                          : "border-hairline bg-canvas text-ink-muted hover:text-ink hover:border-strong"
+                      className={`mac-btn flex-col gap-1 py-1.5 px-1 text-[10px] font-mono ${
+                        selected ? "text-ink font-semibold" : "text-ink-secondary"
                       }`}
                     >
                       <CursorGlyph
@@ -523,7 +525,7 @@ export function CursorPanel({
                 {t("cursors.panel.colorLabel")}
               </div>
               <div
-                className="grid grid-cols-5 gap-2"
+                className="grid grid-cols-5 gap-1.5"
                 role="group"
                 aria-label={t("cursors.panel.colorLabel")}
               >
@@ -540,14 +542,10 @@ export function CursorPanel({
                       aria-pressed={selected}
                       title={label}
                       onClick={() => onUpdatePref({ color: swatch.id })}
-                      className={`group flex h-7 items-center justify-center rounded-lg border transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor ${
-                        selected
-                          ? "border-ink bg-elevated scale-[1.03]"
-                          : "border-hairline bg-canvas hover:border-strong"
-                      }`}
+                      className={`mac-btn h-7 px-0 ${selected ? "ring-1 ring-editorial" : ""}`}
                     >
                       <span
-                        className={`h-3.5 w-3.5 rounded-full border ${
+                        className={`h-3.5 w-3.5 rounded-[1px] border ${
                           theme === "light" ? "border-black/20" : "border-white/25"
                         }`}
                         style={{ backgroundColor: swatchColor }}
@@ -589,7 +587,7 @@ export function CursorPanel({
                   flushDraftName(draftName);
                 }}
                 onKeyDown={handleNameKeyDown}
-                className="w-full rounded-lg border border-hairline bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
+                className="mac-inset w-full px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-plat-frame focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial"
               />
             </div>
 
@@ -607,16 +605,16 @@ export function CursorPanel({
                 aria-label={t("cursors.panel.hideOthers")}
                 data-cursor-hide-toggle="true"
                 onClick={() => onToggleHidden(!hiddenByUser)}
-                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor ${
-                  hiddenByUser ? "border-strong bg-phosphor/20" : "border-hairline bg-elevated"
+                className={`mac-inset relative inline-flex h-5 w-9 shrink-0 items-center rounded-[2px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editorial ${
+                  hiddenByUser ? "bg-plat-recess" : "bg-canvas"
                 }`}
               >
                 <span
-                  className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
+                  className={`inline-block h-3.5 w-3.5 rounded-[1px] border border-plat-frame transition-transform ${
                     hiddenByUser ? "translate-x-4" : "translate-x-0.5"
                   }`}
                   style={{
-                    backgroundColor: hiddenByUser ? accentColor : "var(--text-secondary)",
+                    backgroundColor: hiddenByUser ? accentColor : "var(--plat-face)",
                   }}
                 />
               </button>
@@ -639,10 +637,10 @@ export function CursorPanel({
         aria-controls={isOpen ? panelId : undefined}
         aria-label={isOpen ? t("cursors.panel.closeLabel") : t("cursors.panel.triggerLabel")}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="os-pill inline-flex h-10 w-10 md:h-auto md:w-auto items-center justify-center gap-2 rounded-full p-0 md:px-3 md:py-1.5 font-mono text-xs text-ink shadow-[var(--shadow-card)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        className="mac-control-strip os-pill inline-flex h-10 w-10 md:h-auto md:w-auto items-center justify-center gap-2 rounded-[2px] p-0 md:px-3 md:py-1.5 font-mono text-xs text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editorial focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
       >
         <span
-          className="hidden md:inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+          className="hidden md:inline-block h-2 w-2 shrink-0 rounded-[1px] border border-plat-frame/40"
           style={{
             backgroundColor: status === "connected" ? accentColor : "var(--text-muted)",
           }}

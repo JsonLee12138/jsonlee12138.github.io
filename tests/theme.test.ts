@@ -210,6 +210,40 @@ describe("theme system contracts", () => {
     expect(readingLayout).toContain('name="toc"');
     expect(readingLayout).toContain('name="comments"');
     expect(readingLayout).toContain('data-slot="comments"');
+    expect(readingLayout).toContain("mac-window");
+    expect(readingLayout).toContain("mac-window-titlebar");
+    expect(readingLayout).toContain("mac-window-titlebar-stripes");
+    expect(readingLayout).toContain('t("editorial.nav.backToDesktop")');
+
+    for (const subpagePath of [
+      "src/pages/products/index.astro",
+      "src/pages/products/[slug].astro",
+      "src/pages/weekly/index.astro",
+      "src/pages/weekly/[slug].astro",
+      "src/pages/essays/index.astro",
+      "src/pages/essays/[slug].astro",
+      "src/pages/zh/products/index.astro",
+      "src/pages/zh/products/[slug].astro",
+      "src/pages/zh/weekly/index.astro",
+      "src/pages/zh/weekly/[slug].astro",
+      "src/pages/zh/essays/index.astro",
+      "src/pages/zh/essays/[slug].astro",
+    ]) {
+      const subpageSrc = readFileSync(resolve(root, subpagePath), "utf8");
+      expect(
+        subpageSrc,
+        `${subpagePath} must not reference legacy .editorial-theater`,
+      ).not.toContain("editorial-theater");
+    }
+
+    for (const commentPath of [
+      "src/components/comments/AuthButtons.tsx",
+      "src/components/comments/CommentForm.tsx",
+      "src/components/comments/UnifiedComments.tsx",
+    ]) {
+      const commentSrc = readFileSync(resolve(root, commentPath), "utf8");
+      expect(commentSrc, `${commentPath} must use Platinum .mac-btn controls`).toContain("mac-btn");
+    }
 
     for (const selector of [
       ".font-display",
@@ -303,12 +337,13 @@ describe("theme system contracts", () => {
     expect(height).toBe(768);
   });
 
-  it("enforces Platinum Light, Graphite Night, and transitional .editorial-theater tokens with WCAG AA >= 4.5:1 and responsive --os-menubar-h", () => {
+  it("enforces Platinum Light and Graphite Night tokens with WCAG AA >= 4.5:1, responsive --os-menubar-h, and removes legacy .editorial-theater", () => {
     const tokensCss = readFileSync(resolve(root, "src/styles/tokens.css"), "utf8");
 
     expect(tokensCss).not.toContain("--mirror-highlight");
     expect(tokensCss).not.toContain("--surface-sheen");
     expect(tokensCss).not.toContain("--mirror-shadow");
+    expect(tokensCss).not.toContain(".editorial-theater");
 
     expect(tokensCss).toContain("--os-menubar-h: 40px;");
     expect(tokensCss).toMatch(
@@ -335,11 +370,9 @@ describe("theme system contracts", () => {
 
     const lightBlock = extractCssBlock(tokensCss, ':root,\n[data-theme="light"]');
     const darkBlock = extractCssBlock(tokensCss, '[data-theme="dark"]');
-    const theaterBlock = extractCssBlock(tokensCss, ".editorial-theater");
 
     expect(lightBlock).toContain("color-scheme: light");
     expect(darkBlock).toContain("color-scheme: dark");
-    expect(theaterBlock).toContain("color-scheme: dark");
 
     const bgTokenNames = ["--bg-canvas", "--bg-surface", "--bg-elevated", "--bg-stone"] as const;
     const fgTokenNames = [
@@ -353,7 +386,6 @@ describe("theme system contracts", () => {
     const scopes = [
       { name: "light", block: lightBlock },
       { name: "dark", block: darkBlock },
-      { name: ".editorial-theater", block: theaterBlock },
     ] as const;
 
     for (const scope of scopes) {
@@ -650,6 +682,13 @@ describe("CommentForm Turnstile dual-ref MutationObserver guard", () => {
     expect(renderCalls[0]?.theme).toBe("light");
     expect(observerCallbacks).toHaveLength(1);
 
+    // 1b. Same-theme MutationObserver callback is a no-op (renderedThemeRef equality guard)
+    act(() => {
+      observerCallbacks[0]?.();
+    });
+    expect(removedIds).toEqual([]);
+    expect(renderCalls).toHaveLength(1);
+
     // 2. Switching theme to dark BEFORE solving Turnstile re-renders widget in dark theme
     doc.documentElement.dataset.theme = "dark";
     act(() => {
@@ -658,6 +697,13 @@ describe("CommentForm Turnstile dual-ref MutationObserver guard", () => {
     expect(removedIds).toEqual(["widget-1"]);
     expect(renderCalls).toHaveLength(2);
     expect(renderCalls[1]?.theme).toBe("dark");
+
+    // 2b. Repeated dark-theme callback without actual theme change stays a no-op
+    act(() => {
+      observerCallbacks[0]?.();
+    });
+    expect(removedIds).toEqual(["widget-1"]);
+    expect(renderCalls).toHaveLength(2);
 
     // 3. After user passes Turnstile verification, toggling theme MUST NOT tear down widget
     act(() => {

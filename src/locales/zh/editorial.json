@@ -15,7 +15,8 @@
     "heading": "评论与交流"
   },
   "nav": {
-    "backFallback": "返回"
+    "backFallback": "返回",
+    "backToDesktop": "返回桌面"
   },
   "localeBadge": {
     "en": "EN",

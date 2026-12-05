@@ -320,6 +320,7 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
     expect(source).not.toContain("via-white/30");
     expect(source).not.toContain("mirror-");
     expect(source).not.toContain("radial-gradient(");
+    expect(source).not.toContain("backdrop-filter");
     expect(source).toContain("riveLoader");
     expect(source).toContain("css-specular");
     expect(source).toContain("video-sequence");
@@ -327,6 +328,7 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
     expect(source).toContain("prefers-reduced-motion: reduce");
     expect(source).toContain("IntersectionObserver");
     expect(source).toContain("visibilitychange");
+    expect(source).toContain('data-platinum-frame="true"');
 
     // SSR default theme resolves to light when document is unavailable
     expect(readDocumentStageTheme()).toBe("light");
@@ -340,6 +342,7 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
       }),
     );
     expect(lightSsrHtml).toContain('data-stage-surface="light"');
+    expect(lightSsrHtml).toContain('data-platinum-frame="true"');
     expect(lightSsrHtml).toContain('src="/images/products/ruum-light.webp"');
     expect(lightSsrHtml).not.toContain("via-white/30");
 
@@ -351,7 +354,28 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
       }),
     );
     expect(darkOnlySsrHtml).toContain('data-stage-surface="dark"');
+    expect(darkOnlySsrHtml).toContain('data-platinum-frame="true"');
     expect(darkOnlySsrHtml).toContain('src="/images/products/tuulik-dark.webp"');
+
+    // Product gallery & detail routes use Platinum windows, backToDesktop nav, and zero .editorial-theater
+    for (const relPath of [
+      "src/pages/products/index.astro",
+      "src/pages/products/[slug].astro",
+      "src/pages/zh/products/index.astro",
+      "src/pages/zh/products/[slug].astro",
+    ]) {
+      const pageSrc = readFileSync(resolve(root, relPath), "utf8");
+      expect(pageSrc, `${relPath} must use Platinum .mac-window`).toContain("mac-window");
+      expect(pageSrc, `${relPath} must render 6-stripe titlebar`).toContain(
+        "mac-window-titlebar-stripes",
+      );
+      expect(pageSrc, `${relPath} must link back to desktop`).toContain(
+        't("products.detail.backToDesktop")',
+      );
+      expect(pageSrc, `${relPath} must not contain legacy editorial-theater`).not.toContain(
+        "editorial-theater",
+      );
+    }
   });
 
   it("resolves ProductVisualStage surface, light/dark media, aspect ratio, and fallback modes deterministically", () => {

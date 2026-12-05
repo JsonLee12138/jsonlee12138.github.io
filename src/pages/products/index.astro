@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import { PhaseStatusBadge } from "../../components/PhaseStatusBadge";
 import { ProductVisualStage } from "../../components/visual/ProductVisualStage";
-import { createTranslator } from "../../i18n";
+import { createTranslator, localePath } from "../../i18n";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import {
   buildProductExternalLinks,
@@ -26,26 +26,51 @@ const products = filterProducts(allProducts, { locale });
   hasTargetTranslation={true}
   sectionFallback="products"
 >
-  <section data-cursor-section="products-gallery" class="space-y-6 border-b border-hairline pb-10">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="font-mono text-xs uppercase tracking-[0.22em] text-phosphor">
-        {t("products.list.eyebrow")}
-      </p>
-      <span class="os-pill rounded-full px-3 py-1 font-mono text-xs text-ink-secondary">
+  <section data-cursor-section="products-gallery" class="mac-window" data-focused="true">
+    <div class="mac-window-titlebar" data-focused="true">
+      <span class="mac-window-controls" aria-hidden="true">
+        <span class="mac-window-box pointer-events-none cursor-default">
+          <span class="block h-1.5 w-1.5 border border-plat-frame/70"></span>
+        </span>
+      </span>
+      <span class="mac-window-titlebar-stripes" aria-hidden="true"></span>
+      <span class="mac-window-title font-mono text-[11px] font-semibold text-ink">~/products</span>
+      <span class="mac-window-titlebar-stripes" aria-hidden="true"></span>
+      <span class="mac-window-controls" aria-hidden="true">
+        <span class="mac-window-box pointer-events-none cursor-default">
+          <span class="block h-2 w-2 border border-plat-frame/70">
+            <span class="block h-1 w-1 border-r border-b border-plat-frame/70"></span>
+          </span>
+        </span>
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-plat-shadow bg-plat-face px-3 py-2 sm:px-4 shadow-[inset_0_1px_0_var(--plat-highlight)]">
+      <div class="flex flex-wrap items-center gap-2">
+        <a href={localePath(locale)} class="mac-btn font-mono text-[11px]">
+          <span aria-hidden="true">⌂</span>
+          <span>{t("products.detail.backToDesktop")}</span>
+        </a>
+        <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-phosphor">
+          {t("products.list.eyebrow")}
+        </p>
+      </div>
+      <span class="mac-inset bg-canvas px-2.5 py-0.5 font-mono text-[11px] text-ink-secondary">
         {t("products.list.countLabel", { count: products.length })}
       </span>
     </div>
 
-    <h1 class="font-grotesk max-w-3xl text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl">
-      {t("products.list.title")}
-    </h1>
-
-    <p class="max-w-2xl font-editorial text-lg leading-relaxed text-ink-secondary sm:text-xl">
-      {t("products.list.description")}
-    </p>
+    <div class="mac-window-body !overflow-visible space-y-4 p-5 sm:p-8">
+      <h1 class="font-grotesk max-w-3xl text-4xl font-semibold leading-[1.06] tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl">
+        {t("products.list.title")}
+      </h1>
+      <p class="max-w-2xl font-editorial text-lg leading-relaxed text-ink-secondary sm:text-xl">
+        {t("products.list.description")}
+      </p>
+    </div>
   </section>
 
-  <section class="mt-12 grid gap-8">
+  <section class="mt-8 grid gap-7">
     {
       products.map((product, index) => {
         const detailHref = getProductPath(locale, product.data.slug);
@@ -56,26 +81,28 @@ const products = filterProducts(allProducts, { locale });
         return (
           <article
             data-cursor-section={`product-${product.data.slug}`}
-            class="os-window group"
+            class="mac-window group"
+            data-focused="true"
           >
-            <div class="os-window-titlebar">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
-                  <span class="h-2 w-2 rounded-full border border-strong/70"></span>
-                  <span class="h-2 w-2 rounded-full border border-strong/45"></span>
-                  <span class="h-2 w-2 rounded-full border border-strong/30"></span>
+            <div class="mac-window-titlebar" data-focused="true">
+              <span class="mac-window-controls" aria-hidden="true">
+                <span class="mac-window-box pointer-events-none cursor-default">
+                  <span class="block h-1.5 w-1.5 border border-plat-frame/70"></span>
                 </span>
-                <span class="truncate text-ink-secondary">~/studio/{product.data.slug}</span>
-              </div>
-
+              </span>
+              <span class="mac-window-titlebar-stripes" aria-hidden="true"></span>
+              <span class="mac-window-title font-mono text-[11px] font-semibold text-ink">
+                ~/studio/{product.data.slug}
+              </span>
+              <span class="mac-window-titlebar-stripes" aria-hidden="true"></span>
               <PhaseStatusBadge label={statusLabel} tone={statusTone} />
             </div>
 
-            <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-12 lg:items-center">
+            <div class="mac-window-body !overflow-visible grid gap-6 p-5 sm:p-7 lg:grid-cols-12 lg:items-center">
               <div class:list={["lg:col-span-7", reverseOrder && "lg:order-2"]}>
                 <a
                   href={detailHref}
-                  class="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                  class="block rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editorial focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                   <ProductVisualStage
                     client:load
@@ -109,7 +136,7 @@ const products = filterProducts(allProducts, { locale });
                   <ul class="space-y-2 text-xs leading-relaxed text-ink-secondary">
                     {product.data.highlights.slice(0, 3).map((item) => (
                       <li class="flex items-start gap-2.5">
-                        <span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-phosphor" aria-hidden="true" />
+                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[1px] bg-phosphor" aria-hidden="true" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -117,7 +144,7 @@ const products = filterProducts(allProducts, { locale });
 
                   <div class="flex flex-wrap gap-1.5 pt-1">
                     {product.data.platforms.map((platform) => (
-                      <span class="rounded border border-hairline bg-elevated px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                      <span class="rounded-[2px] border border-plat-shadow bg-plat-face px-2 py-0.5 font-mono text-[11px] text-ink-secondary">
                         {platform}
                       </span>
                     ))}
@@ -127,21 +154,22 @@ const products = filterProducts(allProducts, { locale });
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
                   <a
                     href={detailHref}
-                    class="os-pill inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-xs text-ink"
+                    class="mac-btn mac-btn-primary font-mono text-xs font-semibold"
                   >
                     <span>{t("products.list.viewDetail")}</span>
                     <span aria-hidden="true">→</span>
                   </a>
 
-                  <div class="flex flex-wrap items-center gap-3 font-mono text-xs">
+                  <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
                     {externalLinks.map((link) => (
                       <a
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="text-ink-secondary transition-colors hover:text-ink underline-offset-4 hover:underline"
+                        class="mac-btn font-mono text-[11px] text-ink-secondary hover:text-ink"
                       >
-                        {link.label}
+                        <span>{link.label}</span>
+                        <span aria-hidden="true">↗</span>
                       </a>
                     ))}
                   </div>

@@ -72,22 +72,22 @@ const turnstileSiteKey =
             const verdictLabel = getWeeklyVerdictLabel(t, pick.verdict);
             const pricingLabel = pick.pricing ? getWeeklyPricingLabel(t, pick.pricing) : null;
             return (
-              <div class="os-panel rounded-xl bg-canvas p-4 sm:p-5 space-y-2 min-w-0">
+              <div class="mac-inset bg-canvas p-4 sm:p-5 space-y-2 min-w-0">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex flex-wrap items-center gap-2 min-w-0">
                     <span class="font-display text-xl text-ink">{pick.name}</span>
                     <span
                       class:list={[
-                        "rounded-full border px-2.5 py-0.5 font-mono text-[11px]",
+                        "rounded-[2px] border px-2 py-0.5 font-mono text-[11px]",
                         pick.verdict === "recommended"
-                          ? "border-phosphor/40 bg-elevated text-phosphor"
-                          : "border-hairline bg-elevated text-ink-secondary",
+                          ? "border-phosphor bg-plat-face text-phosphor font-medium"
+                          : "border-plat-shadow bg-plat-face text-ink-secondary",
                       ]}
                     >
                       {verdictLabel}
                     </span>
                     {pricingLabel && (
-                      <span class="rounded border border-hairline bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                      <span class="rounded-[2px] border border-plat-shadow bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-muted">
                         {pricingLabel}
                       </span>
                     )}
@@ -96,7 +96,7 @@ const turnstileSiteKey =
                     href={pick.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="os-pill inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-xs text-ink-secondary hover:text-ink shrink-0"
+                    class="mac-btn font-mono text-xs text-ink shrink-0"
                   >
                     <span>{t("editorial.weekly.detail.visitTool")}</span>
                     <span aria-hidden="true">↗</span>
@@ -124,7 +124,7 @@ const turnstileSiteKey =
                 class="group inline-flex items-baseline gap-2 text-ink-secondary transition-colors hover:text-phosphor"
               >
                 <span class="font-mono text-[11px] text-ink-muted group-hover:text-phosphor" aria-hidden="true">
-                  {heading.depth === 3 ? "↳" : "·"}
+                  {heading.depth === 3 ? "↳" : "▪"}
                 </span>
                 <span>{heading.text}</span>
               </a>
