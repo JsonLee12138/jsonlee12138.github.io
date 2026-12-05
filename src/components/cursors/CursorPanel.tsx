@@ -18,6 +18,7 @@ import {
 } from "./ws-client";
 
 export const NAME_BROADCAST_DEBOUNCE_MS = 200;
+export const CURSOR_PANEL_TOGGLE_EVENT = "blog:cursors:toggle-panel";
 
 export function CursorGlyph({
   styleIndex,
@@ -39,7 +40,7 @@ export function CursorGlyph({
           <path
             d="M2 2h3v3h3v3h3v3H8v3H5v-3H2V2z"
             fill={color}
-            stroke="var(--bg-canvas, #000000)"
+            stroke="var(--bg-canvas, #f7f7ee)"
             strokeWidth="1.2"
           />
         </svg>
@@ -51,7 +52,7 @@ export function CursorGlyph({
           <polygon
             points="2,2 16,7 9,10 6,16"
             fill={color}
-            stroke="var(--bg-canvas, #000000)"
+            stroke="var(--bg-canvas, #f7f7ee)"
             strokeWidth="1.25"
             strokeLinejoin="round"
           />
@@ -73,7 +74,7 @@ export function CursorGlyph({
           <polygon
             points="9,2 15,9 9,16 3,9"
             fill={color}
-            stroke="var(--bg-canvas, #000000)"
+            stroke="var(--bg-canvas, #f7f7ee)"
             strokeWidth="1.2"
           />
         </svg>
@@ -85,7 +86,7 @@ export function CursorGlyph({
           <path
             d="M3 2l12 6-5.5 1.8L7.5 15 3 2z"
             fill={color}
-            stroke="var(--bg-canvas, #000000)"
+            stroke="var(--bg-canvas, #f7f7ee)"
             strokeWidth="1.2"
             strokeLinejoin="round"
           />
@@ -98,10 +99,10 @@ export function CursorGlyph({
           <path
             d="M3 3l11 4-4 2.5L7.5 14 3 3z"
             fill={color}
-            stroke="var(--bg-canvas, #000000)"
+            stroke="var(--bg-canvas, #f7f7ee)"
             strokeWidth="1.2"
           />
-          <circle cx="8" cy="8" r="1.1" fill="var(--bg-canvas, #000000)" />
+          <circle cx="8" cy="8" r="1.1" fill="var(--bg-canvas, #f7f7ee)" />
         </svg>
       );
     case 7:
@@ -127,7 +128,7 @@ export function CursorGlyph({
           <path
             d="M2.5 2L14.5 9.2L8.8 10.6L6.2 15.8L2.5 2Z"
             fill={color}
-            stroke="var(--bg-canvas, #000000)"
+            stroke="var(--bg-canvas, #f7f7ee)"
             strokeWidth="1.25"
             strokeLinejoin="round"
           />
@@ -280,6 +281,19 @@ export function CursorPanel({
   }, []);
 
   useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const onExternalToggle = () => {
+      setIsOpen((prev) => !prev);
+    };
+    window.addEventListener(CURSOR_PANEL_TOGGLE_EVENT, onExternalToggle);
+    return () => {
+      window.removeEventListener(CURSOR_PANEL_TOGGLE_EVENT, onExternalToggle);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isOpen || typeof document === "undefined") {
       return;
     }
@@ -300,8 +314,18 @@ export function CursorPanel({
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && containerRef.current && !containerRef.current.contains(target)) {
+      const target = event.target as (Node & Partial<Element>) | null;
+      if (!target) {
+        return;
+      }
+      const targetElement =
+        typeof target.closest === "function"
+          ? (target as Element)
+          : ((target.parentElement as Element | null) ?? null);
+      if (targetElement?.closest("[data-cursor-panel-external-trigger]")) {
+        return;
+      }
+      if (containerRef.current && !containerRef.current.contains(target)) {
         setIsOpen(false);
       }
     };
@@ -373,23 +397,6 @@ export function CursorPanel({
       ? t("cursors.panel.onlineExploring", { count: onlineCount })
       : t("cursors.panel.offlineStatus");
 
-  const surfaceStyle =
-    theme === "light"
-      ? {
-          backgroundColor: "rgba(255, 255, 255, 0.94)",
-          borderColor: "rgba(9, 9, 11, 0.14)",
-          color: "#09090b",
-          boxShadow:
-            "0 20px 44px -18px rgba(9, 9, 11, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95)",
-        }
-      : {
-          backgroundColor: "rgba(5, 5, 7, 0.92)",
-          borderColor: "rgba(255, 255, 255, 0.16)",
-          color: "#f7f7f8",
-          boxShadow:
-            "0 24px 56px -20px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
-        };
-
   const draftLength = [...draftName].length;
 
   return (
@@ -405,25 +412,25 @@ export function CursorPanel({
           id={panelId}
           role="region"
           aria-label={t("cursors.panel.title")}
-          style={surfaceStyle}
-          className="mirror-surface w-[min(calc(100vw-2rem),20rem)] rounded-2xl border p-3.5 backdrop-blur-xl"
+          className="os-panel w-[min(calc(100vw-2rem),20rem)] overflow-hidden text-ink"
         >
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-hairline">
+          <div className="os-window-titlebar px-3.5 py-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className="inline-block h-2 w-2 shrink-0 rounded-full"
                 style={{
-                  backgroundColor:
-                    status === "connected" ? accentColor : "var(--text-muted, #767a87)",
+                  backgroundColor: status === "connected" ? accentColor : "var(--text-muted)",
                 }}
                 aria-hidden="true"
               />
-              <h2 className="text-xs font-medium tracking-tight text-ink truncate">
+              <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink truncate">
                 {t("cursors.panel.title")}
               </h2>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="font-mono text-[11px] text-ink-muted">{statusText}</span>
+              <span className="font-mono text-[11px] tracking-normal text-ink-muted">
+                {statusText}
+              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -431,7 +438,7 @@ export function CursorPanel({
                   triggerRef.current?.focus({ preventScroll: true });
                 }}
                 aria-label={t("cursors.panel.closeLabel")}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-hairline text-ink-secondary hover:text-ink hover:border-rim transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
+                className="os-pill inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-secondary hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
               >
                 <svg
                   className="h-3.5 w-3.5"
@@ -447,178 +454,180 @@ export function CursorPanel({
             </div>
           </div>
 
-          <div
-            data-cursor-preview="true"
-            className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-hairline bg-elevated/70 px-2.5 py-2"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="sr-only">{t("cursors.panel.previewLabel")}</span>
-              <CursorGlyph styleIndex={activeStyle} color={accentColor} size={18} />
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface/90 px-2 py-0.5 font-mono text-[11px] leading-tight min-w-0">
-                <span
-                  className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: accentColor }}
-                  aria-hidden="true"
-                />
-                <span className="truncate text-ink">{activeName}</span>
-                <span className="truncate text-ink-muted">{currentSectionLabel}</span>
+          <div className="p-3.5">
+            <div
+              data-cursor-preview="true"
+              className="flex items-center justify-between gap-2 rounded-xl border border-hairline bg-canvas px-2.5 py-2"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="sr-only">{t("cursors.panel.previewLabel")}</span>
+                <CursorGlyph styleIndex={activeStyle} color={accentColor} size={18} />
+                <div className="os-pill inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[11px] leading-tight min-w-0">
+                  <span
+                    className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: accentColor }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate font-medium text-ink">{activeName}</span>
+                  <span className="truncate text-ink-muted">{currentSectionLabel}</span>
+                </div>
+              </div>
+              {isAuthenticated && (
+                <span className="shrink-0 rounded-full border border-hairline bg-surface px-1.5 py-0.5 font-mono text-[10px] text-phosphor">
+                  {t("cursors.panel.authBadge")}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-3 space-y-1.5">
+              <div className="text-[11px] font-mono text-ink-secondary">
+                {t("cursors.panel.styleLabel")}
+              </div>
+              <div
+                className="grid grid-cols-4 gap-1.5"
+                role="group"
+                aria-label={t("cursors.panel.styleLabel")}
+              >
+                {STYLE_INDICES.map((styleIdx) => {
+                  const selected = activeStyle === styleIdx;
+                  const label = getStyleLabel(t, styleIdx);
+                  return (
+                    <button
+                      key={styleIdx}
+                      type="button"
+                      data-cursor-style-option={styleIdx}
+                      aria-label={label}
+                      aria-pressed={selected}
+                      title={label}
+                      onClick={() => onUpdatePref({ style: styleIdx })}
+                      className={`flex flex-col items-center justify-center gap-1 rounded-lg border py-1.5 px-1 text-[10px] font-mono transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor ${
+                        selected
+                          ? "border-strong bg-elevated text-ink font-medium"
+                          : "border-hairline bg-canvas text-ink-muted hover:text-ink hover:border-strong"
+                      }`}
+                    >
+                      <CursorGlyph
+                        styleIndex={styleIdx}
+                        color={selected ? accentColor : "currentColor"}
+                        size={16}
+                      />
+                      <span className="truncate max-w-full leading-none">{label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            {isAuthenticated && (
-              <span className="shrink-0 rounded-full border border-hairline px-1.5 py-0.5 font-mono text-[10px] text-phosphor">
-                {t("cursors.panel.authBadge")}
-              </span>
+
+            <div className="mt-3 space-y-1.5">
+              <div className="text-[11px] font-mono text-ink-secondary">
+                {t("cursors.panel.colorLabel")}
+              </div>
+              <div
+                className="grid grid-cols-5 gap-2"
+                role="group"
+                aria-label={t("cursors.panel.colorLabel")}
+              >
+                {CURSOR_PALETTE.map((swatch) => {
+                  const selected = activeColor === swatch.id;
+                  const swatchColor = theme === "light" ? swatch.light : swatch.dark;
+                  const label = getColorLabel(t, swatch.id);
+                  return (
+                    <button
+                      key={swatch.id}
+                      type="button"
+                      data-cursor-color-option={swatch.id}
+                      aria-label={label}
+                      aria-pressed={selected}
+                      title={label}
+                      onClick={() => onUpdatePref({ color: swatch.id })}
+                      className={`group flex h-7 items-center justify-center rounded-lg border transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor ${
+                        selected
+                          ? "border-ink bg-elevated scale-[1.03]"
+                          : "border-hairline bg-canvas hover:border-strong"
+                      }`}
+                    >
+                      <span
+                        className={`h-3.5 w-3.5 rounded-full border ${
+                          theme === "light" ? "border-black/20" : "border-white/25"
+                        }`}
+                        style={{ backgroundColor: swatchColor }}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-3 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor={nameInputId} className="text-[11px] font-mono text-ink-secondary">
+                  {t("cursors.panel.nameLabel")}
+                </label>
+                <span className="font-mono text-[10px] text-ink-muted">
+                  {t("cursors.panel.nameHint", { count: draftLength })}
+                </span>
+              </div>
+              <input
+                id={nameInputId}
+                type="text"
+                data-cursor-name-input="true"
+                value={draftName}
+                maxLength={MAX_NAME_LENGTH}
+                placeholder={t("cursors.panel.namePlaceholder")}
+                onFocus={() => {
+                  skipBlurFlushRef.current = false;
+                  setIsEditingName(true);
+                }}
+                onChange={(event) => handleNameChange(event.target.value)}
+                onBlur={() => {
+                  setIsEditingName(false);
+                  if (skipBlurFlushRef.current) {
+                    skipBlurFlushRef.current = false;
+                    return;
+                  }
+                  flushDraftName(draftName);
+                }}
+                onKeyDown={handleNameKeyDown}
+                className="w-full rounded-lg border border-hairline bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
+              />
+            </div>
+
+            <div className="mt-3 pt-2.5 border-t border-hairline flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-ink">{t("cursors.panel.hideOthers")}</div>
+                <div className="text-[10px] text-ink-muted leading-snug">
+                  {t("cursors.panel.hideOthersHint")}
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={hiddenByUser}
+                aria-label={t("cursors.panel.hideOthers")}
+                data-cursor-hide-toggle="true"
+                onClick={() => onToggleHidden(!hiddenByUser)}
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor ${
+                  hiddenByUser ? "border-strong bg-phosphor/20" : "border-hairline bg-elevated"
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
+                    hiddenByUser ? "translate-x-4" : "translate-x-0.5"
+                  }`}
+                  style={{
+                    backgroundColor: hiddenByUser ? accentColor : "var(--text-secondary)",
+                  }}
+                />
+              </button>
+            </div>
+
+            {reducedMotion && (
+              <p className="mt-2 font-mono text-[10px] text-ink-muted">
+                {t("cursors.panel.reducedMotionHint")}
+              </p>
             )}
           </div>
-
-          <div className="mt-3 space-y-1.5">
-            <div className="text-[11px] font-mono text-ink-secondary">
-              {t("cursors.panel.styleLabel")}
-            </div>
-            <div
-              className="grid grid-cols-4 gap-1.5"
-              role="group"
-              aria-label={t("cursors.panel.styleLabel")}
-            >
-              {STYLE_INDICES.map((styleIdx) => {
-                const selected = activeStyle === styleIdx;
-                const label = getStyleLabel(t, styleIdx);
-                return (
-                  <button
-                    key={styleIdx}
-                    type="button"
-                    data-cursor-style-option={styleIdx}
-                    aria-label={label}
-                    aria-pressed={selected}
-                    title={label}
-                    onClick={() => onUpdatePref({ style: styleIdx })}
-                    className={`flex flex-col items-center justify-center gap-1 rounded-lg border py-1.5 px-1 text-[10px] font-mono transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor ${
-                      selected
-                        ? "border-rim bg-elevated text-ink"
-                        : "border-hairline bg-transparent text-ink-muted hover:text-ink hover:border-rim"
-                    }`}
-                  >
-                    <CursorGlyph
-                      styleIndex={styleIdx}
-                      color={selected ? accentColor : "currentColor"}
-                      size={16}
-                    />
-                    <span className="truncate max-w-full leading-none">{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-3 space-y-1.5">
-            <div className="text-[11px] font-mono text-ink-secondary">
-              {t("cursors.panel.colorLabel")}
-            </div>
-            <div
-              className="grid grid-cols-5 gap-2"
-              role="group"
-              aria-label={t("cursors.panel.colorLabel")}
-            >
-              {CURSOR_PALETTE.map((swatch) => {
-                const selected = activeColor === swatch.id;
-                const swatchColor = theme === "light" ? swatch.light : swatch.dark;
-                const label = getColorLabel(t, swatch.id);
-                return (
-                  <button
-                    key={swatch.id}
-                    type="button"
-                    data-cursor-color-option={swatch.id}
-                    aria-label={label}
-                    aria-pressed={selected}
-                    title={label}
-                    onClick={() => onUpdatePref({ color: swatch.id })}
-                    className={`group flex h-7 items-center justify-center rounded-lg border transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor ${
-                      selected
-                        ? "border-ink bg-elevated scale-[1.03]"
-                        : "border-hairline hover:border-rim"
-                    }`}
-                  >
-                    <span
-                      className={`h-3.5 w-3.5 rounded-full border ${
-                        theme === "light" ? "border-black/20" : "border-white/25"
-                      }`}
-                      style={{ backgroundColor: swatchColor }}
-                      aria-hidden="true"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-3 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor={nameInputId} className="text-[11px] font-mono text-ink-secondary">
-                {t("cursors.panel.nameLabel")}
-              </label>
-              <span className="font-mono text-[10px] text-ink-muted">
-                {t("cursors.panel.nameHint", { count: draftLength })}
-              </span>
-            </div>
-            <input
-              id={nameInputId}
-              type="text"
-              data-cursor-name-input="true"
-              value={draftName}
-              maxLength={MAX_NAME_LENGTH}
-              placeholder={t("cursors.panel.namePlaceholder")}
-              onFocus={() => {
-                skipBlurFlushRef.current = false;
-                setIsEditingName(true);
-              }}
-              onChange={(event) => handleNameChange(event.target.value)}
-              onBlur={() => {
-                setIsEditingName(false);
-                if (skipBlurFlushRef.current) {
-                  skipBlurFlushRef.current = false;
-                  return;
-                }
-                flushDraftName(draftName);
-              }}
-              onKeyDown={handleNameKeyDown}
-              className="w-full rounded-lg border border-hairline bg-elevated px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-rim focus:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
-            />
-          </div>
-
-          <div className="mt-3 pt-2.5 border-t border-hairline flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-ink">{t("cursors.panel.hideOthers")}</div>
-              <div className="text-[10px] text-ink-muted leading-snug">
-                {t("cursors.panel.hideOthersHint")}
-              </div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={hiddenByUser}
-              aria-label={t("cursors.panel.hideOthers")}
-              data-cursor-hide-toggle="true"
-              onClick={() => onToggleHidden(!hiddenByUser)}
-              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor ${
-                hiddenByUser ? "border-rim bg-phosphor/25" : "border-hairline bg-elevated"
-              }`}
-            >
-              <span
-                className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
-                  hiddenByUser ? "translate-x-4" : "translate-x-0.5"
-                }`}
-                style={{
-                  backgroundColor: hiddenByUser ? accentColor : "var(--text-secondary, #a6a8b1)",
-                }}
-              />
-            </button>
-          </div>
-
-          {reducedMotion && (
-            <p className="mt-2 font-mono text-[10px] text-ink-muted">
-              {t("cursors.panel.reducedMotionHint")}
-            </p>
-          )}
         </section>
       )}
 
@@ -630,13 +639,12 @@ export function CursorPanel({
         aria-controls={isOpen ? panelId : undefined}
         aria-label={isOpen ? t("cursors.panel.closeLabel") : t("cursors.panel.triggerLabel")}
         onClick={() => setIsOpen((prev) => !prev)}
-        style={surfaceStyle}
-        className="mirror-pill inline-flex h-10 w-10 md:h-auto md:w-auto items-center justify-center gap-2 rounded-full border p-0 md:px-3 md:py-1.5 font-mono text-xs text-ink backdrop-blur-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        className="os-pill inline-flex h-10 w-10 md:h-auto md:w-auto items-center justify-center gap-2 rounded-full p-0 md:px-3 md:py-1.5 font-mono text-xs text-ink shadow-[var(--shadow-card)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
       >
         <span
           className="hidden md:inline-block h-1.5 w-1.5 shrink-0 rounded-full"
           style={{
-            backgroundColor: status === "connected" ? accentColor : "var(--text-muted, #767a87)",
+            backgroundColor: status === "connected" ? accentColor : "var(--text-muted)",
           }}
           aria-hidden="true"
         />

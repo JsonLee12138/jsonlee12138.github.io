@@ -66,9 +66,9 @@ interface RenderedCursorItem {
 
 function readThemeMode(): "dark" | "light" {
   if (typeof document === "undefined") {
-    return "dark";
+    return "light";
   }
-  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
 function readReducedMotion(): boolean {
@@ -412,7 +412,7 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
   const [locale, setLocale] = useState<Locale>(() =>
     resolveLocaleFromDocument(typeof document !== "undefined" ? document : null, initialLocale),
   );
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState<boolean>(false);
   const [isPageHidden, setIsPageHidden] = useState<boolean>(false);
@@ -637,25 +637,6 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
     return items;
   }, [clientReady, suppressed, visiblePeers, ambientCursors]);
 
-  const pillStyle =
-    theme === "light"
-      ? {
-          backgroundColor: "rgba(255, 255, 255, 0.86)",
-          borderColor: "rgba(9, 9, 11, 0.14)",
-          color: "#09090b",
-          backdropFilter: "blur(10px)",
-          boxShadow:
-            "0 8px 20px -10px rgba(9, 9, 11, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9)",
-        }
-      : {
-          backgroundColor: "rgba(5, 5, 7, 0.8)",
-          borderColor: "rgba(255, 255, 255, 0.16)",
-          color: "#f7f7f8",
-          backdropFilter: "blur(10px)",
-          boxShadow:
-            "0 10px 24px -10px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.18)",
-        };
-
   return (
     <>
       <div
@@ -705,18 +686,13 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
             >
               <div className="relative flex items-start gap-1.5">
                 <CursorGlyph styleIndex={cursor.style} color={accentColor} />
-                <div
-                  style={pillStyle}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] leading-tight whitespace-nowrap"
-                >
+                <div className="os-pill mt-3 inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-0.5 font-mono text-[11px] leading-tight text-ink shadow-[var(--shadow-card)] whitespace-nowrap">
                   <span
                     className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
                     style={{ backgroundColor: accentColor }}
                   />
-                  <span>{cursor.name}</span>
-                  <span style={{ color: theme === "light" ? "#484b54" : "#a6a8b1" }}>
-                    {sectionLabel}
-                  </span>
+                  <span className="font-medium text-ink">{cursor.name}</span>
+                  <span className="text-ink-muted">{sectionLabel}</span>
                 </div>
               </div>
             </div>

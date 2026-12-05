@@ -35,25 +35,25 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
         <div class="flex flex-wrap items-center gap-2">
           <a
             href="/rss.xml"
-            class="mirror-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs text-ink-secondary transition-colors hover:text-ink"
+            class="os-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs text-ink-secondary hover:text-ink"
           >
             <span class="h-1.5 w-1.5 rounded-full bg-phosphor" aria-hidden="true"></span>
             <span>{t("editorial.rss.subscribeRss")}</span>
           </a>
           <span
             data-editorial-count
-            class="mirror-pill rounded-full px-3 py-1 font-mono text-xs text-ink-secondary"
+            class="os-pill rounded-full px-3 py-1 font-mono text-xs text-ink-secondary"
           >
             {t("editorial.filter.count", { count: nativeCount })}
           </span>
         </div>
       </div>
 
-      <h1 class="font-display max-w-3xl text-4xl leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-6xl">
+      <h1 class="font-grotesk max-w-3xl text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl">
         {t("editorial.essays.list.title")}
       </h1>
 
-      <p class="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
+      <p class="max-w-2xl font-editorial text-lg leading-relaxed text-ink-secondary sm:text-xl">
         {t("editorial.essays.list.description")}
       </p>
 
@@ -61,13 +61,13 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
         <div
           role="group"
           aria-label={t("editorial.filter.label")}
-          class="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface p-1"
+          class="inline-flex items-center gap-1 rounded-full border border-hairline bg-surface p-1"
         >
           <button
             type="button"
             data-editorial-filter="current"
             aria-pressed="true"
-            class="rounded-full bg-elevated px-3.5 py-1 font-mono text-xs text-ink transition-colors cursor-pointer"
+            class="rounded-full bg-elevated px-3.5 py-1 font-mono text-xs font-medium text-ink transition-colors cursor-pointer"
           >
             {t("editorial.filter.currentLocaleOnly")}
           </button>
@@ -87,30 +87,32 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
       data-editorial-empty
       hidden={nativeCount > 0}
       class:list={[
-        "mirror-surface rounded-2xl p-8 text-center space-y-4",
+        "os-panel p-8 text-center space-y-4",
         nativeCount > 0 && "hidden",
       ]}
     >
       <p class="font-display text-2xl text-ink">{t("editorial.empty.title")}</p>
-      <p class="mx-auto max-w-lg text-sm text-ink-secondary">{t("editorial.empty.description")}</p>
+      <p class="mx-auto max-w-lg font-editorial text-base text-ink-secondary">
+        {t("editorial.empty.description")}
+      </p>
       <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
         <button
           type="button"
           data-editorial-filter="all"
-          class="mirror-pill rounded-full px-4 py-2 font-mono text-xs text-ink cursor-pointer"
+          class="os-pill rounded-full px-4 py-2 font-mono text-xs text-ink cursor-pointer"
         >
           {t("editorial.empty.showAll")}
         </button>
         <a
           href="/zh/essays"
-          class="rounded-full border border-hairline px-4 py-2 font-mono text-xs text-ink-secondary transition-colors hover:text-ink"
+          class="rounded-full border border-hairline px-4 py-2 font-mono text-xs text-ink-secondary transition-colors hover:border-strong hover:text-ink"
         >
           {t("editorial.empty.browseCounterpart")}
         </a>
       </div>
     </div>
 
-    <div class="grid gap-5">
+    <div class="grid gap-6">
       {
         items.map((item) => (
           <article
@@ -119,38 +121,50 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
             data-cursor-section={`essay-${item.slug}`}
             hidden={!item.isNativeLocale}
             class:list={[
-              "mirror-surface group rounded-2xl p-6 sm:p-7 transition-colors",
+              "os-window group",
               !item.isNativeLocale && "hidden",
             ]}
           >
-            <div class="flex flex-col gap-4">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs">
-                  {item.series && (
-                    <span class="rounded-md border border-hairline bg-elevated px-2.5 py-0.5 text-phosphor">
-                      {item.series}
-                    </span>
-                  )}
-                  <span class="rounded-full border border-hairline bg-surface px-2.5 py-0.5 text-[11px] text-ink-secondary">
-                    {item.localeBadge}
-                  </span>
-                  <span class="text-ink-muted">
-                    {t("editorial.meta.readingTime", { minutes: item.readingTimeMinutes })}
-                  </span>
-                </div>
+            <div class="os-window-titlebar">
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span class="inline-flex shrink-0 items-center gap-1" aria-hidden="true">
+                  <span class="h-2 w-2 rounded-full border border-strong/70"></span>
+                  <span class="h-2 w-2 rounded-full border border-strong/45"></span>
+                  <span class="h-2 w-2 rounded-full border border-strong/30"></span>
+                </span>
+                {item.series && (
+                  <>
+                    <span class="shrink-0 font-medium text-phosphor">{item.series}</span>
+                    <span class="text-hairline" aria-hidden="true">/</span>
+                  </>
+                )}
+                <span class="truncate text-ink-secondary">~/essays/{item.slug}</span>
+              </div>
 
-                <time datetime={item.publishedAt} class="font-mono text-xs text-ink-muted">
+              <div class="flex shrink-0 items-center gap-2.5">
+                <span class="rounded border border-hairline bg-surface px-2 py-0.5 text-[11px] text-ink-secondary">
+                  {item.localeBadge}
+                </span>
+                <span class="hidden sm:inline text-ink-muted">
+                  {t("editorial.meta.readingTime", { minutes: item.readingTimeMinutes })}
+                </span>
+                <time datetime={item.publishedAt} class="text-ink-muted">
                   {item.publishedAt}
                 </time>
               </div>
+            </div>
 
-              <div class="space-y-2">
-                <h2 class="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-                  <a href={item.href} class="transition-colors group-hover:text-phosphor">
+            <div class="flex flex-col gap-5 p-6 sm:p-7">
+              <div class="space-y-2.5">
+                <h2 class="font-display text-2xl leading-[1.16] tracking-tight text-ink sm:text-3xl">
+                  <a
+                    href={item.href}
+                    class="transition-colors group-hover:text-phosphor focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor rounded-sm"
+                  >
                     {item.title}
                   </a>
                 </h2>
-                <p class="text-sm leading-relaxed text-ink-secondary sm:text-base">
+                <p class="font-editorial text-base leading-relaxed text-ink-secondary sm:text-[1.0625rem]">
                   {item.description}
                 </p>
               </div>
@@ -158,7 +172,7 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
               <div class="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
                 <ul class="flex flex-wrap gap-1.5" role="list">
                   {item.tags.map((tag) => (
-                    <li class="rounded-full border border-hairline bg-elevated px-2.5 py-0.5 font-mono text-[11px] text-ink-muted">
+                    <li class="rounded border border-hairline bg-elevated px-2 py-0.5 font-mono text-[11px] text-ink-muted">
                       #{tag}
                     </li>
                   ))}
@@ -166,7 +180,7 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
 
                 <a
                   href={item.href}
-                  class="inline-flex items-center gap-1.5 font-mono text-xs text-ink-secondary transition-colors group-hover:text-ink"
+                  class="os-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs text-ink"
                 >
                   <span>{t("editorial.essays.list.readEssay")}</span>
                   <span aria-hidden="true">→</span>
@@ -211,6 +225,7 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
         if (btn.closest('[role="group"]')) {
           btn.setAttribute("aria-pressed", String(active));
           btn.classList.toggle("bg-elevated", active);
+          btn.classList.toggle("font-medium", active);
           btn.classList.toggle("text-ink", active);
           btn.classList.toggle("text-ink-secondary", !active);
         }

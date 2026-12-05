@@ -105,8 +105,7 @@
 
 /* Quiet reading mode — strip decorative surface lift for calm long-form reading */
 [data-reading-quiet="true"] .os-window,
-[data-reading-quiet="true"] .os-panel,
-[data-reading-quiet="true"] .mirror-surface {
+[data-reading-quiet="true"] .os-panel {
   box-shadow: none;
 }
 
@@ -187,11 +186,37 @@
   font-family: var(--font-mono);
   font-size: 0.875rem;
   line-height: 1.65;
-  background-color: var(--bg-surface);
+  background-color: var(--bg-elevated);
   border: 1px solid var(--border-hairline);
   border-radius: 0.625rem;
   padding: 1rem 1.25rem;
   overflow-x: auto;
+}
+
+.reading-prose table {
+  border-collapse: collapse;
+  font-size: 0.925rem;
+  line-height: 1.55;
+}
+
+.reading-prose th,
+.reading-prose td {
+  padding: 0.625rem 0.875rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.reading-prose th {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom-color: var(--border-strong);
+}
+
+.reading-prose td {
+  color: var(--text-secondary);
 }
 
 .reading-prose pre code {
@@ -217,42 +242,7 @@
   .os-window,
   .os-panel,
   .os-pill,
-  .reading-prose a,
-  .mirror-surface,
-  .mirror-pill {
+  .reading-prose a {
     transition: none;
   }
-}
-
-/* @deprecated Compatibility aliases for pre-R4 pages; flat paper/OS mapping with zero glossy sheen */
-.mirror-surface {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  box-shadow: var(--shadow-card);
-  transition:
-    border-color 180ms ease,
-    background-color 200ms ease;
-}
-.mirror-surface:hover {
-  border-color: var(--border-strong);
-}
-.mirror-elevated {
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-hairline);
-}
-.mirror-nav {
-  background-color: var(--header-backdrop);
-  border-bottom: 1px solid var(--border-hairline);
-}
-.mirror-pill {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease;
-}
-.mirror-pill:hover {
-  border-color: var(--border-strong);
-  background-color: var(--bg-elevated);
 }

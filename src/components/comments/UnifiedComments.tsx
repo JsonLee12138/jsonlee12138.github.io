@@ -137,7 +137,7 @@ function CommentEntryHeader({
           data-comment-source={item.source}
           className={
             isGithub
-              ? "inline-flex items-center rounded-full border border-rim bg-elevated px-2 py-0.5 font-mono text-[11px] text-ink"
+              ? "inline-flex items-center rounded-full border border-strong bg-elevated px-2 py-0.5 font-mono text-[11px] text-ink"
               : "inline-flex items-center rounded-full border border-hairline bg-elevated px-2 py-0.5 font-mono text-[11px] text-ink-secondary"
           }
         >
@@ -164,7 +164,7 @@ function CommentEntryHeader({
 }
 
 const COMMENT_PROSE_CLASS =
-  "mt-3 text-sm leading-relaxed text-ink-secondary break-words [&_p+p]:mt-2.5 [&_a]:text-ink [&_a]:underline [&_a]:decoration-rim [&_a]:underline-offset-4 hover:[&_a]:decoration-phosphor [&_code]:rounded [&_code]:border [&_code]:border-hairline [&_code]:bg-elevated [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-hairline [&_pre]:bg-elevated [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-xs [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_blockquote]:my-2.5 [&_blockquote]:border-l-2 [&_blockquote]:border-rim [&_blockquote]:pl-3 [&_blockquote]:text-ink-secondary [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_strong]:text-ink";
+  "mt-3 text-sm leading-relaxed text-ink-secondary break-words [&_p+p]:mt-2.5 [&_a]:text-ink [&_a]:underline [&_a]:decoration-strong [&_a]:underline-offset-4 hover:[&_a]:decoration-phosphor [&_code]:rounded [&_code]:border [&_code]:border-hairline [&_code]:bg-elevated [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-hairline [&_pre]:bg-elevated [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-xs [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_blockquote]:my-2.5 [&_blockquote]:border-l-2 [&_blockquote]:border-strong [&_blockquote]:pl-3 [&_blockquote]:font-editorial [&_blockquote]:italic [&_blockquote]:text-ink-secondary [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_strong]:text-ink";
 
 function sortTopLevelComments(items: UnifiedComment[], order: CommentSortOrder): UnifiedComment[] {
   if (order === "oldest") {
@@ -373,8 +373,8 @@ export function UnifiedComments({
               aria-pressed={sortOrder === "oldest"}
               className={
                 sortOrder === "oldest"
-                  ? "rounded-full bg-elevated px-2.5 py-1 font-mono text-[11px] text-ink transition-colors"
-                  : "rounded-full px-2.5 py-1 font-mono text-[11px] text-ink-muted transition-colors hover:text-ink"
+                  ? "rounded-full bg-elevated px-2.5 py-1 font-mono text-[11px] font-medium text-ink transition-colors cursor-pointer"
+                  : "rounded-full px-2.5 py-1 font-mono text-[11px] text-ink-secondary transition-colors hover:text-ink cursor-pointer"
               }
             >
               {t("comments.header.sortOldest")}
@@ -385,8 +385,8 @@ export function UnifiedComments({
               aria-pressed={sortOrder === "newest"}
               className={
                 sortOrder === "newest"
-                  ? "rounded-full bg-elevated px-2.5 py-1 font-mono text-[11px] text-ink transition-colors"
-                  : "rounded-full px-2.5 py-1 font-mono text-[11px] text-ink-muted transition-colors hover:text-ink"
+                  ? "rounded-full bg-elevated px-2.5 py-1 font-mono text-[11px] font-medium text-ink transition-colors cursor-pointer"
+                  : "rounded-full px-2.5 py-1 font-mono text-[11px] text-ink-secondary transition-colors hover:text-ink cursor-pointer"
               }
             >
               {t("comments.header.sortNewest")}
@@ -397,7 +397,7 @@ export function UnifiedComments({
             href={githubDiscussionLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="mirror-pill inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-[11px] text-ink-secondary hover:text-phosphor"
+            className="os-pill inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-[11px] text-ink-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
           >
             <span>{t("comments.header.openDiscussion")}</span>
             <span aria-hidden="true">↗</span>
@@ -412,7 +412,7 @@ export function UnifiedComments({
         <div
           role="status"
           data-comment-degraded="true"
-          className="rounded-xl border border-hairline bg-surface px-4 py-3 font-mono text-xs text-ink-secondary"
+          className="os-panel rounded-xl px-4 py-3 font-mono text-xs text-ink-secondary"
         >
           {t("comments.status.degraded")}
         </div>
@@ -434,13 +434,13 @@ export function UnifiedComments({
       {!loading && error && (
         <div
           role="alert"
-          className="mirror-surface flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-4"
+          className="os-panel flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-4"
         >
           <p className="text-sm text-ink-secondary">{t("comments.status.error")}</p>
           <button
             type="button"
             onClick={() => void loadComments()}
-            className="mirror-pill rounded-full px-3.5 py-1.5 font-mono text-xs text-ink hover:text-phosphor"
+            className="os-pill rounded-full px-3.5 py-1.5 font-mono text-xs text-ink hover:text-phosphor cursor-pointer"
           >
             {t("comments.status.retry")}
           </button>
@@ -449,9 +449,11 @@ export function UnifiedComments({
 
       {/* Empty state */}
       {!loading && !error && sortedItems.length === 0 && (
-        <div className="mirror-surface rounded-xl px-5 py-8 text-center">
-          <p className="font-display text-xl text-ink">{t("comments.empty.title")}</p>
-          <p className="mt-1.5 text-sm text-ink-secondary">{t("comments.empty.description")}</p>
+        <div className="os-panel rounded-xl px-6 py-8 text-center">
+          <p className="font-display text-2xl text-ink">{t("comments.empty.title")}</p>
+          <p className="mt-1.5 font-editorial text-sm sm:text-base text-ink-secondary">
+            {t("comments.empty.description")}
+          </p>
         </div>
       )}
 
@@ -459,11 +461,7 @@ export function UnifiedComments({
       {!loading && !error && sortedItems.length > 0 && (
         <ol className="space-y-4" role="list">
           {sortedItems.map((item) => (
-            <li
-              key={item.id}
-              data-comment-id={item.id}
-              className="mirror-surface rounded-2xl p-4 sm:p-5"
-            >
+            <li key={item.id} data-comment-id={item.id} className="os-panel rounded-xl p-4 sm:p-5">
               <CommentEntryHeader item={item} locale={locale} t={t} />
 
               <div
@@ -480,7 +478,7 @@ export function UnifiedComments({
                     <button
                       type="button"
                       onClick={() => setReplyToId(item.id)}
-                      className="text-ink-secondary transition-colors hover:text-phosphor"
+                      className="text-ink-secondary transition-colors hover:text-phosphor cursor-pointer"
                     >
                       {t("comments.item.replyButton")}
                     </button>
@@ -495,7 +493,7 @@ export function UnifiedComments({
                     <li
                       key={reply.id}
                       data-comment-reply-id={reply.id}
-                      className="mirror-elevated rounded-xl p-3.5"
+                      className="rounded-xl border border-hairline bg-elevated p-3.5"
                     >
                       <CommentEntryHeader item={reply} locale={locale} t={t} />
                       <div

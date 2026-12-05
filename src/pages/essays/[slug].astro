@@ -66,9 +66,12 @@ const turnstileSiteKey =
             <li class={heading.depth === 3 ? "pl-4" : undefined}>
               <a
                 href={`#${heading.slug}`}
-                class="text-ink-secondary transition-colors hover:text-phosphor"
+                class="group inline-flex items-baseline gap-2 text-ink-secondary transition-colors hover:text-phosphor"
               >
-                {heading.text}
+                <span class="font-mono text-[11px] text-ink-muted group-hover:text-phosphor" aria-hidden="true">
+                  {heading.depth === 3 ? "↳" : "·"}
+                </span>
+                <span>{heading.text}</span>
               </a>
             </li>
           ))}

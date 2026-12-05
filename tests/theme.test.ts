@@ -1,6 +1,10 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { relative, resolve } from "node:path";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CommentForm } from "../src/components/comments/CommentForm";
+import { pickNamespaceMessages } from "../src/i18n";
 import {
   DEFAULT_THEME,
   THEME_COLORS,
@@ -205,12 +209,17 @@ describe("theme system contracts", () => {
       ".editorial-theater",
       ".reading-prose",
       '[data-reading-quiet="true"]',
+    ]) {
+      expect(editorialCss).toContain(selector);
+    }
+
+    for (const legacySelector of [
       ".mirror-surface",
       ".mirror-elevated",
       ".mirror-nav",
       ".mirror-pill",
     ]) {
-      expect(editorialCss).toContain(selector);
+      expect(editorialCss).not.toContain(legacySelector);
     }
 
     expect(editorialCss).toContain("max-width: 68ch");
@@ -313,5 +322,268 @@ describe("theme system contracts", () => {
         }
       }
     }
+  });
+
+  it("enforces zero legacy mirror-* / sheen tokens across all src/ files (excluding src/content/**)", () => {
+    const srcRoot = resolve(root, "src");
+    const contentRoot = resolve(root, "src/content");
+    const scannedFiles: string[] = [];
+
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = resolve(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (fullPath === contentRoot) {
+            continue;
+          }
+          walk(fullPath);
+        } else if (entry.isFile()) {
+          scannedFiles.push(fullPath);
+        }
+      }
+    };
+
+    walk(srcRoot);
+    expect(scannedFiles.length).toBeGreaterThan(20);
+
+    const forbiddenMirrorClass = /\bmirror-(surface|elevated|nav|pill|highlight)\b/;
+    for (const filePath of scannedFiles) {
+      const rel = relative(root, filePath);
+      const source = readFileSync(filePath, "utf8");
+      expect(source, `${rel} must not contain legacy mirror-* classes`).not.toMatch(
+        forbiddenMirrorClass,
+      );
+      expect(source, `${rel} must not contain --mirror-highlight`).not.toContain(
+        "--mirror-highlight",
+      );
+      expect(source, `${rel} must not contain --surface-sheen`).not.toContain("--surface-sheen");
+      expect(source, `${rel} must not contain via-white/30`).not.toContain("via-white/30");
+    }
+  });
+});
+
+describe("CommentForm Turnstile dual-ref MutationObserver guard", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("re-renders Turnstile on theme change only while unverified and preserves solved tokens", () => {
+    class MiniNode {
+      nodeType: number;
+      parentNode: MiniNode | null = null;
+      childNodes: MiniNode[] = [];
+      ownerDocument: MiniDocument;
+      constructor(nodeType: number, ownerDocument: MiniDocument) {
+        this.nodeType = nodeType;
+        this.ownerDocument = ownerDocument;
+      }
+      appendChild(child: MiniNode): MiniNode {
+        if (child.parentNode) child.parentNode.removeChild(child);
+        child.parentNode = this;
+        this.childNodes.push(child);
+        return child;
+      }
+      insertBefore(child: MiniNode, ref: MiniNode | null): MiniNode {
+        if (!ref) return this.appendChild(child);
+        if (child.parentNode) child.parentNode.removeChild(child);
+        const idx = this.childNodes.indexOf(ref);
+        child.parentNode = this;
+        if (idx === -1) this.childNodes.push(child);
+        else this.childNodes.splice(idx, 0, child);
+        return child;
+      }
+      removeChild(child: MiniNode): MiniNode {
+        const idx = this.childNodes.indexOf(child);
+        if (idx !== -1) this.childNodes.splice(idx, 1);
+        child.parentNode = null;
+        return child;
+      }
+    }
+
+    class MiniText extends MiniNode {
+      nodeValue: string;
+      constructor(text: string, ownerDocument: MiniDocument) {
+        super(3, ownerDocument);
+        this.nodeValue = text;
+      }
+    }
+
+    class MiniElement extends MiniNode {
+      tagName: string;
+      namespaceURI = "http://www.w3.org/1999/xhtml";
+      attributes = new Map<string, string>();
+      dataset: Record<string, string> = {};
+      className = "";
+      value = "";
+      constructor(tagName: string, ownerDocument: MiniDocument) {
+        super(1, ownerDocument);
+        this.tagName = tagName.toUpperCase();
+      }
+      get localName(): string {
+        return this.tagName.toLowerCase();
+      }
+      get nodeName(): string {
+        return this.tagName;
+      }
+      setAttribute(name: string, value: string): void {
+        this.attributes.set(name, String(value));
+        if (name === "class") this.className = String(value);
+      }
+      getAttribute(name: string): string | null {
+        return this.attributes.get(name) ?? null;
+      }
+      removeAttribute(name: string): void {
+        this.attributes.delete(name);
+      }
+      addEventListener(): void {}
+      removeEventListener(): void {}
+    }
+
+    class MiniDocument {
+      nodeType = 9;
+      documentElement: MiniElement;
+      body: MiniElement;
+      head: MiniElement;
+      activeElement: MiniElement | null = null;
+      defaultView: unknown = null;
+      constructor() {
+        this.documentElement = new MiniElement("html", this);
+        this.documentElement.dataset.theme = "light";
+        this.body = new MiniElement("body", this);
+        this.head = new MiniElement("head", this);
+      }
+      createElement(tag: string): MiniElement {
+        return new MiniElement(tag, this);
+      }
+      createTextNode(text: string): MiniText {
+        return new MiniText(text, this);
+      }
+      createComment(): MiniNode {
+        return new MiniNode(8, this);
+      }
+      querySelector(): MiniElement | null {
+        return null;
+      }
+      addEventListener(): void {}
+      removeEventListener(): void {}
+    }
+
+    const doc = new MiniDocument();
+    const container = doc.createElement("div");
+
+    interface CapturedTurnstileOptions {
+      sitekey: string;
+      theme?: "dark" | "light" | "auto";
+      callback?: (token: string) => void;
+      "expired-callback"?: () => void;
+      "error-callback"?: () => void;
+    }
+
+    const renderCalls: CapturedTurnstileOptions[] = [];
+    const removedIds: string[] = [];
+    let widgetSeq = 0;
+
+    const turnstileMock = {
+      render: (_el: HTMLElement, options: CapturedTurnstileOptions) => {
+        widgetSeq += 1;
+        renderCalls.push(options);
+        return `widget-${widgetSeq}`;
+      },
+      reset: vi.fn(),
+      remove: (id: string) => {
+        removedIds.push(id);
+      },
+    };
+
+    const observerCallbacks: Array<() => void> = [];
+    let disconnectCount = 0;
+    class FakeMutationObserver {
+      private cb: () => void;
+      constructor(cb: () => void) {
+        this.cb = cb;
+      }
+      observe() {
+        observerCallbacks.push(this.cb);
+      }
+      disconnect() {
+        disconnectCount += 1;
+      }
+    }
+
+    const win = {
+      document: doc,
+      turnstile: turnstileMock,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+    doc.defaultView = win;
+
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", doc);
+    vi.stubGlobal("MutationObserver", FakeMutationObserver);
+    vi.stubGlobal("Node", MiniNode);
+    vi.stubGlobal("Element", MiniElement);
+    vi.stubGlobal("HTMLElement", MiniElement);
+
+    const messages = pickNamespaceMessages("en", "comments");
+    const reactRoot = createRoot(container as unknown as Element);
+
+    act(() => {
+      reactRoot.render(
+        createElement(CommentForm, {
+          slug: "essays/quiet-everyday-ai",
+          locale: "en",
+          messages,
+          authUser: null,
+          replyTo: null,
+          onClearReply: () => {},
+          turnstileSiteKey: "site-key-test",
+        }),
+      );
+    });
+
+    // 1. Initial mount renders light theme widget
+    expect(renderCalls).toHaveLength(1);
+    expect(renderCalls[0]?.theme).toBe("light");
+    expect(observerCallbacks).toHaveLength(1);
+
+    // 2. Switching theme to dark BEFORE solving Turnstile re-renders widget in dark theme
+    doc.documentElement.dataset.theme = "dark";
+    act(() => {
+      observerCallbacks[0]?.();
+    });
+    expect(removedIds).toEqual(["widget-1"]);
+    expect(renderCalls).toHaveLength(2);
+    expect(renderCalls[1]?.theme).toBe("dark");
+
+    // 3. After user passes Turnstile verification, toggling theme MUST NOT tear down widget
+    act(() => {
+      renderCalls[1]?.callback?.("verified-turnstile-token");
+    });
+    doc.documentElement.dataset.theme = "light";
+    act(() => {
+      observerCallbacks[0]?.();
+    });
+    expect(removedIds).toEqual(["widget-1"]);
+    expect(renderCalls).toHaveLength(2);
+
+    // 4. Once token expires, a subsequent theme observation re-renders to match current light theme
+    act(() => {
+      renderCalls[1]?.["expired-callback"]?.();
+    });
+    act(() => {
+      observerCallbacks[0]?.();
+    });
+    expect(removedIds).toEqual(["widget-1", "widget-2"]);
+    expect(renderCalls).toHaveLength(3);
+    expect(renderCalls[2]?.theme).toBe("light");
+
+    act(() => {
+      reactRoot.unmount();
+    });
+    expect(disconnectCount).toBe(1);
+    expect(removedIds).toEqual(["widget-1", "widget-2", "widget-3"]);
   });
 });
