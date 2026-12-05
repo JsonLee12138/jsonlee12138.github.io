@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   BOOT_FAILSAFE_MS,
   BOOT_PLAYED_STORAGE_KEY,
+  BOOT_PREPAINT_FAILSAFE_MS,
   BOOT_REPLAY_EVENT,
   BOOT_TIMINGS,
   CRAWLER_UA_REGEX,
@@ -19,12 +20,157 @@ import {
   shouldSkipOnKeyDown,
   type BootWindow,
 } from "../src/lib/boot";
+import {
+  ARTWORK_HEIGHT,
+  ARTWORK_WIDTH,
+  CHASSIS_SAFE_RECT,
+  CRT_ARTWORK_METRICS,
+  CRT_GLASS_OFF_HEX,
+  MAX_ZOOM_SCALE,
+  POWER_BUTTON,
+  POWER_LED,
+  SCREEN_CENTER,
+  SCREEN_RECT,
+  STUDIO_BG_HEX,
+  computeCrtStageGeometry,
+  type FeatherAxis,
+} from "../src/lib/crt-geometry";
 import enCommon from "../src/locales/en/common.json";
 import zhCommon from "../src/locales/zh/common.json";
 
 const root = resolve(import.meta.dirname, "..");
 
-describe("CRT boot state machine & eligibility contracts", () => {
+describe("CRT pixel-calibrated cross-viewport geometry engine", () => {
+  it("locks Asset 1 artwork dimensions, studio colors, and calibrated normalized anchors", () => {
+    expect(ARTWORK_WIDTH).toBe(1376);
+    expect(ARTWORK_HEIGHT).toBe(768);
+    expect(STUDIO_BG_HEX).toBe("#171610");
+    expect(CRT_GLASS_OFF_HEX).toBe("#1F231B");
+
+    expect(CHASSIS_SAFE_RECT).toEqual({ x: 0.25, y: 0.08, width: 0.5, height: 0.86 });
+    expect(SCREEN_RECT).toEqual({ x: 0.3387, y: 0.2227, width: 0.322, height: 0.4388 });
+    expect(SCREEN_CENTER).toEqual({ x: 0.4996, y: 0.4421 });
+    expect(POWER_BUTTON).toEqual({
+      x: 0.6395,
+      y: 0.7148,
+      width: 0.0203,
+      height: 0.0313,
+      cx: 0.6497,
+      cy: 0.7305,
+    });
+    expect(POWER_LED).toEqual({
+      cx: 0.6722,
+      cy: 0.7331,
+      width: 0.0044,
+      height: 0.0065,
+    });
+    expect(CRT_ARTWORK_METRICS.width).toBe(1376);
+    expect(CRT_ARTWORK_METRICS.height).toBe(768);
+  });
+
+  const viewports: Array<{
+    name: string;
+    width: number;
+    height: number;
+    expectedFeather: FeatherAxis;
+  }> = [
+    {
+      name: "32:9 super-ultrawide (3840x1080)",
+      width: 3840,
+      height: 1080,
+      expectedFeather: "horizontal",
+    },
+    {
+      name: "21:9 ultrawide (3440x1440)",
+      width: 3440,
+      height: 1440,
+      expectedFeather: "horizontal",
+    },
+    { name: "16:9 desktop (1920x1080)", width: 1920, height: 1080, expectedFeather: "none" },
+    { name: "16:10 laptop (1440x900)", width: 1440, height: 900, expectedFeather: "none" },
+    { name: "4:3 tablet landscape (1024x768)", width: 1024, height: 768, expectedFeather: "none" },
+    { name: "iPad portrait (768x1024)", width: 768, height: 1024, expectedFeather: "vertical" },
+    { name: "mobile portrait (390x844)", width: 390, height: 844, expectedFeather: "vertical" },
+  ];
+
+  it("keeps chassis, power switch, and LED 100% in viewport with mutually exclusive feathering and valid GPU zoom across all viewports", () => {
+    const transformPattern =
+      /^translate3d\(-?\d+(?:\.\d+)?px, -?\d+(?:\.\d+)?px, 0\) scale\(\d+(?:\.\d+)?\)$/;
+
+    for (const vp of viewports) {
+      const geo = computeCrtStageGeometry(vp.width, vp.height);
+
+      // Stage maintains exact 1376:768 aspect ratio and centers in viewport
+      expect(geo.stage.width / geo.stage.height).toBeCloseTo(ARTWORK_WIDTH / ARTWORK_HEIGHT, 6);
+      expect(geo.stage.x + geo.stage.width / 2).toBeCloseTo(vp.width / 2, 4);
+      expect(geo.stage.y + geo.stage.height / 2).toBeCloseTo(vp.height / 2, 4);
+
+      // Chassis safe rect stays 100% inside viewport bounds
+      expect(geo.chassisSafeRect.x, `${vp.name} chassis left`).toBeGreaterThanOrEqual(0);
+      expect(geo.chassisSafeRect.y, `${vp.name} chassis top`).toBeGreaterThanOrEqual(0);
+      expect(geo.chassisSafeRect.right, `${vp.name} chassis right`).toBeLessThanOrEqual(vp.width);
+      expect(geo.chassisSafeRect.bottom, `${vp.name} chassis bottom`).toBeLessThanOrEqual(
+        vp.height,
+      );
+
+      // Screen, power button, and power LED stay strictly within viewport bounds
+      for (const rect of [geo.screenRect, geo.powerButtonRect, geo.powerLedRect]) {
+        expect(rect.x, `${vp.name} rect left`).toBeGreaterThanOrEqual(0);
+        expect(rect.y, `${vp.name} rect top`).toBeGreaterThanOrEqual(0);
+        expect(rect.right, `${vp.name} rect right`).toBeLessThanOrEqual(vp.width);
+        expect(rect.bottom, `${vp.name} rect bottom`).toBeLessThanOrEqual(vp.height);
+      }
+
+      for (const point of [geo.screenCenter, geo.powerButtonCenter, geo.powerLedCenter]) {
+        expect(point.x, `${vp.name} point x`).toBeGreaterThan(0);
+        expect(point.x, `${vp.name} point x`).toBeLessThan(vp.width);
+        expect(point.y, `${vp.name} point y`).toBeGreaterThan(0);
+        expect(point.y, `${vp.name} point y`).toBeLessThan(vp.height);
+      }
+
+      // Single-axis edge feathering is strictly mutually exclusive
+      expect(geo.feather.vertical && geo.feather.horizontal).toBe(false);
+      expect(geo.feather.axis, `${vp.name} feather axis`).toBe(vp.expectedFeather);
+      expect(geo.feather.vertical).toBe(vp.expectedFeather === "vertical");
+      expect(geo.feather.horizontal).toBe(vp.expectedFeather === "horizontal");
+
+      // GPU zoom matrix anchors screen center, enforces translate3d -> scale order, and caps scale <= 12
+      expect(geo.zoom.transformOrigin).toBe("49.96% 44.21%");
+      expect(geo.zoom.transform, `${vp.name} transform format`).toMatch(transformPattern);
+      expect(geo.zoom.scale, `${vp.name} zoomScale > 1`).toBeGreaterThan(1);
+      expect(geo.zoom.scale, `${vp.name} zoomScale <= 12`).toBeLessThanOrEqual(MAX_ZOOM_SCALE);
+
+      // Translated screen center aligns with exact viewport center
+      expect(geo.screenCenter.x + geo.zoom.tx).toBeCloseTo(vp.width / 2, 4);
+      expect(geo.screenCenter.y + geo.zoom.ty).toBeCloseTo(vp.height / 2, 4);
+
+      // Overscanned zoomed screen completely covers viewport without curved-corner bleed
+      expect(geo.zoom.projectedScreenRect.x, `${vp.name} zoomed left`).toBeLessThanOrEqual(-1);
+      expect(geo.zoom.projectedScreenRect.y, `${vp.name} zoomed top`).toBeLessThanOrEqual(-1);
+      expect(geo.zoom.projectedScreenRect.right, `${vp.name} zoomed right`).toBeGreaterThanOrEqual(
+        vp.width + 1,
+      );
+      expect(
+        geo.zoom.projectedScreenRect.bottom,
+        `${vp.name} zoomed bottom`,
+      ).toBeGreaterThanOrEqual(vp.height + 1);
+    }
+  });
+
+  it("clamps zoomScale to <= 12 on extreme aspect ratios and falls back safely on invalid viewport input", () => {
+    const extreme = computeCrtStageGeometry(12000, 320);
+    expect(extreme.zoom.scale).toBe(MAX_ZOOM_SCALE);
+    expect(extreme.feather.horizontal).toBe(true);
+    expect(extreme.feather.vertical).toBe(false);
+
+    const fallback = computeCrtStageGeometry(0, Number.NaN);
+    expect(fallback.viewport).toEqual({ width: ARTWORK_WIDTH, height: ARTWORK_HEIGHT });
+    expect(fallback.feather.axis).toBe("none");
+    expect(Number.isFinite(fallback.zoom.scale)).toBe(true);
+  });
+});
+
+describe("CRT boot 4-act state machine & eligibility contracts", () => {
   it("evaluates all eligibility branches (webdriver, crawler UAs, reduced-motion, sessionStorage)", () => {
     expect(
       evaluateBootEligibility({
@@ -98,62 +244,144 @@ describe("CRT boot state machine & eligibility contracts", () => {
     ).toEqual({ shouldPlay: false, reason: "already-played" });
   });
 
-  it("transitions through IDLE -> POWER_ON -> BIOS_POST -> MIRROR_WIPE -> DONE within 1.8s-2.2s", () => {
+  it("transitions through IDLE -> DESK_STANDBY -> CURSOR_CLICK -> CRT_BOOT -> ZOOM_TO_OS -> DONE in 2900ms", () => {
     const totalMs =
-      BOOT_TIMINGS.POWER_ON_MS + BOOT_TIMINGS.BIOS_POST_MS + BOOT_TIMINGS.MIRROR_WIPE_MS;
-    expect(BOOT_TIMINGS.POWER_ON_MS).toBe(350);
-    expect(BOOT_TIMINGS.BIOS_POST_MS).toBe(1100);
-    expect(BOOT_TIMINGS.MIRROR_WIPE_MS).toBe(550);
-    expect(totalMs).toBeGreaterThanOrEqual(1800);
-    expect(totalMs).toBeLessThanOrEqual(2200);
-    expect(BOOT_TIMINGS.SKIP_FADE_MS).toBeLessThanOrEqual(150);
-    expect(BOOT_FAILSAFE_MS).toBe(2600);
+      BOOT_TIMINGS.DESK_STANDBY_MS +
+      BOOT_TIMINGS.CURSOR_CLICK_MS +
+      BOOT_TIMINGS.CRT_BOOT_MS +
+      BOOT_TIMINGS.ZOOM_TO_OS_MS;
+    expect(BOOT_TIMINGS.DESK_STANDBY_MS).toBe(300);
+    expect(BOOT_TIMINGS.CURSOR_CLICK_MS).toBe(700);
+    expect(BOOT_TIMINGS.CRT_BOOT_MS).toBe(1250);
+    expect(BOOT_TIMINGS.ZOOM_TO_OS_MS).toBe(650);
+    expect(totalMs).toBe(2900);
+    expect(BOOT_TIMINGS.TOTAL_MS).toBe(2900);
+    expect(BOOT_TIMINGS.SKIP_FADE_MS).toBeLessThanOrEqual(140);
+    expect(BOOT_PREPAINT_FAILSAFE_MS).toBe(2600);
+    expect(BOOT_FAILSAFE_MS).toBe(4500);
+    expect(BOOT_TIMINGS.FAILSAFE_MS).toBe(4500);
 
     let state = INITIAL_BOOT_STATE;
     expect(state.phase).toBe("IDLE");
     expect(isBootActive(state.phase)).toBe(false);
 
     state = reduceBootState(state, { type: "START", source: "initial" });
-    expect(state).toEqual({ phase: "POWER_ON", skipping: false, source: "initial" });
+    expect(state).toEqual({
+      phase: "DESK_STANDBY",
+      skipping: false,
+      source: "initial",
+      reducedMotion: false,
+    });
     expect(isBootActive(state.phase)).toBe(true);
-    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(350);
+    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(300);
 
     // Re-entrancy guard ignores duplicate START while active
     const duplicateStart = reduceBootState(state, { type: "START", source: "replay" });
     expect(duplicateStart).toBe(state);
 
     state = reduceBootState(state, { type: "ADVANCE" });
-    expect(state).toEqual({ phase: "BIOS_POST", skipping: false, source: "initial" });
-    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(1100);
+    expect(state).toEqual({
+      phase: "CURSOR_CLICK",
+      skipping: false,
+      source: "initial",
+      reducedMotion: false,
+    });
+    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(700);
 
     state = reduceBootState(state, { type: "ADVANCE" });
-    expect(state).toEqual({ phase: "MIRROR_WIPE", skipping: false, source: "initial" });
-    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(550);
+    expect(state).toEqual({
+      phase: "CRT_BOOT",
+      skipping: false,
+      source: "initial",
+      reducedMotion: false,
+    });
+    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(1250);
 
     state = reduceBootState(state, { type: "ADVANCE" });
-    expect(state).toEqual({ phase: "DONE", skipping: false, source: null });
+    expect(state).toEqual({
+      phase: "ZOOM_TO_OS",
+      skipping: false,
+      source: "initial",
+      reducedMotion: false,
+    });
+    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(650);
+
+    state = reduceBootState(state, { type: "ADVANCE" });
+    expect(state).toEqual({
+      phase: "DONE",
+      skipping: false,
+      source: null,
+      reducedMotion: false,
+    });
     expect(isBootActive(state.phase)).toBe(false);
     expect(getPhaseDurationMs(state.phase, state.skipping)).toBeNull();
 
     // Replay from DONE restarts cleanly
     state = reduceBootState(state, { type: "START", source: "replay" });
-    expect(state).toEqual({ phase: "POWER_ON", skipping: false, source: "replay" });
+    expect(state).toEqual({
+      phase: "DESK_STANDBY",
+      skipping: false,
+      source: "replay",
+      reducedMotion: false,
+    });
+
+    // Manual physical power press accelerates DESK_STANDBY / CURSOR_CLICK straight to CRT_BOOT
+    state = reduceBootState(state, { type: "POWER_PRESS" });
+    expect(state.phase).toBe("CRT_BOOT");
+
+    // Repeated POWER_PRESS after CRT_BOOT is a no-op
+    expect(reduceBootState(state, { type: "POWER_PRESS" })).toBe(state);
   });
 
-  it("handles fast skip (<= 150ms) without duplicate skip races and ignores modifier-only keys", () => {
+  it("jumps directly into CRT_BOOT and straight to DONE when replaying under prefers-reduced-motion", () => {
+    let state = reduceBootState(INITIAL_BOOT_STATE, {
+      type: "START",
+      source: "replay",
+      reducedMotion: true,
+    });
+    expect(state).toEqual({
+      phase: "CRT_BOOT",
+      skipping: false,
+      source: "replay",
+      reducedMotion: true,
+    });
+    expect(getPhaseDurationMs("DESK_STANDBY", false, true)).toBe(0);
+    expect(getPhaseDurationMs("CURSOR_CLICK", false, true)).toBe(0);
+    expect(getPhaseDurationMs("CRT_BOOT", false, true)).toBe(BOOT_TIMINGS.CRT_BOOT_MS);
+    expect(getPhaseDurationMs("ZOOM_TO_OS", false, true)).toBe(0);
+    expect(getPhaseDurationMs("CRT_BOOT", true, true)).toBe(0);
+    expect(getPhaseDurationMs("IDLE", false, true)).toBeNull();
+    expect(getPhaseDurationMs("DONE", false, true)).toBeNull();
+
+    state = reduceBootState(state, { type: "ADVANCE" });
+    expect(state).toEqual({
+      phase: "DONE",
+      skipping: false,
+      source: null,
+      reducedMotion: false,
+    });
+  });
+
+  it("handles fast skip (<= 140ms) without duplicate skip races and ignores modifier-only keys", () => {
     let state = reduceBootState(INITIAL_BOOT_STATE, { type: "START", source: "initial" });
-    state = reduceBootState(state, { type: "ADVANCE" }); // BIOS_POST
+    state = reduceBootState(state, { type: "ADVANCE" }); // CURSOR_CLICK
 
     state = reduceBootState(state, { type: "SKIP" });
     expect(state.skipping).toBe(true);
-    expect(getPhaseDurationMs(state.phase, state.skipping)).toBeLessThanOrEqual(150);
+    expect(getPhaseDurationMs(state.phase, state.skipping)).toBeLessThanOrEqual(140);
 
-    // Duplicate SKIP and ADVANCE while skipping are ignored
+    // Duplicate SKIP, ADVANCE, and POWER_PRESS while skipping are ignored
     expect(reduceBootState(state, { type: "SKIP" })).toBe(state);
     expect(reduceBootState(state, { type: "ADVANCE" })).toBe(state);
+    expect(reduceBootState(state, { type: "POWER_PRESS" })).toBe(state);
 
     state = reduceBootState(state, { type: "FINISH" });
-    expect(state).toEqual({ phase: "DONE", skipping: false, source: null });
+    expect(state).toEqual({
+      phase: "DONE",
+      skipping: false,
+      source: null,
+      reducedMotion: false,
+    });
 
     // Modifier-only keys and browser shortcut combos do not skip
     expect(isModifierOnlyKey("Shift")).toBe(true);
@@ -194,16 +422,7 @@ describe("CRT boot state machine & eligibility contracts", () => {
     ).toBe(true);
   });
 
-  it("collapses POWER_ON, MIRROR_WIPE, and skipping durations to 0ms under prefers-reduced-motion", () => {
-    expect(getPhaseDurationMs("POWER_ON", false, true)).toBe(0);
-    expect(getPhaseDurationMs("BIOS_POST", false, true)).toBe(BOOT_TIMINGS.BIOS_POST_MS);
-    expect(getPhaseDurationMs("MIRROR_WIPE", false, true)).toBe(0);
-    expect(getPhaseDurationMs("BIOS_POST", true, true)).toBe(0);
-    expect(getPhaseDurationMs("IDLE", false, true)).toBeNull();
-    expect(getPhaseDurationMs("DONE", false, true)).toBeNull();
-  });
-
-  it("persists sessionStorage flag and clears __blogBootFailsafe + data-boot-pending safely", () => {
+  it("persists sessionStorage flag and clears __blogBootFailsafe + data-boot-pending without touching theme", () => {
     const entries = new Map<string, string>();
     const ok = markBootPlayed({
       setItem: (k, v) => {
@@ -238,7 +457,7 @@ describe("CRT boot state machine & eligibility contracts", () => {
     expect(mockDoc.documentElement.dataset.theme).toBe("light");
   });
 
-  it("enforces BaseLayout inline 2.6s failsafe, CRT CSS/overlay/replay mounts, and zero display:none on main", () => {
+  it("enforces zero-flash DOM commit handoff, 4500ms runtime failsafe, 2600ms BaseLayout lock, and clean OS pill markup", () => {
     const baseLayout = readFileSync(resolve(root, "src/layouts/BaseLayout.astro"), "utf8");
     const crtCss = readFileSync(resolve(root, "src/styles/crt.css"), "utf8");
     const overlayTsx = readFileSync(
@@ -250,6 +469,7 @@ describe("CRT boot state machine & eligibility contracts", () => {
       "utf8",
     );
 
+    // BaseLayout inline 2600ms pre-paint safety lock remains untouched
     expect(baseLayout).toContain('import "../styles/crt.css"');
     expect(baseLayout).toContain("CrtBootOverlay");
     expect(baseLayout).toContain("ReplayBootButton");
@@ -267,20 +487,62 @@ describe("CRT boot state machine & eligibility contracts", () => {
     expect(baseLayout).toContain("delete swapEvent.newDocument.documentElement.dataset.bootActive");
     expect(baseLayout).not.toMatch(/main[^>]*display:\s*none/i);
 
-    expect(crtCss).toContain('html[data-boot-pending="1"]::after');
+    // crt.css matches #171610 studio backdrop, single-axis feathering, OS canvas crossfade, and zero mirror artifacts
+    expect(crtCss).toMatch(
+      /html\[data-boot-pending="1"\]::after\s*\{[\s\S]*?background-color:\s*#171610/i,
+    );
+    expect(crtCss).toContain('.crt-stage-frame[data-crt-feather="vertical"]');
+    expect(crtCss).toContain('.crt-stage-frame[data-crt-feather="horizontal"]');
+    expect(crtCss).toContain("background-color: var(--bg-canvas)");
     expect(crtCss).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(crtCss).not.toContain("mirror-sheen");
+    expect(crtCss).not.toContain("mirror-pill");
+
+    // CrtBootOverlay DOM-commit handoff, 4500ms failsafe, progressive chassis, and zero theme tampering
     expect(overlayTsx).toContain('role="dialog"');
     expect(overlayTsx).toContain('aria-modal="true"');
     expect(overlayTsx).toContain("shouldSkipOnKeyDown");
-    expect(overlayTsx).not.toContain("dataset.theme");
-    // Auto-skip on mount must remain IDLE without dispatching FINISH (so sessionStorage is never polluted)
-    expect(overlayTsx).not.toMatch(
-      /else\s*\{\s*clearBootPendingState\(\);\s*dispatch\(\{\s*type:\s*"FINISH"/,
+    expect(overlayTsx).toContain("computeCrtStageGeometry");
+    expect(overlayTsx).toContain("/images/boot/crt-monitor-studio.webp");
+    expect(overlayTsx).toContain("draggable={false}");
+    expect(overlayTsx).toContain("BOOT_TIMINGS.FAILSAFE_MS");
+    expect(overlayTsx).toMatch(
+      /useEffect\(\(\)\s*=>\s*\{\s*if\s*\(!isBootActive\(state\.phase\)\s*\|\|\s*!overlayRef\.current\)\s*\{\s*return;\s*\}\s*clearBootPendingState\(\);/,
     );
-    expect(replayTsx).toContain("dispatchReplayBoot");
-    expect(BOOT_REPLAY_EVENT).toBe("blog:boot:replay");
+    expect(overlayTsx).not.toContain("dataset.theme");
+    expect(overlayTsx).not.toContain("mirror-pill");
 
-    // WCAG 2.5.3 Label in Name parity
+    // Auto-skip on mount stays IDLE without writing sessionStorage or dispatching FINISH
+    const autoSkipBlock = overlayTsx.match(
+      /if\s*\(shouldPlayBoot\(\)\)\s*\{[\s\S]*?\}\s*else\s*\{([\s\S]*?)\}/,
+    );
+    expect(autoSkipBlock).not.toBeNull();
+    expect(autoSkipBlock?.[1]).toContain("clearBootPendingState()");
+    expect(autoSkipBlock?.[1]).not.toContain("markBootPlayed");
+    expect(autoSkipBlock?.[1]).not.toContain("FINISH");
+
+    // All pre-seeded common.boot.* i18n keys are consumed
+    for (const key of [
+      "common.boot.dialogLabel",
+      "common.boot.systemBadge",
+      "common.boot.monitorAlt",
+      "common.boot.powerButtonLabel",
+      "common.boot.poweringOn",
+      "common.boot.enteringOs",
+      "common.boot.biosLine1",
+      "common.boot.biosLine2",
+      "common.boot.biosLine3",
+      "common.boot.biosLine4",
+      "common.boot.skipHint",
+    ]) {
+      expect(overlayTsx).toContain(key);
+    }
+
+    // ReplayBootButton uses .os-pill with zero mirror-pill residue and preserves WCAG 2.5.3 parity
+    expect(replayTsx).toContain("dispatchReplayBoot");
+    expect(replayTsx).toContain("os-pill");
+    expect(replayTsx).not.toContain("mirror-pill");
+    expect(BOOT_REPLAY_EVENT).toBe("blog:boot:replay");
     expect(enCommon.boot.replayAriaLabel).toContain(enCommon.boot.replayButton);
     expect(zhCommon.boot.replayAriaLabel).toContain(zhCommon.boot.replayButton);
   });

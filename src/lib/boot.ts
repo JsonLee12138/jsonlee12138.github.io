@@ -1,19 +1,29 @@
 export const BOOT_PLAYED_STORAGE_KEY = "blog:boot:played";
 export const BOOT_REPLAY_EVENT = "blog:boot:replay";
-export const BOOT_FAILSAFE_MS = 2600;
+export const BOOT_PREPAINT_FAILSAFE_MS = 2600;
+export const BOOT_FAILSAFE_MS = 4500;
 
 export const CRAWLER_UA_REGEX =
   /bot|crawl|spider|slurp|bingpreview|mediapartners|lighthouse|headlesschrome|pagespeed|gtmetrix/i;
 
 export const BOOT_TIMINGS = {
-  POWER_ON_MS: 350,
-  BIOS_POST_MS: 1100,
-  MIRROR_WIPE_MS: 550,
+  DESK_STANDBY_MS: 300,
+  CURSOR_CLICK_MS: 700,
+  CRT_BOOT_MS: 1250,
+  ZOOM_TO_OS_MS: 650,
+  TOTAL_MS: 2900,
   SKIP_FADE_MS: 120,
+  PREPAINT_FAILSAFE_MS: BOOT_PREPAINT_FAILSAFE_MS,
   FAILSAFE_MS: BOOT_FAILSAFE_MS,
 } as const;
 
-export type BootPhase = "IDLE" | "POWER_ON" | "BIOS_POST" | "MIRROR_WIPE" | "DONE";
+export type BootPhase =
+  | "IDLE"
+  | "DESK_STANDBY"
+  | "CURSOR_CLICK"
+  | "CRT_BOOT"
+  | "ZOOM_TO_OS"
+  | "DONE";
 
 export type BootSkipReason = "webdriver" | "crawler" | "reduced-motion" | "already-played";
 
@@ -33,11 +43,13 @@ export interface BootState {
   phase: BootPhase;
   skipping: boolean;
   source: "initial" | "replay" | null;
+  reducedMotion: boolean;
 }
 
 export type BootAction =
-  | { type: "START"; source: "initial" | "replay" }
-  | { type: "ADVANCE" }
+  | { type: "START"; source: "initial" | "replay"; reducedMotion?: boolean }
+  | { type: "POWER_PRESS" }
+  | { type: "ADVANCE"; reducedMotion?: boolean }
   | { type: "SKIP" }
   | { type: "FINISH" };
 
@@ -49,6 +61,7 @@ export const INITIAL_BOOT_STATE: BootState = {
   phase: "IDLE",
   skipping: false,
   source: null,
+  reducedMotion: false,
 };
 
 const MODIFIER_ONLY_KEYS = new Set([
@@ -69,7 +82,12 @@ const MODIFIER_ONLY_KEYS = new Set([
 ]);
 
 export function isBootActive(phase: BootPhase): boolean {
-  return phase === "POWER_ON" || phase === "BIOS_POST" || phase === "MIRROR_WIPE";
+  return (
+    phase === "DESK_STANDBY" ||
+    phase === "CURSOR_CLICK" ||
+    phase === "CRT_BOOT" ||
+    phase === "ZOOM_TO_OS"
+  );
 }
 
 export function isModifierOnlyKey(key: string): boolean {
@@ -145,24 +163,43 @@ export function reduceBootState(state: BootState, action: BootAction): BootState
       if (isBootActive(state.phase)) {
         return state;
       }
+      const reducedMotion = Boolean(action.reducedMotion);
       return {
-        phase: "POWER_ON",
+        // Explicit replay under prefers-reduced-motion skips desk standby, cursor glide, and GPU zoom
+        phase: reducedMotion ? "CRT_BOOT" : "DESK_STANDBY",
         skipping: false,
         source: action.source,
+        reducedMotion,
       };
+    }
+    case "POWER_PRESS": {
+      if (state.skipping) {
+        return state;
+      }
+      if (state.phase === "DESK_STANDBY" || state.phase === "CURSOR_CLICK") {
+        return { ...state, phase: "CRT_BOOT" };
+      }
+      return state;
     }
     case "ADVANCE": {
       if (state.skipping) {
         return state;
       }
-      if (state.phase === "POWER_ON") {
-        return { ...state, phase: "BIOS_POST" };
+      const reducedMotion = state.reducedMotion || Boolean(action.reducedMotion);
+      if (state.phase === "DESK_STANDBY") {
+        return { ...state, phase: reducedMotion ? "CRT_BOOT" : "CURSOR_CLICK" };
       }
-      if (state.phase === "BIOS_POST") {
-        return { ...state, phase: "MIRROR_WIPE" };
+      if (state.phase === "CURSOR_CLICK") {
+        return { ...state, phase: "CRT_BOOT" };
       }
-      if (state.phase === "MIRROR_WIPE") {
-        return { phase: "DONE", skipping: false, source: null };
+      if (state.phase === "CRT_BOOT") {
+        if (reducedMotion) {
+          return { phase: "DONE", skipping: false, source: null, reducedMotion: false };
+        }
+        return { ...state, phase: "ZOOM_TO_OS" };
+      }
+      if (state.phase === "ZOOM_TO_OS") {
+        return { phase: "DONE", skipping: false, source: null, reducedMotion: false };
       }
       return state;
     }
@@ -173,7 +210,7 @@ export function reduceBootState(state: BootState, action: BootAction): BootState
       return { ...state, skipping: true };
     }
     case "FINISH": {
-      return { phase: "DONE", skipping: false, source: null };
+      return { phase: "DONE", skipping: false, source: null, reducedMotion: false };
     }
   }
 }
@@ -187,21 +224,28 @@ export function getPhaseDurationMs(
     return null;
   }
   if (reducedMotion) {
-    if (skipping || phase === "POWER_ON" || phase === "MIRROR_WIPE") {
+    if (
+      skipping ||
+      phase === "DESK_STANDBY" ||
+      phase === "CURSOR_CLICK" ||
+      phase === "ZOOM_TO_OS"
+    ) {
       return 0;
     }
-    return BOOT_TIMINGS.BIOS_POST_MS;
+    return BOOT_TIMINGS.CRT_BOOT_MS;
   }
   if (skipping) {
     return BOOT_TIMINGS.SKIP_FADE_MS;
   }
   switch (phase) {
-    case "POWER_ON":
-      return BOOT_TIMINGS.POWER_ON_MS;
-    case "BIOS_POST":
-      return BOOT_TIMINGS.BIOS_POST_MS;
-    case "MIRROR_WIPE":
-      return BOOT_TIMINGS.MIRROR_WIPE_MS;
+    case "DESK_STANDBY":
+      return BOOT_TIMINGS.DESK_STANDBY_MS;
+    case "CURSOR_CLICK":
+      return BOOT_TIMINGS.CURSOR_CLICK_MS;
+    case "CRT_BOOT":
+      return BOOT_TIMINGS.CRT_BOOT_MS;
+    case "ZOOM_TO_OS":
+      return BOOT_TIMINGS.ZOOM_TO_OS_MS;
     default:
       return null;
   }

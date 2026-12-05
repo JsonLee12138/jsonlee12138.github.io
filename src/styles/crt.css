@@ -1,10 +1,10 @@
-/* 80/90s CRT boot pre-paint curtain (auto-cleared by CrtBootOverlay or 2600ms failsafe) */
+/* 80/90s CRT boot pre-paint curtain (matched to studio backdrop #171610; cleared on overlay commit or 2600ms failsafe) */
 html[data-boot-pending="1"]::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: 9998;
-  background-color: #000000;
+  background-color: #171610;
   pointer-events: auto;
 }
 
@@ -16,262 +16,772 @@ html[data-boot-active="1"] {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  background-color: #000000;
-  background-image: radial-gradient(
-    circle at 50% 48%,
-    rgba(88, 242, 182, 0.075) 0%,
-    rgba(0, 0, 0, 0.94) 68%,
-    #000000 100%
-  );
-  color: #f7f7f8;
-  font-family: var(--font-mono);
   overflow: hidden;
+  background-color: #171610;
+  color: #f4f1e6;
+  font-family: var(--font-mono);
   user-select: none;
   touch-action: none;
-  cursor: pointer;
   outline: none;
   opacity: 1;
-  transition: opacity 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] {
+/* Final reveal handoff into live Editorial OS once GPU zoom fills viewport */
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] {
   opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1) 430ms;
 }
 
+/* Fast skip exit (<= 140ms) overrides zoom delay immediately */
 .crt-boot-overlay[data-boot-skipping="true"] {
   opacity: 0;
   transition: opacity 120ms ease-out;
 }
 
-/* Subtle horizontal CRT scanlines + edge vignette */
-.crt-scanlines {
+/* Subtle architectural golden-ratio studio hairlines in dark peripheral desk area */
+.crt-studio-grid {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  opacity: 1;
   background-image:
-    repeating-linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.025) 0px,
-      rgba(255, 255, 255, 0.025) 1px,
-      rgba(0, 0, 0, 0.42) 1px,
-      rgba(0, 0, 0, 0.42) 3px
+    linear-gradient(
+      to right,
+      transparent 0%,
+      transparent calc(38.196% - 0.5px),
+      rgba(235, 228, 210, 0.038) 38.196%,
+      transparent calc(38.196% + 0.5px),
+      transparent calc(61.804% - 0.5px),
+      rgba(235, 228, 210, 0.038) 61.804%,
+      transparent calc(61.804% + 0.5px),
+      transparent 100%
     ),
-    radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.78) 100%);
-  opacity: 0.72;
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent calc(38.196% - 0.5px),
+      rgba(235, 228, 210, 0.032) 38.196%,
+      transparent calc(38.196% + 0.5px),
+      transparent calc(61.804% - 0.5px),
+      rgba(235, 228, 210, 0.032) 61.804%,
+      transparent calc(61.804% + 0.5px),
+      transparent 100%
+    );
+  transition: opacity 260ms ease-out;
 }
 
-/* Phase 1: Horizontal phosphor line power-on ignition */
-.crt-beam {
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-studio-grid {
+  opacity: 0;
+}
+
+/* Unified aspect-locked 1376x768 coordinate frame — all child anchors share exact artwork percentages */
+.crt-stage-frame {
+  position: absolute;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: transform;
+  transition: transform 650ms cubic-bezier(0.32, 0.04, 0.16, 1);
+}
+
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-stage-frame {
+  transform: var(--crt-zoom-transform);
+}
+
+/* Progressive two-layer chassis media (vector fallback + studio WebP) with mutually exclusive single-axis edge feathering */
+.crt-chassis-media {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.crt-stage-frame[data-crt-feather="vertical"] .crt-chassis-media {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000000 9%,
+    #000000 90.5%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000000 9%,
+    #000000 90.5%,
+    transparent 100%
+  );
+}
+
+.crt-stage-frame[data-crt-feather="horizontal"] .crt-chassis-media {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000000 22%,
+    #000000 78%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to right, transparent 0%, #000000 22%, #000000 78%, transparent 100%);
+}
+
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-chassis-media {
+  opacity: 0;
+}
+
+.crt-chassis-fallback {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  transition: opacity 120ms ease-out;
+}
+
+.crt-chassis-media[data-photo-loaded="true"] .crt-chassis-fallback {
+  opacity: 0;
+}
+
+.crt-chassis-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+
+.crt-chassis-photo[data-loaded="true"] {
+  opacity: 1;
+}
+
+/* Recessed curved CRT screen cavity — all tube luminance, scanlines, and BIOS live strictly inside overflow:hidden */
+.crt-screen-cavity {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 2.8% / 3.68%;
+  container-type: inline-size;
+  background-color: transparent;
+  pointer-events: none;
+}
+
+.crt-screen-phosphor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-color: #0d120e;
+  background-image: radial-gradient(
+    ellipse at 50% 46%,
+    rgba(88, 217, 168, 0.14) 0%,
+    rgba(24, 38, 29, 0.72) 56%,
+    rgba(11, 15, 12, 0.96) 100%
+  );
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+
+.crt-boot-overlay[data-boot-phase="CURSOR_CLICK"] .crt-screen-phosphor {
+  animation: crt-tube-precharge 700ms ease-out forwards;
+}
+
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-screen-phosphor,
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-screen-phosphor {
+  opacity: 1;
+}
+
+/* Horizontal electron-beam ignition strictly inside screen cavity */
+.crt-screen-beam {
   position: absolute;
   left: 0;
   right: 0;
   top: 50%;
+  z-index: 2;
   height: 2px;
-  transform: translateY(-50%) scaleX(0.02);
+  transform: translateY(-50%) scaleX(0.03);
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(88, 242, 182, 0.7) 18%,
-    #ffffff 50%,
-    rgba(88, 242, 182, 0.7) 82%,
+    rgba(116, 232, 186, 0.78) 18%,
+    #f6fff9 50%,
+    rgba(116, 232, 186, 0.78) 82%,
     transparent 100%
   );
   box-shadow:
-    0 0 18px rgba(88, 242, 182, 0.85),
-    0 0 42px rgba(88, 242, 182, 0.4);
+    0 0 14px rgba(116, 232, 186, 0.85),
+    0 0 32px rgba(88, 217, 168, 0.4);
+  opacity: 0;
   pointer-events: none;
+}
+
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-screen-beam {
+  animation: crt-beam-bloom 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Subtle CRT scanlines + cathode tube corner falloff — confined strictly to screen cavity and retired during zoom */
+.crt-screen-scanlines {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.024) 0px,
+      rgba(255, 255, 255, 0.024) 1px,
+      rgba(0, 0, 0, 0.34) 1px,
+      rgba(0, 0, 0, 0.34) 3px
+    ),
+    radial-gradient(ellipse at 50% 48%, transparent 60%, rgba(5, 8, 6, 0.68) 100%);
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-screen-scanlines {
+  opacity: 0.64;
+}
+
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-screen-scanlines {
   opacity: 0;
 }
 
-.crt-boot-overlay[data-boot-phase="POWER_ON"] .crt-beam {
-  animation: crt-power-ignition 350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Phase 2: BIOS POST 4-line phosphor readout */
-.crt-terminal {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  max-width: 42rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-top-color: rgba(255, 255, 255, 0.28);
-  border-radius: 0.75rem;
-  background-color: rgba(5, 5, 7, 0.9);
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.06) 0%,
-    rgba(255, 255, 255, 0.01) 35%,
-    transparent 100%
-  );
+/* Curved recessed bezel ambient depth inside glass */
+.crt-screen-curvature {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  border-radius: inherit;
   box-shadow:
-    0 24px 64px -20px rgba(0, 0, 0, 0.95),
-    0 0 40px -16px rgba(88, 242, 182, 0.22);
-  padding: 1.5rem 1.75rem;
-  opacity: 0;
-  transform: scale(0.985);
-  transition:
-    opacity 180ms ease-out,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.crt-boot-overlay[data-boot-phase="BIOS_POST"] .crt-terminal,
-.crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] .crt-terminal {
+    inset 0 0 18px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 250, 235, 0.05);
   opacity: 1;
-  transform: scale(1);
+  transition: opacity 260ms ease-out;
 }
 
-.crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] .crt-terminal {
-  transform: scale(1.012);
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-screen-curvature {
+  opacity: 0;
 }
 
-.crt-terminal-header {
+/* Proportional retro-editorial BIOS POST readout scaled cleanly in cqi units */
+.crt-bios-stage {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 5.5cqi 6.5cqi;
+  color: #dce5dc;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-stage {
+  opacity: 1;
+}
+
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-bios-stage {
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+
+.crt-bios-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqi;
+  padding-bottom: 2.2cqi;
+  border-bottom: 1px solid rgba(116, 232, 186, 0.2);
+}
+
+.crt-bios-badge-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1.125rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
+  gap: 1.6cqi;
+  font-size: clamp(7.5px, 2.2cqi, 14px);
+  line-height: 1.2;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: #a6a8b1;
+  color: #b7c8bc;
 }
 
-.crt-terminal-dot {
-  width: 0.5rem;
-  height: 0.5rem;
+.crt-bios-dot {
+  width: clamp(4px, 1.35cqi, 8px);
+  height: clamp(4px, 1.35cqi, 8px);
   border-radius: 9999px;
-  background-color: #58f2b6;
-  box-shadow: 0 0 10px rgba(88, 242, 182, 0.85);
+  flex-shrink: 0;
+  background-color: #58d9a8;
+  box-shadow: 0 0 8px rgba(88, 217, 168, 0.85);
+}
+
+.crt-bios-substatus {
+  font-size: clamp(6.8px, 1.85cqi, 12px);
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(154, 218, 190, 0.82);
 }
 
 .crt-bios-lines {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 1.9cqi;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: #d7dbe3;
+  font-size: clamp(8px, 2.55cqi, 16.5px);
+  line-height: 1.38;
+  color: #dde5dd;
 }
 
 .crt-bios-line {
   opacity: 0;
-  transform: translateY(3px);
+  transform: translateY(2px);
 }
 
-.crt-boot-overlay[data-boot-phase="BIOS_POST"] .crt-bios-line,
-.crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] .crt-bios-line {
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-line {
   animation: crt-line-reveal 160ms ease-out forwards;
 }
 
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-bios-line {
+  opacity: 1;
+  transform: none;
+}
+
 .crt-bios-line:nth-child(1) {
-  animation-delay: 0ms;
+  animation-delay: 140ms;
 }
 
 .crt-bios-line:nth-child(2) {
-  animation-delay: 220ms;
+  animation-delay: 320ms;
+  color: #c5d4c8;
 }
 
 .crt-bios-line:nth-child(3) {
-  animation-delay: 480ms;
-  color: #58f2b6;
-  text-shadow: 0 0 12px rgba(88, 242, 182, 0.32);
+  animation-delay: 540ms;
+  color: #74e8ba;
+  text-shadow: 0 0 10px rgba(88, 217, 168, 0.28);
 }
 
 .crt-bios-line:nth-child(4) {
-  animation-delay: 760ms;
+  animation-delay: 780ms;
 }
 
-.crt-cursor {
+.crt-bios-cursor {
   display: inline-block;
   width: 0.55ch;
-  height: 1em;
-  margin-left: 0.4ch;
-  vertical-align: -0.14em;
-  background-color: #58f2b6;
-  animation: crt-cursor-blink 680ms steps(2, start) infinite;
+  height: 0.95em;
+  margin-left: 0.35ch;
+  vertical-align: -0.12em;
+  background-color: #74e8ba;
+  animation: crt-cursor-blink 640ms steps(2, start) infinite;
 }
 
-/* Phase 3: Glossy mirror specular wipe */
-.crt-mirror-sheen {
-  position: absolute;
-  inset: -20%;
-  pointer-events: none;
-  z-index: 3;
-  background: linear-gradient(
-    115deg,
-    transparent 24%,
-    rgba(255, 255, 255, 0.05) 42%,
-    rgba(255, 255, 255, 0.28) 50%,
-    rgba(88, 242, 182, 0.14) 55%,
-    transparent 72%
-  );
-  transform: translateX(-110%);
+.crt-bios-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 1.3cqi;
+  padding-top: 1.8cqi;
+  border-top: 1px solid rgba(116, 232, 186, 0.14);
   opacity: 0;
 }
 
-.crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] .crt-mirror-sheen {
-  opacity: 1;
-  animation: crt-mirror-sweep 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-footer {
+  animation: crt-line-reveal 180ms ease-out 880ms forwards;
 }
 
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-bios-footer {
+  opacity: 1;
+  transform: none;
+}
+
+.crt-bios-entering {
+  font-size: clamp(7px, 1.95cqi, 12.5px);
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9ddbc2;
+}
+
+.crt-bios-progress-track {
+  width: 100%;
+  height: clamp(2px, 0.55cqi, 3.5px);
+  border-radius: 9999px;
+  background-color: rgba(116, 232, 186, 0.16);
+  overflow: hidden;
+}
+
+.crt-bios-progress-fill {
+  width: 100%;
+  height: 100%;
+  background-color: #74e8ba;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-progress-fill {
+  animation: crt-progress-sweep 1150ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-bios-progress-fill {
+  transform: scaleX(1);
+}
+
+/* Theme-aware Editorial OS canvas crossfade inside the zooming CRT glass (reads --bg-canvas directly, never touches dataset.theme) */
+.crt-screen-os-wash {
+  position: absolute;
+  inset: -2px;
+  z-index: 5;
+  background-color: var(--bg-canvas);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1) 110ms;
+}
+
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-screen-os-wash {
+  opacity: 1;
+}
+
+/* Physical right-bottom power switch hotspot (visual cap pixel-locked to artwork, comfortable 44px touch target) */
+.crt-power-button {
+  position: absolute;
+  z-index: 7;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  transition: opacity 280ms ease-out;
+}
+
+.crt-power-button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  min-width: 44px;
+  min-height: 44px;
+  width: 180%;
+  height: 180%;
+  transform: translate(-50%, -50%);
+}
+
+.crt-power-button:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-power-button {
+  opacity: 0;
+}
+
+.crt-power-keycap {
+  position: absolute;
+  inset: 0;
+  border-radius: 16%;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition:
+    transform 120ms ease-out,
+    background-color 140ms ease-out,
+    box-shadow 140ms ease-out;
+}
+
+.crt-power-button:hover .crt-power-keycap,
+.crt-power-button:focus-visible .crt-power-keycap {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(244, 210, 130, 0.72),
+    0 0 10px rgba(244, 210, 130, 0.32);
+}
+
+.crt-power-button:active .crt-power-keycap {
+  background-color: rgba(20, 18, 12, 0.38);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65);
+  transform: scale(0.92) translateY(6%);
+}
+
+.crt-boot-overlay[data-boot-phase="CURSOR_CLICK"] .crt-power-keycap {
+  animation: crt-switch-press 700ms ease-out forwards;
+}
+
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-power-keycap,
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-power-keycap {
+  background-color: rgba(20, 18, 12, 0.22);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  transform: scale(0.96) translateY(3%);
+}
+
+.crt-power-ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 140%;
+  height: 140%;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(244, 200, 118, 0.65);
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.crt-boot-overlay[data-boot-phase="CURSOR_CLICK"] .crt-power-ripple {
+  animation: crt-switch-ripple 700ms ease-out forwards;
+}
+
+/* Physical power LED indicator next to power switch */
+.crt-power-led {
+  position: absolute;
+  z-index: 8;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background-color: #171610;
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+
+.crt-boot-overlay[data-boot-phase="CURSOR_CLICK"] .crt-power-led {
+  animation: crt-led-ignite 700ms ease-out forwards;
+}
+
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-power-led {
+  opacity: 1;
+  background-color: #58d9a8;
+  box-shadow:
+    0 0 6px 2px rgba(88, 217, 168, 0.85),
+    0 0 18px 5px rgba(88, 217, 168, 0.34);
+}
+
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-power-led {
+  opacity: 0;
+  background-color: #58d9a8;
+  box-shadow:
+    0 0 6px 2px rgba(88, 217, 168, 0.85),
+    0 0 18px 5px rgba(88, 217, 168, 0.34);
+}
+
+/* Automated physical workstation pointer gliding to power switch center */
+.crt-auto-cursor {
+  position: absolute;
+  z-index: 9;
+  width: clamp(18px, calc(var(--crt-stage-w, 1376px) * 0.021), 32px);
+  height: auto;
+  margin-left: -1px;
+  margin-top: -1px;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.52));
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+
+.crt-boot-overlay[data-boot-phase="CURSOR_CLICK"] .crt-auto-cursor {
+  animation: crt-cursor-glide 700ms cubic-bezier(0.25, 0.08, 0.25, 1) forwards;
+}
+
+.crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-auto-cursor {
+  opacity: 0;
+  transform: translate3d(
+    calc(var(--crt-stage-w, 1376px) * 0.025),
+    calc(var(--crt-stage-h, 768px) * 0.036),
+    0
+  );
+  transition:
+    opacity 220ms ease-out,
+    transform 260ms ease-out;
+}
+
+/* Unobtrusive warm studio skip pill */
 .crt-skip-hint {
   position: fixed;
-  right: 1.5rem;
-  bottom: 1.5rem;
-  z-index: 4;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 10;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.375rem 0.875rem;
+  padding: 0.4375rem 0.9375rem;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-top-color: rgba(255, 255, 255, 0.3);
-  background-color: rgba(5, 5, 7, 0.85);
-  color: #a6a8b1;
+  border: 1px solid rgba(235, 228, 210, 0.2);
+  background-color: rgba(23, 22, 16, 0.84);
+  color: #e2dccb;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.2;
+  letter-spacing: 0.02em;
   cursor: pointer;
+  opacity: 1;
   transition:
+    opacity 200ms ease-out,
     color 150ms ease,
-    border-color 150ms ease;
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 
 .crt-skip-hint:hover,
 .crt-skip-hint:focus-visible {
-  color: #f7f7f8;
-  border-color: rgba(88, 242, 182, 0.65);
+  color: #f7f7ee;
+  border-color: rgba(88, 217, 168, 0.72);
+  background-color: rgba(31, 30, 23, 0.94);
   outline: none;
 }
 
-@keyframes crt-power-ignition {
+.crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-skip-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes crt-cursor-glide {
   0% {
-    opacity: 0.25;
-    transform: translateY(-50%) scaleX(0.02) scaleY(1);
+    opacity: 0;
+    transform: translate3d(
+        calc(var(--crt-stage-w, 1376px) * 0.135),
+        calc(var(--crt-stage-h, 768px) * -0.34),
+        0
+      )
+      scale(1.04);
   }
-  45% {
+  12% {
     opacity: 1;
-    transform: translateY(-50%) scaleX(1) scaleY(1.4);
+    transform: translate3d(
+        calc(var(--crt-stage-w, 1376px) * 0.118),
+        calc(var(--crt-stage-h, 768px) * -0.265),
+        0
+      )
+      scale(1);
+  }
+  34% {
+    opacity: 1;
+    transform: translate3d(
+        calc(var(--crt-stage-w, 1376px) * 0.056),
+        calc(var(--crt-stage-h, 768px) * -0.105),
+        0
+      )
+      scale(1);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  66% {
+    opacity: 1;
+    transform: translate3d(1px, 2px, 0) scale(0.88);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  100% {
+    opacity: 0.94;
+    transform: translate3d(
+        calc(var(--crt-stage-w, 1376px) * 0.014),
+        calc(var(--crt-stage-h, 768px) * 0.022),
+        0
+      )
+      scale(1);
+  }
+}
+
+@keyframes crt-switch-press {
+  0%,
+  61% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px transparent;
+    transform: scale(1) translateY(0);
+  }
+  67%,
+  75% {
+    background-color: rgba(20, 18, 12, 0.38);
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.68),
+      inset 0 -1px 1px rgba(255, 248, 230, 0.12);
+    transform: scale(0.92) translateY(6%);
+  }
+  84%,
+  100% {
+    background-color: rgba(20, 18, 12, 0.22);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+    transform: scale(0.96) translateY(3%);
+  }
+}
+
+@keyframes crt-switch-ripple {
+  0%,
+  64% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  71% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.85);
+  }
+}
+
+@keyframes crt-led-ignite {
+  0%,
+  64% {
+    opacity: 0;
+    background-color: #171610;
+    box-shadow: none;
+  }
+  69%,
+  82% {
+    opacity: 1;
+    background-color: #f3b351;
+    box-shadow:
+      0 0 6px 2px rgba(243, 179, 81, 0.88),
+      0 0 16px 4px rgba(243, 179, 81, 0.38);
+  }
+  94%,
+  100% {
+    opacity: 1;
+    background-color: #58d9a8;
+    box-shadow:
+      0 0 6px 2px rgba(88, 217, 168, 0.85),
+      0 0 18px 5px rgba(88, 217, 168, 0.34);
+  }
+}
+
+@keyframes crt-tube-precharge {
+  0%,
+  74% {
+    opacity: 0;
+  }
+  90% {
+    opacity: 0.24;
+  }
+  100% {
+    opacity: 0.18;
+  }
+}
+
+@keyframes crt-beam-bloom {
+  0% {
+    opacity: 0.35;
+    transform: translateY(-50%) scaleX(0.03) scaleY(1);
+  }
+  42% {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(1) scaleY(1.5);
   }
   100% {
     opacity: 0;
-    transform: translateY(-50%) scaleX(1) scaleY(22);
+    transform: translateY(-50%) scaleX(1) scaleY(20);
   }
 }
 
 @keyframes crt-line-reveal {
   from {
     opacity: 0;
-    transform: translateY(3px);
+    transform: translateY(2px);
   }
   to {
     opacity: 1;
@@ -290,32 +800,91 @@ html[data-boot-active="1"] {
   }
 }
 
-@keyframes crt-mirror-sweep {
+@keyframes crt-progress-sweep {
   from {
-    transform: translateX(-110%);
+    transform: scaleX(0);
   }
   to {
-    transform: translateX(110%);
+    transform: scaleX(1);
   }
+}
+
+/* Reduced motion mode (both media query and explicit replay state): static CRT readout, zero cursor glide, zero GPU zoom */
+.crt-boot-overlay[data-boot-reduced-motion="true"],
+.crt-boot-overlay[data-boot-reduced-motion="true"] * {
+  transition-duration: 0.01ms !important;
+  animation: none !important;
+}
+
+.crt-boot-overlay[data-boot-reduced-motion="true"] .crt-stage-frame {
+  transform: none !important;
+}
+
+.crt-boot-overlay[data-boot-reduced-motion="true"] .crt-auto-cursor,
+.crt-boot-overlay[data-boot-reduced-motion="true"] .crt-screen-beam,
+.crt-boot-overlay[data-boot-reduced-motion="true"] .crt-power-ripple {
+  display: none;
+}
+
+.crt-boot-overlay[data-boot-reduced-motion="true"][data-boot-phase="CRT_BOOT"] .crt-bios-line,
+.crt-boot-overlay[data-boot-reduced-motion="true"][data-boot-phase="CRT_BOOT"] .crt-bios-footer {
+  opacity: 1;
+  transform: none;
+}
+
+.crt-boot-overlay[data-boot-reduced-motion="true"][data-boot-phase="CRT_BOOT"]
+  .crt-bios-progress-fill {
+  transform: scaleX(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .crt-boot-overlay,
-  .crt-terminal,
+  .crt-studio-grid,
+  .crt-stage-frame,
+  .crt-chassis-media,
+  .crt-chassis-photo,
+  .crt-screen-phosphor,
+  .crt-screen-scanlines,
+  .crt-screen-curvature,
+  .crt-bios-stage,
+  .crt-screen-os-wash,
+  .crt-power-button,
+  .crt-power-keycap,
+  .crt-power-led,
   .crt-skip-hint {
     transition-duration: 0.01ms;
   }
 
-  .crt-beam,
+  .crt-auto-cursor,
+  .crt-screen-beam,
+  .crt-power-keycap,
+  .crt-power-ripple,
+  .crt-power-led,
+  .crt-screen-phosphor,
   .crt-bios-line,
-  .crt-cursor,
-  .crt-mirror-sheen {
+  .crt-bios-cursor,
+  .crt-bios-footer,
+  .crt-bios-progress-fill {
     animation: none !important;
   }
 
-  .crt-boot-overlay[data-boot-phase="BIOS_POST"] .crt-bios-line,
-  .crt-boot-overlay[data-boot-phase="MIRROR_WIPE"] .crt-bios-line {
+  .crt-stage-frame {
+    transform: none !important;
+  }
+
+  .crt-auto-cursor,
+  .crt-screen-beam,
+  .crt-power-ripple {
+    display: none;
+  }
+
+  .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-line,
+  .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-footer {
     opacity: 1;
     transform: none;
+  }
+
+  .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-bios-progress-fill {
+    transform: scaleX(1);
   }
 }
