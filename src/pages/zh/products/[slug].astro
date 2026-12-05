@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import { PhaseStatusBadge } from "../../../components/PhaseStatusBadge";
 import { ProductVisualStage } from "../../../components/visual/ProductVisualStage";
 import { createTranslator, localePath } from "../../../i18n";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
@@ -27,6 +28,7 @@ const { Content } = await render(product);
 
 const switchInfo = resolveProductLocaleSwitch(product.data.slug, locale, allProducts);
 const statusLabel = getProductStatusLabel(t, product.data.status);
+const statusTone = product.data.status === "released" ? "active" : "muted";
 const externalLinks = buildProductExternalLinks(t, product.data.links);
 ---
 
@@ -54,43 +56,52 @@ const externalLinks = buildProductExternalLinks(t, product.data.links);
           {product.data.category}
         </span>
         <span class="text-ink-muted" aria-hidden="true">/</span>
-        <span class="mirror-pill inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-mono text-xs text-ink-secondary">
-          <span
-            class:list={[
-              "h-1.5 w-1.5 rounded-full",
-              product.data.status === "released" ? "bg-phosphor" : "bg-ink-muted",
-            ]}
-            aria-hidden="true"
-          />
-          <span>{statusLabel}</span>
-        </span>
+        <PhaseStatusBadge label={statusLabel} tone={statusTone} />
         <span class="font-mono text-xs text-ink-muted">
           {t("products.detail.publishedLabel")}: {product.data.publishedAt}
         </span>
       </div>
 
       <div class="space-y-3">
-        <h1 class="font-display text-4xl leading-[1.06] tracking-tight text-ink sm:text-6xl">
+        <h1 class="font-grotesk text-4xl font-semibold leading-[1.06] tracking-[-0.03em] text-ink sm:text-6xl">
           {product.data.name}
         </h1>
-        <p class="max-w-3xl text-lg leading-relaxed text-ink-secondary sm:text-xl">
+        <p class="max-w-3xl font-editorial text-xl leading-relaxed text-ink-secondary sm:text-2xl">
           {product.data.tagline}
         </p>
       </div>
     </div>
 
-    <ProductVisualStage
-      client:load
-      name={product.data.name}
-      alt={`${product.data.name} — ${product.data.tagline}`}
-      screenshotDark={product.data.screenshotDark}
-      screenshotLight={product.data.screenshotLight}
-      visualSlot={product.data.visualSlot}
-      priority={true}
-    />
+    <div class="editorial-theater os-window">
+      <div class="os-window-titlebar">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
+            <span class="h-2 w-2 rounded-full border border-strong/70"></span>
+            <span class="h-2 w-2 rounded-full border border-strong/45"></span>
+            <span class="h-2 w-2 rounded-full border border-strong/30"></span>
+          </span>
+          <span class="truncate text-ink-secondary">~/studio/{product.data.slug}/preview</span>
+        </div>
+        <span class="font-mono text-[11px] text-ink-muted">
+          {product.data.platforms.slice(0, 3).join(" · ")}
+        </span>
+      </div>
+
+      <div class="p-4 sm:p-6">
+        <ProductVisualStage
+          client:load
+          name={product.data.name}
+          alt={`${product.data.name} — ${product.data.tagline}`}
+          screenshotDark={product.data.screenshotDark}
+          screenshotLight={product.data.screenshotLight}
+          visualSlot={product.data.visualSlot}
+          priority={true}
+        />
+      </div>
+    </div>
 
     <div class="grid gap-6 md:grid-cols-12">
-      <section class="mirror-surface rounded-2xl p-6 md:col-span-7 space-y-4">
+      <section class="os-panel p-6 md:col-span-7 space-y-4">
         <h2 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
           {t("products.detail.highlightsHeading")}
         </h2>
@@ -104,14 +115,14 @@ const externalLinks = buildProductExternalLinks(t, product.data.links);
         </ul>
       </section>
 
-      <aside class="mirror-surface rounded-2xl p-6 md:col-span-5 space-y-6">
+      <aside class="os-panel p-6 md:col-span-5 space-y-6">
         <div class="space-y-3">
           <h2 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
             {t("products.detail.platformsLabel")}
           </h2>
           <div class="flex flex-wrap gap-2">
             {product.data.platforms.map((platform) => (
-              <span class="rounded-md border border-hairline bg-elevated px-2.5 py-1 font-mono text-xs text-ink-secondary">
+              <span class="rounded border border-hairline bg-elevated px-2.5 py-1 font-mono text-xs text-ink-secondary">
                 {platform}
               </span>
             ))}
@@ -130,7 +141,7 @@ const externalLinks = buildProductExternalLinks(t, product.data.links);
                     href={link.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="mirror-pill inline-flex items-center justify-between rounded-xl px-4 py-2.5 font-mono text-xs text-ink transition-colors hover:border-phosphor/60"
+                    class="os-pill inline-flex items-center justify-between rounded-lg px-4 py-2.5 font-mono text-xs text-ink"
                   >
                     <span>{link.label}</span>
                     <span aria-hidden="true">↗</span>

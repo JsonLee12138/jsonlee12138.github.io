@@ -16,6 +16,9 @@ import { ClientRouter } from "astro:transitions";
 import { CrtBootOverlay } from "../components/boot/CrtBootOverlay";
 import { ReplayBootButton } from "../components/boot/ReplayBootButton";
 import { CursorLayer } from "../components/cursors/CursorLayer";
+import EditorialGridBackdrop from "../components/os/EditorialGridBackdrop.astro";
+import OsMenuBar from "../components/os/OsMenuBar.astro";
+import { RomanChapterNav, type EditorialChapter } from "../components/os/RomanChapterNav";
 import {
   LOCALES,
   createTranslator,
@@ -40,6 +43,8 @@ interface Props {
   publishedTime?: string;
   robots?: string;
   quietMode?: boolean;
+  fullBleed?: boolean;
+  chapters?: readonly EditorialChapter[];
 }
 
 const {
@@ -54,6 +59,8 @@ const {
   publishedTime,
   robots,
   quietMode = false,
+  fullBleed = false,
+  chapters,
 } = Astro.props;
 
 const t = createTranslator(locale);
@@ -62,12 +69,17 @@ const cursorMessagesByLocale = {
   en: pickNamespaceMessages("en", "cursors"),
   zh: pickNamespaceMessages("zh", "cursors"),
 };
+const statusMessages = {
+  ...commonMessages,
+  ...cursorMessagesByLocale[locale],
+};
 const htmlLang = locale === "zh" ? "zh-CN" : "en";
 const switchLocale: Locale = locale === "en" ? "zh" : "en";
 const siteOrigin = (Astro.site?.toString() || "https://jsonlee12138.com").replace(/\/$/, "");
 const currentPath = alternatePaths?.[locale] ?? localePath(locale, subpath);
 const canonicalUrl = `${siteOrigin}${currentPath}`;
 const currentYear = new Date().getUTCFullYear();
+const hasChapters = Boolean(chapters && chapters.length > 0);
 
 const activeSection = resolveSectionFromSubpath(subpath) ?? sectionFallback ?? null;
 const switchTarget = resolveLocaleSwitchTarget({
@@ -107,6 +119,8 @@ const sectionTitleMap = {
   essays: t("common.nav.essays"),
 } as const;
 
+const currentSectionLabel = activeSection ? sectionTitleMap[activeSection] : t("common.os.edition");
+
 const resolvedFallbackSection =
   activeSection ?? resolveSectionFromSubpath(stripLocalePrefix(switchTarget.href).subpath);
 const switchAriaLabel =
@@ -124,6 +138,16 @@ const xDefaultHref = hasTargetTranslation
   ? `${siteOrigin}${alternatePaths?.en ?? localePath("en", subpath)}`
   : canonicalUrl;
 const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
+
+const mainClasses = fullBleed
+  ? "relative z-10 flex w-full flex-1 flex-col"
+  : hasChapters
+    ? "relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-14 sm:py-20 xl:pl-56 xl:pr-8"
+    : "relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-14 sm:py-20";
+
+const footerInnerClasses = hasChapters
+  ? "mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-ink-muted xl:pl-56 xl:pr-24"
+  : "mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-ink-muted";
 ---
 
 <!doctype html>
@@ -230,141 +254,85 @@ const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
       {t("common.site.skipToContent")}
     </a>
 
-    <header class="mirror-nav sticky top-0 z-40">
-      <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3.5">
-        <a
-          href={localePath(locale)}
-          class="inline-flex items-center gap-2 font-mono text-sm font-medium tracking-tight text-ink shrink-0"
-        >
-          <span class="h-2 w-2 rounded-full bg-phosphor" aria-hidden="true"></span>
-          <span>{t("common.site.name")}</span>
-        </a>
+    <EditorialGridBackdrop quietMode={quietMode} />
 
-        <nav
-          aria-label={t("common.nav.primaryLabel")}
-          class="hidden md:flex items-center gap-6 text-sm"
-        >
-          {
-            navItems.map((item) => (
-              <a
-                href={item.href}
-                aria-current={item.active ? "page" : undefined}
-                class:list={[
-                  "transition-colors",
-                  item.active ? "text-ink font-medium" : "text-ink-secondary hover:text-ink",
-                ]}
-              >
-                {item.label}
-              </a>
-            ))
-          }
-        </nav>
+    <OsMenuBar
+      locale={locale}
+      navItems={navItems}
+      currentSectionLabel={currentSectionLabel}
+      switchHref={switchTarget.href}
+      switchAriaLabel={switchAriaLabel}
+      statusMessages={statusMessages}
+    >
+      <ReplayBootButton slot="replay-boot" client:idle messages={commonMessages} />
 
-        <div class="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            data-theme-toggle
-            data-label-light={t("common.theme.switchToLight")}
-            data-label-dark={t("common.theme.switchToDark")}
-            data-text-dark={t("common.theme.dark")}
-            data-text-light={t("common.theme.light")}
-            aria-label={t("common.theme.switchToDark")}
-            aria-pressed="false"
-            class="mirror-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs text-ink-secondary hover:text-ink cursor-pointer"
-          >
-            <svg
-              data-theme-icon="dark"
-              class="hidden h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-            <svg
-              data-theme-icon="light"
-              class="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-            <span data-theme-label>{t("common.theme.light")}</span>
-          </button>
-
-          <a
-            href={switchTarget.href}
-            aria-label={switchAriaLabel}
-            title={switchAriaLabel}
-            class="mirror-pill inline-flex items-center rounded-full px-3 py-1 font-mono text-xs text-ink hover:text-ink"
-          >
-            {t("common.nav.switchLanguage")}
-          </a>
-
-          <button
-            type="button"
-            data-mobile-menu-toggle
-            aria-expanded="false"
-            aria-controls="mobile-nav-panel"
-            aria-label={t("common.nav.menuToggle")}
-            class="mirror-pill inline-flex md:hidden items-center justify-center rounded-full p-1.5 text-ink-secondary hover:text-ink cursor-pointer"
-          >
-            <svg
-              class="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <nav
-        id="mobile-nav-panel"
-        aria-label={t("common.nav.primaryLabel")}
-        hidden
-        class="md:hidden border-t border-hairline bg-surface px-6 py-4"
+      <button
+        slot="theme-toggle"
+        type="button"
+        data-theme-toggle
+        data-label-light={t("common.theme.switchToLight")}
+        data-label-dark={t("common.theme.switchToDark")}
+        data-text-dark={t("common.theme.dark")}
+        data-text-light={t("common.theme.light")}
+        aria-label={t("common.theme.switchToDark")}
+        aria-pressed="false"
+        class="os-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] leading-none text-ink-secondary hover:text-ink cursor-pointer"
       >
-        <div class="flex flex-col gap-3 text-sm">
-          {
-            navItems.map((item) => (
-              <a
-                href={item.href}
-                aria-current={item.active ? "page" : undefined}
-                class:list={[
-                  "py-1 transition-colors",
-                  item.active ? "text-ink font-medium" : "text-ink-secondary hover:text-ink",
-                ]}
-              >
-                {item.label}
-              </a>
-            ))
-          }
-        </div>
-      </nav>
-    </header>
+        <svg
+          data-theme-icon="dark"
+          class="hidden h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg
+          data-theme-icon="light"
+          class="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <span data-theme-label>{t("common.theme.light")}</span>
+      </button>
+    </OsMenuBar>
 
     <main
       id="main-content"
       data-reading-quiet={quietMode ? "true" : undefined}
-      class="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-14 sm:py-20"
+      data-full-bleed={fullBleed ? "true" : undefined}
+      data-has-chapters={hasChapters ? "true" : undefined}
+      class={mainClasses}
     >
       <slot />
     </main>
 
-    <footer class="border-t border-hairline bg-surface">
-      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-ink-muted">
-        <span>{t("common.footer.copyright", { year: currentYear })}</span>
+    {
+      hasChapters && chapters && (
+        <RomanChapterNav
+          client:idle
+          chapters={chapters}
+          ariaLabel={t("common.os.chapterIndexLabel")}
+          headingLabel={t("home.chapters.indexLabel")}
+        />
+      )
+    }
+
+    <footer class="relative z-10 border-t border-hairline bg-surface">
+      <div class={footerInnerClasses}>
+        <div class="flex items-center gap-2.5">
+          <span class="font-medium text-ink-secondary">{t("common.footer.copyright", { year: currentYear })}</span>
+          <span class="text-hairline" aria-hidden="true">·</span>
+          <span class="font-mono text-[11px] text-ink-muted">{t("common.os.systemName")}</span>
+        </div>
         <div class="flex flex-wrap items-center gap-4 font-mono">
           <a href={rssHref} class="text-ink-secondary hover:text-ink transition-colors">
             {t("common.footer.rss")}
@@ -386,7 +354,6 @@ const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
             {t("common.footer.x")}
           </a>
           <div class="flex items-center gap-3 empty:hidden" data-slot="replay-boot">
-            <ReplayBootButton client:idle messages={commonMessages} />
             <slot name="footer-actions" />
           </div>
         </div>

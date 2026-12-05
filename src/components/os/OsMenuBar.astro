@@ -1,0 +1,189 @@
+---
+import { createTranslator, localePath, type Locale, type MessageKey } from "../../i18n";
+import { OsStatusCluster } from "./OsStatusCluster";
+
+export interface OsNavItem {
+  key: string;
+  href: string;
+  label: string;
+  active: boolean;
+}
+
+interface Props {
+  locale: Locale;
+  navItems: readonly OsNavItem[];
+  currentSectionLabel: string;
+  switchHref: string;
+  switchAriaLabel: string;
+  statusMessages: Partial<Record<MessageKey, string>>;
+}
+
+const { locale, navItems, currentSectionLabel, switchHref, switchAriaLabel, statusMessages } =
+  Astro.props;
+
+const t = createTranslator(locale);
+---
+
+<header
+  data-os-menubar="true"
+  aria-label={t("common.os.menuBarLabel")}
+  class="os-menubar sticky top-0 z-40 w-full"
+>
+  <div class="mx-auto flex h-[52px] w-full max-w-[90rem] items-center justify-between gap-3 px-4 sm:px-6">
+    <div class="flex min-w-0 items-center gap-3">
+      <a
+        href={localePath(locale)}
+        class="inline-flex shrink-0 items-center gap-2 text-ink transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor rounded-sm"
+      >
+        <span
+          class="inline-flex h-4 w-4 items-center justify-center rounded-[3px] border border-strong bg-surface"
+          aria-hidden="true"
+        >
+          <span class="h-1.5 w-1.5 rounded-[1px] bg-phosphor"></span>
+        </span>
+        <span class="font-grotesk text-[13px] font-semibold tracking-[-0.02em] text-ink">
+          {t("common.os.systemName")}
+        </span>
+      </a>
+
+      <div class="hidden xl:inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-muted truncate">
+        <span aria-hidden="true">/</span>
+        <span class="truncate text-ink-secondary">{currentSectionLabel}</span>
+      </div>
+
+      <span class="hidden md:inline-block h-3.5 w-px bg-hairline" aria-hidden="true"></span>
+
+      <nav
+        aria-label={t("common.nav.primaryLabel")}
+        class="hidden md:flex items-center gap-1 text-xs"
+      >
+        {
+          navItems.map((item) => (
+            <a
+              href={item.href}
+              aria-current={item.active ? "page" : undefined}
+              class:list={[
+                "rounded-md px-2.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor",
+                item.active
+                  ? "bg-elevated text-ink font-medium"
+                  : "text-ink-secondary hover:bg-elevated/60 hover:text-ink",
+              ]}
+            >
+              {item.label}
+            </a>
+          ))
+        }
+      </nav>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <div class="hidden lg:inline-flex items-center">
+        <OsStatusCluster client:idle messages={statusMessages} />
+      </div>
+
+      <div class="hidden md:inline-flex items-center">
+        <div class="contents" data-slot="replay-boot">
+          <slot name="replay-boot" />
+        </div>
+      </div>
+
+      <slot name="theme-toggle">
+        <button
+          type="button"
+          data-theme-toggle
+          data-label-light={t("common.theme.switchToLight")}
+          data-label-dark={t("common.theme.switchToDark")}
+          data-text-dark={t("common.theme.dark")}
+          data-text-light={t("common.theme.light")}
+          aria-label={t("common.theme.switchToDark")}
+          aria-pressed="false"
+          class="os-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] leading-none text-ink-secondary hover:text-ink cursor-pointer"
+        >
+          <svg
+            data-theme-icon="dark"
+            class="hidden h-3.5 w-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg
+            data-theme-icon="light"
+            class="h-3.5 w-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <span data-theme-label>{t("common.theme.light")}</span>
+        </button>
+      </slot>
+
+      <a
+        href={switchHref}
+        aria-label={switchAriaLabel}
+        title={switchAriaLabel}
+        class="os-pill inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[11px] leading-none text-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
+      >
+        {t("common.nav.switchLanguage")}
+      </a>
+
+      <button
+        type="button"
+        data-mobile-menu-toggle
+        aria-expanded="false"
+        aria-controls="mobile-nav-panel"
+        aria-label={t("common.nav.menuToggle")}
+        class="os-pill inline-flex md:hidden items-center justify-center rounded-full p-1.5 text-ink-secondary hover:text-ink cursor-pointer"
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <nav
+    id="mobile-nav-panel"
+    aria-label={t("common.nav.primaryLabel")}
+    hidden
+    class="md:hidden border-t border-hairline bg-surface px-6 py-4"
+  >
+    <div class="flex flex-col gap-2 text-sm">
+      <div class="mb-1 flex items-center justify-between border-b border-hairline pb-2 font-mono text-[11px] text-ink-muted">
+        <span>{t("common.os.systemName")} · {t("common.os.edition")}</span>
+        <span>/ {currentSectionLabel}</span>
+      </div>
+      {
+        navItems.map((item) => (
+          <a
+            href={item.href}
+            aria-current={item.active ? "page" : undefined}
+            class:list={[
+              "rounded-md px-2 py-1.5 transition-colors",
+              item.active
+                ? "bg-elevated text-ink font-medium"
+                : "text-ink-secondary hover:bg-elevated/60 hover:text-ink",
+            ]}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </div>
+  </nav>
+</header>

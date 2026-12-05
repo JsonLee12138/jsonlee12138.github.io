@@ -2,7 +2,7 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { PhaseStatusBadge } from "../components/PhaseStatusBadge";
 import { ProductVisualStage } from "../components/visual/ProductVisualStage";
-import { createTranslator, localePath, pickNamespaceMessages, type Locale } from "../i18n";
+import { createTranslator, localePath, type Locale } from "../i18n";
 import {
   estimateReadingTimeMinutes,
   filterPublishedEntries,
@@ -18,7 +18,6 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = createTranslator(locale);
-const homeMessages = pickNamespaceMessages(locale, "home");
 const rssHref = locale === "zh" ? "/zh/rss.xml" : "/rss.xml";
 
 const allProducts = await getCollection("products");
@@ -55,324 +54,444 @@ const pillars = [
     summary: t("home.pillars.essaysSummary"),
   },
 ] as const;
+
+const sectionContainer = "mx-auto w-full max-w-6xl px-6 xl:pl-56 xl:pr-8";
 ---
 
-<section data-cursor-section="home-hero" class="space-y-8 py-4 sm:py-8">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <p class="font-mono text-xs uppercase tracking-[0.22em] text-phosphor">
-      {t("home.hero.eyebrow")}
-    </p>
-
-    <PhaseStatusBadge
-      client:idle
-      messages={homeMessages}
-      localeLabel={locale === "zh" ? "ZH" : "EN"}
-    />
-  </div>
-
-  <h1 class="font-display max-w-4xl text-5xl leading-[1.04] tracking-tight text-ink sm:text-6xl lg:text-[4.75rem]">
-    {t("home.hero.title")}
-  </h1>
-
-  <p class="max-w-2xl text-lg leading-relaxed text-ink-secondary sm:text-xl">
-    {t("home.hero.manifesto")}
-  </p>
-
-  <div class="flex flex-wrap items-center gap-3 pt-1">
-    <a
-      href={localePath(locale, "products")}
-      class="mirror-pill inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-phosphor/60"
-    >
-      <span>{t("home.hero.exploreProducts")}</span>
-      <span aria-hidden="true" class="font-mono text-xs text-phosphor">→</span>
-    </a>
-
-    <a
-      href={localePath(locale, "weekly")}
-      class="inline-flex items-center gap-2 rounded-full border border-hairline px-5 py-2.5 text-sm text-ink-secondary transition-colors hover:border-rim hover:text-ink"
-    >
-      <span>{t("home.hero.readWeekly")}</span>
-    </a>
-  </div>
-
-  <nav
-    aria-label={t("home.hero.socialLabel")}
-    class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 font-mono text-xs text-ink-muted"
+<!-- Chapter I · Manifesto (Warm Paper Canvas + Right-Anchored Atelier Drafting Sketch) -->
+<section
+  id="manifesto"
+  data-cursor-section="home-hero"
+  class="relative w-full overflow-hidden border-b border-hairline bg-canvas scroll-mt-14"
+>
+  <figure
+    aria-hidden="true"
+    class="pointer-events-none hidden lg:block absolute inset-y-0 right-0 z-0 w-[min(92vw,1120px)] select-none"
   >
-    <a
-      href="https://github.com/JsonLee12138"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="inline-flex items-center gap-1.5 text-ink-secondary transition-colors hover:text-ink"
-    >
-      <span class="h-1.5 w-1.5 rounded-full bg-phosphor/80" aria-hidden="true"></span>
-      <span>{t("home.hero.githubLabel")}</span>
-    </a>
-    <a
-      href="https://x.com/json_lee12138"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="inline-flex items-center gap-1.5 text-ink-secondary transition-colors hover:text-ink"
-    >
-      <span class="h-1.5 w-1.5 rounded-full bg-ink-muted/60" aria-hidden="true"></span>
-      <span>{t("home.hero.xLabel")}</span>
-    </a>
-    <a
-      href={rssHref}
-      class="inline-flex items-center gap-1.5 text-ink-secondary transition-colors hover:text-ink"
-    >
-      <span class="h-1.5 w-1.5 rounded-full bg-ink-muted/60" aria-hidden="true"></span>
-      <span>{t("home.hero.rssLabel")}</span>
-    </a>
-  </nav>
-</section>
+    <img
+      src="/images/atelier/atelier-sketch-hero.webp"
+      alt=""
+      width="1376"
+      height="768"
+      loading="eager"
+      decoding="async"
+      fetchpriority="high"
+      class="atelier-hero-art h-full w-full object-cover object-right-bottom"
+    />
+  </figure>
 
-<section id="selected-products" data-cursor-section="home-products" class="mt-16 space-y-6">
-  <div class="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
-    <div class="space-y-1.5">
-      <h2 class="font-mono text-xs uppercase tracking-[0.2em] text-ink-muted">
-        {t("home.products.heading")}
-      </h2>
-      <p class="max-w-2xl text-sm text-ink-secondary sm:text-base">
-        {t("home.products.subheading")}
-      </p>
+  <div class={`${sectionContainer} relative z-10 py-14 sm:py-20 lg:py-28`}>
+    <div class="max-w-xl lg:max-w-[30rem] xl:max-w-[31rem] space-y-7">
+      <div class="space-y-2">
+        <div class="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-ink-muted">
+          <span class="font-display text-sm italic normal-case tracking-normal text-phosphor">I.</span>
+          <span>{t("home.hero.eyebrow")}</span>
+        </div>
+        <p class="font-editorial italic text-lg sm:text-xl text-ink-secondary">
+          {t("home.hero.edition")}
+        </p>
+      </div>
+
+      <h1 class="font-grotesk text-[2.65rem] font-semibold leading-[1.01] tracking-[-0.04em] text-ink sm:text-6xl lg:text-[4.25rem]">
+        {t("home.hero.title")}
+      </h1>
+
+      <blockquote class="border-l border-strong pl-5">
+        <p class="font-editorial text-lg leading-[1.6] text-ink-secondary sm:text-xl">
+          {t("home.hero.manifesto")}
+        </p>
+      </blockquote>
+
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <a
+          href={localePath(locale, "products")}
+          class="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-canvas transition-opacity hover:opacity-88 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        >
+          <span>{t("home.hero.exploreProducts")}</span>
+          <span aria-hidden="true" class="font-mono text-xs">→</span>
+        </a>
+
+        <a
+          href={localePath(locale, "weekly")}
+          class="os-pill inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        >
+          <span>{t("home.hero.readWeekly")}</span>
+        </a>
+      </div>
+
+      <nav
+        aria-label={t("home.hero.socialLabel")}
+        class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline pt-5 font-mono text-xs text-ink-muted"
+      >
+        <a
+          href="https://github.com/JsonLee12138"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-ink-secondary transition-colors hover:text-ink underline-offset-4 hover:underline"
+        >
+          {t("home.hero.githubLabel")}
+        </a>
+        <span aria-hidden="true" class="text-hairline">/</span>
+        <a
+          href="https://x.com/json_lee12138"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-ink-secondary transition-colors hover:text-ink underline-offset-4 hover:underline"
+        >
+          {t("home.hero.xLabel")}
+        </a>
+        <span aria-hidden="true" class="text-hairline">/</span>
+        <a
+          href={rssHref}
+          class="text-ink-secondary transition-colors hover:text-ink underline-offset-4 hover:underline"
+        >
+          {t("home.hero.rssLabel")}
+        </a>
+      </nav>
     </div>
 
-    <a
-      href={localePath(locale, "products")}
-      class="inline-flex items-center gap-1.5 font-mono text-xs text-ink-secondary transition-colors hover:text-phosphor"
-    >
-      <span>{t("home.products.viewAll")}</span>
-      <span aria-hidden="true">→</span>
-    </a>
-  </div>
-
-  <div class="grid gap-6 md:grid-cols-2">
-    {
-      featuredProducts.map((product, index) => {
-        const detailHref = getProductPath(locale, product.data.slug);
-        const statusLabel = getProductStatusLabel(t, product.data.status);
-        return (
-          <article
-            data-cursor-section={`product-${product.data.slug}`}
-            class="mirror-surface group flex flex-col justify-between gap-5 rounded-2xl p-5 sm:p-6"
-          >
-            <div class="space-y-4">
-              <a
-                href={detailHref}
-                class="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor/70 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-              >
-                <ProductVisualStage
-                  client:load
-                  name={product.data.name}
-                  alt={`${product.data.name} — ${product.data.tagline}`}
-                  screenshotDark={product.data.screenshotDark}
-                  screenshotLight={product.data.screenshotLight}
-                  visualSlot={product.data.visualSlot}
-                  priority={index < 2}
-                />
-              </a>
-
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span class="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-                  {product.data.category}
-                </span>
-                <span class="mirror-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] text-ink-secondary">
-                  <span
-                    class:list={[
-                      "h-1.5 w-1.5 rounded-full",
-                      product.data.status === "released" ? "bg-phosphor" : "bg-ink-muted",
-                    ]}
-                    aria-hidden="true"
-                  />
-                  <span>{statusLabel}</span>
-                </span>
-              </div>
-
-              <div class="space-y-2">
-                <h3 class="font-display text-2xl tracking-tight text-ink sm:text-[1.75rem]">
-                  <a href={detailHref} class="transition-colors group-hover:text-phosphor">
-                    {product.data.name}
-                  </a>
-                </h3>
-                <p class="text-sm leading-relaxed text-ink-secondary">
-                  {product.data.tagline}
-                </p>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-              <div class="flex flex-wrap gap-1.5">
-                {product.data.platforms.slice(0, 3).map((platform) => (
-                  <span class="rounded-md border border-hairline bg-elevated px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-                    {platform}
-                  </span>
-                ))}
-              </div>
-
-              <a
-                href={detailHref}
-                class="inline-flex items-center gap-1 font-mono text-xs text-ink-secondary transition-colors group-hover:text-ink"
-              >
-                <span>{t("home.products.inspect")}</span>
-                <span aria-hidden="true">→</span>
-              </a>
-            </div>
-          </article>
-        );
-      })
-    }
+    <figure class="mt-10 overflow-hidden rounded-xl border border-hairline bg-canvas lg:hidden">
+      <img
+        src="/images/atelier/atelier-sketch-hero.webp"
+        alt={t("home.hero.atelierAlt")}
+        width="1376"
+        height="768"
+        loading="eager"
+        decoding="async"
+        class="atelier-hero-art-mobile block w-full h-auto object-cover object-right"
+      />
+    </figure>
   </div>
 </section>
 
-<section id="latest-writing" data-cursor-section="home-writing" class="mt-16 space-y-6">
-  <div class="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
-    <div class="space-y-1.5">
-      <h2 class="font-mono text-xs uppercase tracking-[0.2em] text-ink-muted">
+<!-- Chapter II · Selected Software (Full-Width Dark Editorial Theater Gallery) -->
+<section
+  id="products"
+  data-cursor-section="home-products"
+  class="editorial-theater w-full scroll-mt-14 py-20 sm:py-28"
+>
+  <div class={`${sectionContainer} space-y-12`}>
+    <header class="flex flex-wrap items-end justify-between gap-6 border-b border-hairline pb-8">
+      <div class="space-y-3 max-w-2xl">
+        <div class="flex flex-wrap items-center gap-3 font-mono text-[11px] uppercase tracking-[0.22em]">
+          <span class="text-phosphor">{t("home.theater.eyebrow")}</span>
+          <span class="text-hairline" aria-hidden="true">/</span>
+          <span class="text-ink-muted">{t("home.theater.windowTitle")}</span>
+        </div>
+        <h2 class="font-grotesk text-4xl font-semibold leading-[1.04] tracking-[-0.035em] text-ink sm:text-5xl lg:text-[3.5rem]">
+          {t("home.products.heading")}
+        </h2>
+        <p class="font-editorial text-lg leading-relaxed text-ink-secondary sm:text-xl">
+          {t("home.products.subheading")}
+        </p>
+      </div>
+
+      <a
+        href={localePath(locale, "products")}
+        class="os-pill inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 font-mono text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
+      >
+        <span>{t("home.products.viewAll")}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-12">
+      {
+        featuredProducts.map((product, index) => {
+          const detailHref = getProductPath(locale, product.data.slug);
+          const statusLabel = getProductStatusLabel(t, product.data.status);
+          const isWide = index % 4 === 0 || index % 4 === 3;
+          const spanClass = isWide ? "lg:col-span-7" : "lg:col-span-5";
+          const statusTone = product.data.status === "released" ? "active" : "muted";
+          return (
+            <article
+              data-cursor-section={`product-${product.data.slug}`}
+              class={`os-window group flex flex-col justify-between ${spanClass}`}
+            >
+              <div class="os-window-titlebar">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
+                    <span class="h-2 w-2 rounded-full border border-strong/70"></span>
+                    <span class="h-2 w-2 rounded-full border border-strong/45"></span>
+                    <span class="h-2 w-2 rounded-full border border-strong/30"></span>
+                  </span>
+                  <span class="truncate text-ink-secondary">~/studio/{product.data.slug}</span>
+                </div>
+
+                <PhaseStatusBadge label={statusLabel} tone={statusTone} />
+              </div>
+
+              <div class="flex flex-1 flex-col justify-between gap-5 p-5 sm:p-6">
+                <div class="space-y-4">
+                  <a
+                    href={detailHref}
+                    class="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                  >
+                    <ProductVisualStage
+                      client:load
+                      name={product.data.name}
+                      alt={`${product.data.name} — ${product.data.tagline}`}
+                      screenshotDark={product.data.screenshotDark}
+                      screenshotLight={product.data.screenshotLight}
+                      visualSlot={product.data.visualSlot}
+                      priority={index < 2}
+                    />
+                  </a>
+
+                  <div class="space-y-2 pt-1">
+                    <span class="block font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
+                      {product.data.category}
+                    </span>
+                    <h3 class="font-grotesk text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[1.75rem]">
+                      <a href={detailHref} class="transition-colors group-hover:text-phosphor">
+                        {product.data.name}
+                      </a>
+                    </h3>
+                    <p class="text-sm leading-relaxed text-ink-secondary">
+                      {product.data.tagline}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+                  <div class="flex flex-wrap gap-1.5">
+                    {product.data.platforms.slice(0, 3).map((platform) => (
+                      <span class="rounded border border-hairline bg-elevated px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                        {platform}
+                      </span>
+                    ))}
+                  </div>
+
+                  <a
+                    href={detailHref}
+                    class="inline-flex items-center gap-1.5 font-mono text-xs text-ink-secondary transition-colors group-hover:text-ink"
+                  >
+                    <span>{t("home.products.inspect")}</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Chapter III · Latest Writing (Warm Paper OS Reader Windows) -->
+<section
+  id="writing"
+  data-cursor-section="home-writing"
+  class="w-full border-b border-hairline bg-canvas scroll-mt-14 py-20 sm:py-28"
+>
+  <div class={`${sectionContainer} space-y-10`}>
+    <header class="space-y-2.5 border-b border-hairline pb-6">
+      <div class="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-ink-muted">
+        <span class="font-display text-sm italic normal-case tracking-normal text-phosphor">III.</span>
+        <span>{t("home.chapters.writing")}</span>
+      </div>
+      <h2 class="font-grotesk text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl lg:text-[2.75rem]">
         {t("home.writing.heading")}
       </h2>
-      <p class="max-w-2xl text-sm text-ink-secondary sm:text-base">
+      <p class="max-w-2xl font-editorial text-lg leading-relaxed text-ink-secondary">
         {t("home.writing.subheading")}
       </p>
-    </div>
-  </div>
+    </header>
 
-  <div class="grid gap-6 md:grid-cols-2">
-    <div class="mirror-surface flex flex-col justify-between rounded-2xl p-5 sm:p-6 space-y-5">
-      <div class="space-y-4">
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="font-mono text-xs uppercase tracking-[0.18em] text-phosphor">
-            {t("home.writing.weeklyHeading")}
-          </h3>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <article class="os-window flex flex-col">
+        <div class="os-window-titlebar">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-phosphor" aria-hidden="true"></span>
+            <h3 class="truncate font-mono text-[11px] uppercase tracking-[0.16em] text-ink">
+              {t("home.writing.weeklyHeading")}
+            </h3>
+          </div>
           <a
             href={localePath(locale, "weekly")}
-            class="inline-flex items-center gap-1 font-mono text-xs text-ink-secondary transition-colors hover:text-ink"
+            class="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-ink-secondary transition-colors hover:text-ink"
           >
             <span>{t("home.writing.viewAllWeekly")}</span>
             <span aria-hidden="true">→</span>
           </a>
         </div>
 
-        {
-          latestWeekly.length === 0 ? (
-            <p class="text-sm text-ink-muted">{t("home.writing.emptyWeekly")}</p>
-          ) : (
-            <ul class="divide-y divide-hairline" role="list">
-              {latestWeekly.map((item) => {
-                const slug = resolveEditorialSlug(item.id);
-                const href = getEditorialPath("weekly", locale, slug);
-                const issueLabel = formatIssueNumber(item.data.issueNumber);
-                const picksCount = item.data.picks?.length ?? 0;
-                return (
-                  <li class="py-3.5 first:pt-1 last:pb-0">
-                    <a href={href} class="group block space-y-1.5">
-                      <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
-                        <span class="text-phosphor">{issueLabel}</span>
-                        <div class="flex items-center gap-3">
-                          {picksCount > 0 && (
-                            <span>{t("editorial.weekly.list.picksCount", { count: picksCount })}</span>
-                          )}
-                          <time datetime={item.data.publishedAt}>{item.data.publishedAt}</time>
+        <div class="flex-1 p-5 sm:p-6">
+          {
+            latestWeekly.length === 0 ? (
+              <p class="py-4 text-sm text-ink-muted">{t("home.writing.emptyWeekly")}</p>
+            ) : (
+              <ul class="divide-y divide-hairline" role="list">
+                {latestWeekly.map((item) => {
+                  const slug = resolveEditorialSlug(item.id);
+                  const href = getEditorialPath("weekly", locale, slug);
+                  const issueLabel = formatIssueNumber(item.data.issueNumber);
+                  const picksCount = item.data.picks?.length ?? 0;
+                  return (
+                    <li class="py-4 first:pt-0 last:pb-0">
+                      <a href={href} class="group block space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
+                          <span class="text-phosphor">{issueLabel}</span>
+                          <div class="flex items-center gap-3">
+                            {picksCount > 0 && (
+                              <span>{t("editorial.weekly.list.picksCount", { count: picksCount })}</span>
+                            )}
+                            <time datetime={item.data.publishedAt}>{item.data.publishedAt}</time>
+                          </div>
                         </div>
-                      </div>
-                      <p class="font-display text-xl tracking-tight text-ink transition-colors group-hover:text-phosphor">
-                        {item.data.title}
-                      </p>
-                      <p class="text-xs leading-relaxed text-ink-secondary line-clamp-2">
-                        {item.data.description}
-                      </p>
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          )
-        }
-      </div>
-    </div>
+                        <p class="font-display text-2xl leading-snug tracking-tight text-ink transition-colors group-hover:text-phosphor">
+                          {item.data.title}
+                        </p>
+                        <p class="text-xs leading-relaxed text-ink-secondary line-clamp-2">
+                          {item.data.description}
+                        </p>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            )
+          }
+        </div>
+      </article>
 
-    <div class="mirror-surface flex flex-col justify-between rounded-2xl p-5 sm:p-6 space-y-5">
-      <div class="space-y-4">
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
-            {t("home.writing.essaysHeading")}
-          </h3>
+      <article class="os-window flex flex-col">
+        <div class="os-window-titlebar">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-ink-muted/70" aria-hidden="true"></span>
+            <h3 class="truncate font-mono text-[11px] uppercase tracking-[0.16em] text-ink">
+              {t("home.writing.essaysHeading")}
+            </h3>
+          </div>
           <a
             href={localePath(locale, "essays")}
-            class="inline-flex items-center gap-1 font-mono text-xs text-ink-secondary transition-colors hover:text-ink"
+            class="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-ink-secondary transition-colors hover:text-ink"
           >
             <span>{t("home.writing.viewAllEssays")}</span>
             <span aria-hidden="true">→</span>
           </a>
         </div>
 
-        {
-          latestEssays.length === 0 ? (
-            <p class="text-sm text-ink-muted">{t("home.writing.emptyEssays")}</p>
-          ) : (
-            <ul class="divide-y divide-hairline" role="list">
-              {latestEssays.map((item) => {
-                const slug = resolveEditorialSlug(item.id);
-                const href = getEditorialPath("essays", locale, slug);
-                const minutes = estimateReadingTimeMinutes(
-                  item.body ?? "",
-                  item.data.readingTimeOverride,
-                );
-                return (
-                  <li class="py-3.5 first:pt-1 last:pb-0">
-                    <a href={href} class="group block space-y-1.5">
-                      <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
-                        <span>{item.data.series ?? t("editorial.essays.detail.eyebrow")}</span>
-                        <div class="flex items-center gap-3">
-                          <span>{t("editorial.meta.readingTime", { minutes })}</span>
-                          <time datetime={item.data.publishedAt}>{item.data.publishedAt}</time>
+        <div class="flex-1 p-5 sm:p-6">
+          {
+            latestEssays.length === 0 ? (
+              <p class="py-4 text-sm text-ink-muted">{t("home.writing.emptyEssays")}</p>
+            ) : (
+              <ul class="divide-y divide-hairline" role="list">
+                {latestEssays.map((item) => {
+                  const slug = resolveEditorialSlug(item.id);
+                  const href = getEditorialPath("essays", locale, slug);
+                  const minutes = estimateReadingTimeMinutes(
+                    item.body ?? "",
+                    item.data.readingTimeOverride,
+                  );
+                  return (
+                    <li class="py-4 first:pt-0 last:pb-0">
+                      <a href={href} class="group block space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
+                          <span>{item.data.series ?? t("editorial.essays.detail.eyebrow")}</span>
+                          <div class="flex items-center gap-3">
+                            <span>{t("editorial.meta.readingTime", { minutes })}</span>
+                            <time datetime={item.data.publishedAt}>{item.data.publishedAt}</time>
+                          </div>
                         </div>
-                      </div>
-                      <p class="font-display text-xl tracking-tight text-ink transition-colors group-hover:text-phosphor">
-                        {item.data.title}
-                      </p>
-                      <p class="text-xs leading-relaxed text-ink-secondary line-clamp-2">
-                        {item.data.description}
-                      </p>
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          )
-        }
-      </div>
+                        <p class="font-display text-2xl leading-snug tracking-tight text-ink transition-colors group-hover:text-phosphor">
+                          {item.data.title}
+                        </p>
+                        <p class="text-xs leading-relaxed text-ink-secondary line-clamp-2">
+                          {item.data.description}
+                        </p>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            )
+          }
+        </div>
+      </article>
     </div>
   </div>
 </section>
 
-<section id="pillars" data-cursor-section="home-pillars" class="mt-16 space-y-5">
-  <h2 class="font-mono text-xs uppercase tracking-[0.2em] text-ink-muted">
-    {t("home.pillars.heading")}
-  </h2>
+<!-- Chapter IV · Colophon / Digital Living Room (Unboxed Architectural Hairline Directory) -->
+<section
+  id="colophon"
+  data-cursor-section="home-pillars"
+  class="w-full bg-canvas scroll-mt-14 py-20 sm:py-24"
+>
+  <div class={`${sectionContainer} space-y-10`}>
+    <header class="space-y-2">
+      <div class="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-ink-muted">
+        <span class="font-display text-sm italic normal-case tracking-normal text-phosphor">IV.</span>
+        <span>{t("home.chapters.colophon")}</span>
+      </div>
+      <h2 class="font-grotesk text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
+        {t("home.pillars.heading")}
+      </h2>
+    </header>
 
-  <div class="grid gap-4 sm:grid-cols-3">
-    {
-      pillars.map((pillar) => (
-        <a
-          href={pillar.href}
-          class="mirror-surface group flex flex-col justify-between rounded-xl p-6"
-        >
-          <div class="space-y-3">
-            <span class="font-mono text-xs text-ink-muted">{pillar.index}</span>
-            <h3 class="font-display text-2xl tracking-tight text-ink transition-colors group-hover:text-phosphor">
-              {pillar.title}
-            </h3>
-            <p class="text-sm leading-relaxed text-ink-secondary">{pillar.summary}</p>
-          </div>
-          <span
-            aria-hidden="true"
-            class="mt-6 inline-flex items-center font-mono text-xs text-ink-muted transition-colors group-hover:text-ink"
+    <div class="grid gap-8 sm:grid-cols-3">
+      {
+        pillars.map((pillar) => (
+          <a
+            href={pillar.href}
+            class="group flex flex-col justify-between border-t border-hairline pt-6 pb-2 transition-colors hover:border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-phosphor"
           >
-            →
-          </span>
-        </a>
-      ))
-    }
+            <div class="space-y-3">
+              <div class="flex items-center justify-between font-mono text-[11px] text-ink-muted">
+                <span>{pillar.index}</span>
+                <span
+                  aria-hidden="true"
+                  class="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-ink"
+                >
+                  →
+                </span>
+              </div>
+              <h3 class="font-grotesk text-xl font-semibold tracking-[-0.02em] text-ink transition-colors group-hover:text-phosphor">
+                {pillar.title}
+              </h3>
+              <p class="text-sm leading-relaxed text-ink-secondary">{pillar.summary}</p>
+            </div>
+          </a>
+        ))
+      }
+    </div>
   </div>
 </section>
+
+<style>
+  .atelier-hero-art {
+    mix-blend-mode: multiply;
+    opacity: 0.94;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.14) 16%,
+      #000 36%,
+      #000 94%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.14) 16%,
+      #000 36%,
+      #000 94%,
+      transparent 100%
+    );
+  }
+
+  .atelier-hero-art-mobile {
+    mix-blend-mode: multiply;
+    opacity: 0.94;
+  }
+
+  :global([data-theme="dark"]) .atelier-hero-art,
+  :global([data-theme="dark"]) .atelier-hero-art-mobile {
+    filter: invert(1) sepia(0.18) brightness(0.88) contrast(1.08);
+    mix-blend-mode: screen;
+    opacity: 0.36;
+  }
+</style>
