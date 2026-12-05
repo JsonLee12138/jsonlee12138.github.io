@@ -5,8 +5,10 @@
   },
   "hero": {
     "eyebrow": "EVERYDAY AI · PERSONAL SYSTEM",
+    "edition": "The Everyday AI Edition",
     "title": "Quietly serving everyday life.",
     "manifesto": "AI shouldn't exist to replace people at work — it should quietly serve everyone in everyday life.",
+    "atelierAlt": "Graphite architectural sketch of a vintage CRT studio desk",
     "status": "Everyday AI · {localeLabel}",
     "exploreProducts": "Explore Products",
     "readWeekly": "Read Weekly",
@@ -14,6 +16,17 @@
     "githubLabel": "GitHub / JsonLee12138",
     "xLabel": "X / @json_lee12138",
     "rssLabel": "RSS Feed"
+  },
+  "chapters": {
+    "indexLabel": "Contents",
+    "manifesto": "Manifesto",
+    "products": "Products",
+    "writing": "Writing",
+    "colophon": "Colophon"
+  },
+  "theater": {
+    "eyebrow": "CHAPTER II · PRODUCT GALLERY",
+    "windowTitle": "Selected Software"
   },
   "products": {
     "heading": "Selected Software",

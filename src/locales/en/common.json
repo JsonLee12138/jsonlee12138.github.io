@@ -14,11 +14,18 @@
     "switchLanguageLabel": "Switch language to Chinese",
     "switchLanguageFallback": "No translation available; go to Chinese {section} list"
   },
+  "os": {
+    "systemName": "JsonOS",
+    "edition": "Editorial Workstation",
+    "menuBarLabel": "JsonOS menu bar",
+    "chapterIndexLabel": "Chapter index",
+    "statusReady": "Everyday AI Ready"
+  },
   "theme": {
     "dark": "Dark",
     "light": "Light",
-    "switchToLight": "Switch to light reading mode",
-    "switchToDark": "Switch to glossy mirror dark mode"
+    "switchToLight": "Switch to warm paper light mode",
+    "switchToDark": "Switch to warm charcoal dark mode"
   },
   "footer": {
     "copyright": "© {year} JsonLee",
@@ -29,6 +36,10 @@
   "boot": {
     "dialogLabel": "CRT boot ceremony",
     "systemBadge": "CRT-84 // BOOT ROM",
+    "monitorAlt": "Vintage beige CRT desktop monitor on a warm studio desk",
+    "powerButtonLabel": "Power on CRT monitor",
+    "poweringOn": "POWERING CRT · WARMING PHOSPHOR",
+    "enteringOs": "ENTERING JSONOS WORKSTATION ...",
     "biosLine1": "JSONLEE PERSONAL SYSTEM · REV 1994/2026",
     "biosLine2": "MEMORY CHECK 640K ... OK · EVERYDAY AI KERNEL READY",
     "biosLine3": "\"AI shouldn't exist to replace people at work — it should quietly serve everyone in everyday life.\"",

@@ -1,11 +1,11 @@
 export type ThemeMode = "dark" | "light";
 
 export const THEME_STORAGE_KEY = "blog:theme";
-export const DEFAULT_THEME: ThemeMode = "dark";
+export const DEFAULT_THEME: ThemeMode = "light";
 
 export const THEME_COLORS: Record<ThemeMode, string> = {
-  dark: "#000000",
-  light: "#fafafa",
+  light: "#F7F7EE",
+  dark: "#141411",
 };
 
 export function resolveStoredTheme(raw: string | null | undefined): ThemeMode {
@@ -25,9 +25,14 @@ export function readDocumentTheme(doc: Document): ThemeMode {
 }
 
 export function applyThemeToDocument(doc: Document, theme: ThemeMode): void {
-  doc.documentElement.dataset.theme = theme;
+  if (doc.documentElement.dataset.theme !== theme) {
+    doc.documentElement.dataset.theme = theme;
+  }
   const meta = doc.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", getThemeColor(theme));
+    const color = getThemeColor(theme);
+    if (typeof meta.getAttribute !== "function" || meta.getAttribute("content") !== color) {
+      meta.setAttribute("content", color);
+    }
   }
 }

@@ -5,8 +5,10 @@
   },
   "hero": {
     "eyebrow": "日常 AI · 个人系统",
+    "edition": "日常 AI 策展版",
     "title": "安静地服务日常生活。",
     "manifesto": "AI 不该只是为了在职场上替代人类——它应当安静地服务每个人的日常生活。",
+    "atelierAlt": "复古 CRT 工作室桌面石墨建筑手稿",
     "status": "日常 AI · {localeLabel}",
     "exploreProducts": "浏览自研产品",
     "readWeekly": "阅读好物周刊",
@@ -14,6 +16,17 @@
     "githubLabel": "GitHub (@JsonLee12138)",
     "xLabel": "X (@json_lee12138)",
     "rssLabel": "RSS 订阅"
+  },
+  "chapters": {
+    "indexLabel": "目录",
+    "manifesto": "宣言",
+    "products": "产品",
+    "writing": "文字",
+    "colophon": "尾记"
+  },
+  "theater": {
+    "eyebrow": "第二章 · 产品展厅",
+    "windowTitle": "精选软件展厅"
   },
   "products": {
     "heading": "精选自研产品",

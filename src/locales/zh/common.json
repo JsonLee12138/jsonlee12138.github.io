@@ -14,11 +14,18 @@
     "switchLanguageLabel": "切换语言为英文",
     "switchLanguageFallback": "当前内容暂无英文译文，前往英文{section}列表"
   },
+  "os": {
+    "systemName": "JsonOS",
+    "edition": "策展工作台",
+    "menuBarLabel": "JsonOS 顶部菜单栏",
+    "chapterIndexLabel": "章节目录",
+    "statusReady": "日常 AI 就绪"
+  },
   "theme": {
     "dark": "暗黑",
     "light": "浅色",
-    "switchToLight": "切换至浅色阅读模式",
-    "switchToDark": "切换至钢琴镜面黑模式"
+    "switchToLight": "切换至暖调纸面浅色模式",
+    "switchToDark": "切换至暖调画廊暗色模式"
   },
   "footer": {
     "copyright": "© {year} JsonLee",
@@ -29,6 +36,10 @@
   "boot": {
     "dialogLabel": "CRT 开机仪式",
     "systemBadge": "CRT-84 // 引导自检",
+    "monitorAlt": "暖调工作室桌面上的复古大脑壳 CRT 显示器",
+    "powerButtonLabel": "按下 CRT 显示器电源开关",
+    "poweringOn": "正在通电启动 CRT · 预热荧光屏",
+    "enteringOs": "正在切入 JsonOS 全屏工作台 ...",
     "biosLine1": "JSONLEE PERSONAL SYSTEM · 版本 1994/2026",
     "biosLine2": "内存自检 640K ... OK · 日常 AI 内核就绪",
     "biosLine3": "「AI 不该只是为了在职场上替代人类——它应当安静地服务每个人的日常生活。」",
