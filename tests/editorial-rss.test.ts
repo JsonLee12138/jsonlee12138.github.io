@@ -110,6 +110,9 @@ function parseEditorialFrontmatter(raw: string): { data: Record<string, unknown>
 
 function loadWeeklyFixtures(): WeeklyEntryLike[] {
   const dir = resolve(root, "src/content/weekly");
+  if (!existsSync(dir)) {
+    return [];
+  }
   return readdirSync(dir)
     .filter((file) => file.endsWith(".mdx"))
     .sort()
@@ -126,6 +129,9 @@ function loadWeeklyFixtures(): WeeklyEntryLike[] {
 
 function loadEssayFixtures(): EssayEntryLike[] {
   const dir = resolve(root, "src/content/essays");
+  if (!existsSync(dir)) {
+    return [];
+  }
   return readdirSync(dir)
     .filter((file) => file.endsWith(".mdx"))
     .sort()
