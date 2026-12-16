@@ -14,8 +14,13 @@ import {
 import {
   extractWeeklyIssue,
   resolveCursorSectionKind,
+  type PresenceAuthMetadata,
   type PresenceConnectionStatus,
 } from "./ws-client";
+import {
+  dispatchVisitorProfileUpdated,
+  getDefaultBrowserVisitorName,
+} from "../../lib/visitor-profile";
 
 export const NAME_BROADCAST_DEBOUNCE_MS = 200;
 export const CURSOR_PANEL_TOGGLE_EVENT = "blog:cursors:toggle-panel";
@@ -220,6 +225,7 @@ export interface CursorPanelProps {
   self: PresencePeer | null;
   pref: CursorPrefInput;
   authUser: PresenceAuthUser | null;
+  authMeta?: PresenceAuthMetadata | null;
   onlineCount: number;
   currentRoute: string;
   currentSection: string;
@@ -227,6 +233,8 @@ export interface CursorPanelProps {
   reducedMotion: boolean;
   defaultOpen?: boolean;
   onUpdatePref: (next: CursorPrefInput) => void;
+  onUpdateAuthName?: (displayName: string) => void;
+  onAuthSignOut?: () => void;
   onToggleHidden: (hidden: boolean) => void;
 }
 
@@ -239,6 +247,7 @@ export function CursorPanel({
   self,
   pref,
   authUser,
+  authMeta = null,
   onlineCount,
   currentRoute,
   currentSection,
@@ -246,12 +255,23 @@ export function CursorPanel({
   reducedMotion,
   defaultOpen = false,
   onUpdatePref,
+  onUpdateAuthName,
+  onAuthSignOut,
   onToggleHidden,
 }: CursorPanelProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  const [browserDefaultName, setBrowserDefaultName] = useState<string>("Guest");
+  const [nameFeedback, setNameFeedback] = useState<{
+    kind: "saved" | "error";
+    text: string;
+  } | null>(null);
   const activeStyle = pref.style ?? self?.style ?? 0;
   const activeColor = pref.color ?? self?.color ?? 0;
-  const activeName = pref.name ?? self?.name ?? authUser?.displayName ?? "Guest";
+  const activeName =
+    authUser?.displayName ??
+    sanitizeName(pref.name) ??
+    sanitizeName(self?.name) ??
+    browserDefaultName;
   const accentColor = getCursorAccentColor(activeColor, theme);
   const isAuthenticated = Boolean(self?.auth || authUser);
   const currentSectionLabel = resolveSectionLabel(t, currentSection, currentRoute);
@@ -265,6 +285,10 @@ export function CursorPanel({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
   const skipBlurFlushRef = useRef(false);
+
+  useEffect(() => {
+    setBrowserDefaultName(getDefaultBrowserVisitorName());
+  }, []);
 
   useEffect(() => {
     if (!isEditingName) {
@@ -338,6 +362,33 @@ export function CursorPanel({
     };
   }, [isOpen, activeName]);
 
+  const saveAuthenticatedDisplayName = async (clean: string) => {
+    if (typeof fetch !== "function") {
+      return;
+    }
+    try {
+      const response = await fetch("/api/auth/me", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ displayName: clean }),
+      });
+      if (!response.ok) {
+        setNameFeedback({ kind: "error", text: t("cursors.panel.nameSaveError") });
+        return;
+      }
+      const payload = (await response.json()) as { user?: { displayName?: string } };
+      const savedName = sanitizeName(payload?.user?.displayName) ?? clean;
+      onUpdateAuthName?.(savedName);
+      setNameFeedback({ kind: "saved", text: t("cursors.panel.nameSaved") });
+    } catch {
+      setNameFeedback({ kind: "error", text: t("cursors.panel.nameSaveError") });
+    }
+  };
+
   const flushDraftName = (rawValue: string) => {
     if (debounceTimerRef.current !== null && typeof window !== "undefined") {
       window.clearTimeout(debounceTimerRef.current);
@@ -348,6 +399,12 @@ export function CursorPanel({
       setDraftName(clean);
       if (clean !== activeName) {
         onUpdatePref({ name: clean });
+        if (authUser) {
+          void saveAuthenticatedDisplayName(clean);
+        } else {
+          dispatchVisitorProfileUpdated(clean);
+          setNameFeedback({ kind: "saved", text: t("cursors.panel.nameSaved") });
+        }
       }
     } else {
       setDraftName(activeName);
@@ -357,6 +414,7 @@ export function CursorPanel({
   const handleNameChange = (rawValue: string) => {
     const bounded = [...rawValue].slice(0, MAX_NAME_LENGTH).join("");
     setDraftName(bounded);
+    setNameFeedback(null);
 
     if (debounceTimerRef.current !== null && typeof window !== "undefined") {
       window.clearTimeout(debounceTimerRef.current);
@@ -370,6 +428,9 @@ export function CursorPanel({
     debounceTimerRef.current = window.setTimeout(() => {
       debounceTimerRef.current = null;
       onUpdatePref({ name: clean });
+      if (!authUser) {
+        dispatchVisitorProfileUpdated(clean);
+      }
     }, NAME_BROADCAST_DEBOUNCE_MS);
   };
 
@@ -589,6 +650,60 @@ export function CursorPanel({
                 onKeyDown={handleNameKeyDown}
                 className="mac-inset w-full px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-plat-frame focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial"
               />
+              {nameFeedback && (
+                <p
+                  role="status"
+                  className={`font-mono text-[10px] ${
+                    nameFeedback.kind === "error" ? "text-coral" : "text-phosphor"
+                  }`}
+                >
+                  {nameFeedback.text}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-3 pt-2.5 border-t border-hairline flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10px] font-mono text-ink-muted">
+                  {t("cursors.panel.accountLabel")}
+                </div>
+                <div className="text-[11px] font-mono text-ink truncate">
+                  {isAuthenticated
+                    ? t("cursors.panel.signedInVia")
+                    : `${activeName} · ${t("cursors.panel.guestBadge")}`}
+                </div>
+              </div>
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof fetch !== "function") {
+                      return;
+                    }
+                    void fetch("/api/auth/logout", {
+                      method: "POST",
+                      credentials: "same-origin",
+                    }).then((res) => {
+                      if (res.ok) {
+                        onAuthSignOut?.();
+                        dispatchVisitorProfileUpdated("");
+                      }
+                    });
+                  }}
+                  className="mac-btn shrink-0 px-2.5 py-1 font-mono text-[10px] text-ink"
+                >
+                  {t("cursors.panel.signOut")}
+                </button>
+              ) : (
+                authMeta?.providers?.github !== false && (
+                  <a
+                    href={`/api/auth/github?returnTo=${encodeURIComponent(currentRoute || "/")}`}
+                    className="mac-btn shrink-0 px-2.5 py-1 font-mono text-[10px] text-ink no-underline"
+                  >
+                    {t("cursors.panel.signInGithub")}
+                  </a>
+                )
+              )}
             </div>
 
             <div className="mt-3 pt-2.5 border-t border-hairline flex items-center justify-between gap-3">

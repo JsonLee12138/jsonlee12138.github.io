@@ -53,6 +53,10 @@ export async function upsertOAuthUser(
   const providerUsername = profile.providerUsername
     ? normalizeDisplayName(profile.providerUsername, "")
     : null;
+  const isOwner =
+    profile.provider === "github" &&
+    profile.providerUsername?.trim().toLowerCase() === "jsonlee12138";
+  const initialRole = isOwner ? "owner" : "reader";
   const avatarUrl = sanitizeSafeUrl(profile.avatarUrl);
   const emailHash = profile.emailHash ?? null;
 
@@ -71,13 +75,14 @@ export async function upsertOAuthUser(
       db
         .prepare(
           `UPDATE users
-           SET display_name = ?,
+           SET display_name = CASE WHEN TRIM(display_name) <> '' THEN display_name ELSE ? END,
                avatar_url = ?,
                email_hash = COALESCE(?, email_hash),
+               role = CASE WHEN ? = 1 THEN 'owner' ELSE role END,
                updated_at = ?
            WHERE id = ?`,
         )
-        .bind(displayName, avatarUrl, emailHash, nowIso, existing.user_id),
+        .bind(displayName, avatarUrl, emailHash, isOwner ? 1 : 0, nowIso, existing.user_id),
       db
         .prepare(
           `UPDATE oauth_identities
@@ -88,11 +93,16 @@ export async function upsertOAuthUser(
         .bind(providerUsername || null, nowIso, existing.id),
     ]);
 
+    const currentUser = await db
+      .prepare(`SELECT display_name FROM users WHERE id = ? LIMIT 1`)
+      .bind(existing.user_id)
+      .first<{ display_name: string }>();
+
     return {
       userId: existing.user_id,
       identityId: existing.id,
       provider: profile.provider,
-      displayName,
+      displayName: currentUser?.display_name ?? displayName,
       avatarUrl,
       created: false,
     };
@@ -105,9 +115,9 @@ export async function upsertOAuthUser(
     .prepare(
       `INSERT INTO users (
         id, display_name, avatar_url, email_hash, role, cursor_pref_json, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, 'reader', NULL, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)`,
     )
-    .bind(candidateUserId, displayName, avatarUrl, emailHash, nowIso, nowIso)
+    .bind(candidateUserId, displayName, avatarUrl, emailHash, initialRole, nowIso, nowIso)
     .run();
 
   const identityInsert = await db
@@ -161,13 +171,14 @@ export async function upsertOAuthUser(
     db
       .prepare(
         `UPDATE users
-         SET display_name = ?,
+         SET display_name = CASE WHEN TRIM(display_name) <> '' THEN display_name ELSE ? END,
              avatar_url = ?,
              email_hash = COALESCE(?, email_hash),
+             role = CASE WHEN ? = 1 THEN 'owner' ELSE role END,
              updated_at = ?
          WHERE id = ?`,
       )
-      .bind(displayName, avatarUrl, emailHash, nowIso, winner.user_id),
+      .bind(displayName, avatarUrl, emailHash, isOwner ? 1 : 0, nowIso, winner.user_id),
     db
       .prepare(
         `UPDATE oauth_identities
@@ -178,11 +189,16 @@ export async function upsertOAuthUser(
       .bind(providerUsername || null, nowIso, winner.id),
   ]);
 
+  const currentWinner = await db
+    .prepare(`SELECT display_name FROM users WHERE id = ? LIMIT 1`)
+    .bind(winner.user_id)
+    .first<{ display_name: string }>();
+
   return {
     userId: winner.user_id,
     identityId: winner.id,
     provider: profile.provider,
-    displayName,
+    displayName: currentWinner?.display_name ?? displayName,
     avatarUrl,
     created: false,
   };

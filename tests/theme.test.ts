@@ -177,7 +177,9 @@ describe("theme system contracts", () => {
     expect(baseLayout).toContain('data-slot="replay-boot"');
     expect(baseLayout).toContain('rel="canonical"');
     expect(baseLayout).toContain('hreflang="x-default"');
-    expect(baseLayout).not.toContain("window.location.replace");
+    expect(baseLayout).toContain('locale === "en" && hasTargetTranslation');
+    expect(baseLayout).toContain("window.location.replace");
+    expect(baseLayout).toContain("navigator.webdriver");
     expect(baseLayout).not.toContain('http-equiv="refresh"');
 
     // desktopMode mainClasses must NOT set z-10 or isolation: isolate (preserves glass card sampling)

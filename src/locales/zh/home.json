@@ -42,7 +42,7 @@
     "essaysSummary": "关于软件造物、设计系统与 Build in Public 实践的安静长文。"
   },
   "desktop": {
-    "workspaceLabel": "JsonOS 经典桌面工作台",
+    "workspaceLabel": "JsonLee12138 经典桌面工作台",
     "iconsLabel": "桌面图标",
     "mobileTabsLabel": "桌面窗口切换",
     "windows": {
@@ -51,7 +51,7 @@
       "products": "自研产品",
       "weekly": "好物周刊",
       "essays": "思考随笔",
-      "about": "关于 JsonOS"
+      "about": "关于 JsonLee12138"
     },
     "windowControls": {
       "close": "关闭 {title}",
@@ -87,7 +87,7 @@
       "hdSubtitle": "日常 AI 个人工作台目录"
     },
     "about": {
-      "version": "JsonOS 8.9 · 白金经典版",
+      "version": "JsonLee12138 · 白金经典版",
       "stackHeading": "系统架构",
       "stackValue": "Astro 7 · React 19 · Cloudflare 边缘节点 · Durable Objects · D1",
       "rssHeading": "RSS 订阅源（5 路通道）",
@@ -100,7 +100,7 @@
     },
     "trash": {
       "dialogTitle": "废纸篓",
-      "message": "废纸篓已经一尘不染。趁手的工具理应留在桌面上，而不是被丢进垃圾桶——况且 JsonOS 绝不会删掉 JsonLee.card。",
+      "message": "废纸篓已经一尘不染。趁手的工具理应留在桌面上，而不是被丢进垃圾桶——况且 JsonLee12138 绝不会删掉 JsonLee.card。",
       "confirm": "保持桌面整洁"
     }
   }

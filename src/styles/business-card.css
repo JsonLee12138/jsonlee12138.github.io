@@ -16,7 +16,7 @@
 }
 
 .guard-light-text {
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.55);
 }
 
 .card-stage-perspective {
@@ -24,11 +24,14 @@
 }
 
 .biz-card-shell {
-  transform-style: preserve-3d;
-  will-change: transform;
   transition:
     transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.25s ease;
+}
+
+.biz-card-shell:not([data-card-flush="true"]) {
+  transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .card-sheen {

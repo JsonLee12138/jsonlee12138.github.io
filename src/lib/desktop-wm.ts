@@ -58,10 +58,10 @@ interface WindowSpec {
 
 const WINDOW_SPECS: Record<DesktopWindowId, WindowSpec> = {
   card: {
-    defaultWidth: 510,
-    defaultHeight: 392,
+    defaultWidth: 460,
+    defaultHeight: 296,
     minWidth: 360,
-    minHeight: 248,
+    minHeight: 224,
   },
   finder: {
     defaultWidth: 520,
@@ -96,6 +96,14 @@ const WINDOW_SPECS: Record<DesktopWindowId, WindowSpec> = {
 };
 
 const WINDOW_ID_SET: ReadonlySet<string> = new Set(DESKTOP_WINDOW_IDS);
+
+export const DEFAULT_OPEN_WINDOW_IDS: ReadonlySet<DesktopWindowId> = new Set<DesktopWindowId>([
+  "card",
+  "finder",
+  "products",
+  "weekly",
+  "essays",
+]);
 
 function clamp(value: number, min: number, max: number): number {
   if (value < min) return min;
@@ -170,33 +178,58 @@ function computeDefaultWindowRect(id: DesktopWindowId, viewport: DesktopViewport
     viewport,
   );
 
+  const iconGutter = viewport.width >= 1024 ? 120 : 96;
+  const availableWidth = Math.max(width + 32, viewport.width - iconGutter);
+  const stageWidth = Math.min(availableWidth, 1320);
+  const leftOrigin = Math.max(24, Math.round((availableWidth - stageWidth) / 2) + 28);
+  const rightEdge = Math.min(viewport.width - iconGutter, leftOrigin + stageWidth - 28);
+  const topOrigin = Math.max(20, Math.min(36, Math.round(viewport.height * 0.032)));
+  const safeBottom = Math.max(height + 24, viewport.height - 52);
+
+  const cardHeight = Math.min(
+    WINDOW_SPECS.card.defaultHeight,
+    Math.max(WINDOW_SPECS.card.minHeight, viewport.height - 32),
+  );
+  const essaysHeight = Math.min(
+    WINDOW_SPECS.essays.defaultHeight,
+    Math.max(WINDOW_SPECS.essays.minHeight, viewport.height - 32),
+  );
+  const cascadeStepX = viewport.width >= 1360 ? 52 : viewport.width >= 1160 ? 32 : 24;
+  const cascadeStepY = clamp(
+    Math.round(
+      (Math.max(essaysHeight + 24, viewport.height - 52) - topOrigin - essaysHeight) / 2.15,
+    ),
+    48,
+    144,
+  );
+
   let rawX = 48;
   let rawY = 40;
 
   switch (id) {
     case "card": {
-      rawX = Math.max(24, Math.min(viewport.width * 0.06, viewport.width - width - 24));
-      rawY = Math.max(24, Math.min(viewport.height * 0.12, viewport.height - height - 48));
+      rawX = Math.max(24, Math.min(leftOrigin, viewport.width - width - 24));
+      rawY = topOrigin;
       break;
     }
     case "finder": {
-      rawX = Math.max(36, Math.min(viewport.width - width - 130, viewport.width * 0.45));
-      rawY = Math.max(52, Math.min(viewport.height - height - 52, viewport.height * 0.34));
+      rawX = Math.max(24, Math.min(leftOrigin, viewport.width - width - 24));
+      rawY = Math.max(36, Math.min(safeBottom - height, topOrigin + cardHeight + 24));
       break;
     }
     case "products": {
-      rawX = Math.max(28, (viewport.width - width) * 0.34);
-      rawY = Math.max(28, (viewport.height - height) * 0.24);
+      rawX = Math.max(28, rightEdge - width - cascadeStepX * 2);
+      rawY = topOrigin;
       break;
     }
     case "weekly": {
-      rawX = Math.max(28, (viewport.width - width) * 0.46);
-      rawY = Math.max(36, (viewport.height - height) * 0.32);
+      rawX = Math.max(28, rightEdge - width - cascadeStepX);
+      rawY = Math.max(36, Math.min(safeBottom - height, topOrigin + cascadeStepY));
       break;
     }
     case "essays": {
-      rawX = Math.max(28, (viewport.width - width) * 0.56);
-      rawY = Math.max(44, (viewport.height - height) * 0.4);
+      rawX = Math.max(28, rightEdge - width);
+      rawY = Math.max(44, Math.min(safeBottom - height, topOrigin + cascadeStepY * 2));
       break;
     }
     case "about": {
@@ -274,10 +307,10 @@ function moveIdToStackTop(
 export function createInitialDesktopState(viewport?: Partial<DesktopViewport>): DesktopWmState {
   const vp = sanitizeViewport(viewport);
   const initialOrder: DesktopWindowId[] = [
+    "about",
     "products",
     "weekly",
     "essays",
-    "about",
     "finder",
     "card",
   ];
@@ -288,7 +321,7 @@ export function createInitialDesktopState(viewport?: Partial<DesktopViewport>): 
     const spec = WINDOW_SPECS[id];
     windows[id] = {
       id,
-      isOpen: id === "card" || id === "finder",
+      isOpen: DEFAULT_OPEN_WINDOW_IDS.has(id),
       isShaded: false,
       isZoomed: false,
       rect: computeDefaultWindowRect(id, vp),

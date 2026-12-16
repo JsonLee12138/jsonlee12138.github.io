@@ -241,25 +241,25 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
         reducedMotion: false,
         playedFlag: "1",
       }),
-    ).toEqual({ shouldPlay: false, reason: "already-played" });
+    ).toEqual({ shouldPlay: true, reason: null });
   });
 
-  it("transitions through IDLE -> DESK_STANDBY -> CURSOR_CLICK -> CRT_BOOT -> ZOOM_TO_OS -> DONE in 2900ms", () => {
+  it("transitions through IDLE -> DESK_STANDBY -> CURSOR_CLICK -> CRT_BOOT -> ZOOM_TO_OS -> DONE in 3510ms", () => {
     const totalMs =
       BOOT_TIMINGS.DESK_STANDBY_MS +
       BOOT_TIMINGS.CURSOR_CLICK_MS +
       BOOT_TIMINGS.CRT_BOOT_MS +
       BOOT_TIMINGS.ZOOM_TO_OS_MS;
-    expect(BOOT_TIMINGS.DESK_STANDBY_MS).toBe(300);
-    expect(BOOT_TIMINGS.CURSOR_CLICK_MS).toBe(700);
-    expect(BOOT_TIMINGS.CRT_BOOT_MS).toBe(1250);
-    expect(BOOT_TIMINGS.ZOOM_TO_OS_MS).toBe(650);
-    expect(totalMs).toBe(2900);
-    expect(BOOT_TIMINGS.TOTAL_MS).toBe(2900);
+    expect(BOOT_TIMINGS.DESK_STANDBY_MS).toBe(280);
+    expect(BOOT_TIMINGS.CURSOR_CLICK_MS).toBe(680);
+    expect(BOOT_TIMINGS.CRT_BOOT_MS).toBe(1400);
+    expect(BOOT_TIMINGS.ZOOM_TO_OS_MS).toBe(1150);
+    expect(totalMs).toBe(3510);
+    expect(BOOT_TIMINGS.TOTAL_MS).toBe(3510);
     expect(BOOT_TIMINGS.SKIP_FADE_MS).toBeLessThanOrEqual(140);
     expect(BOOT_PREPAINT_FAILSAFE_MS).toBe(2600);
-    expect(BOOT_FAILSAFE_MS).toBe(4500);
-    expect(BOOT_TIMINGS.FAILSAFE_MS).toBe(4500);
+    expect(BOOT_FAILSAFE_MS).toBe(6000);
+    expect(BOOT_TIMINGS.FAILSAFE_MS).toBe(6000);
 
     let state = INITIAL_BOOT_STATE;
     expect(state.phase).toBe("IDLE");
@@ -273,7 +273,7 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
       reducedMotion: false,
     });
     expect(isBootActive(state.phase)).toBe(true);
-    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(300);
+    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(280);
 
     // Re-entrancy guard ignores duplicate START while active
     const duplicateStart = reduceBootState(state, { type: "START", source: "replay" });
@@ -286,7 +286,7 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
       source: "initial",
       reducedMotion: false,
     });
-    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(700);
+    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(680);
 
     state = reduceBootState(state, { type: "ADVANCE" });
     expect(state).toEqual({
@@ -295,7 +295,7 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
       source: "initial",
       reducedMotion: false,
     });
-    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(1250);
+    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(1400);
 
     state = reduceBootState(state, { type: "ADVANCE" });
     expect(state).toEqual({
@@ -304,7 +304,7 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
       source: "initial",
       reducedMotion: false,
     });
-    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(650);
+    expect(getPhaseDurationMs(state.phase, state.skipping)).toBe(1150);
 
     state = reduceBootState(state, { type: "ADVANCE" });
     expect(state).toEqual({
@@ -457,7 +457,7 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
     expect(mockDoc.documentElement.dataset.theme).toBe("light");
   });
 
-  it("enforces zero-flash DOM commit handoff, 4500ms runtime failsafe, 2600ms BaseLayout lock, and clean OS pill markup", () => {
+  it("enforces zero-flash DOM commit handoff, 6000ms runtime failsafe, 2600ms BaseLayout lock, and clean OS pill markup", () => {
     const baseLayout = readFileSync(resolve(root, "src/layouts/BaseLayout.astro"), "utf8");
     const crtCss = readFileSync(resolve(root, "src/styles/crt.css"), "utf8");
     const overlayTsx = readFileSync(
@@ -469,14 +469,14 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
       "utf8",
     );
 
-    // BaseLayout inline 2600ms pre-paint safety lock remains untouched
+    // BaseLayout inline 2600ms pre-paint safety lock remains untouched, and sessionStorage no longer blocks refresh replay
     expect(baseLayout).toContain('import "../styles/crt.css"');
     expect(baseLayout).toContain("CrtBootOverlay");
     expect(baseLayout).toContain("ReplayBootButton");
     expect(baseLayout).toContain("navigator.webdriver");
     expect(baseLayout).toContain(CRAWLER_UA_REGEX.source);
     expect(baseLayout).toContain("(prefers-reduced-motion: reduce)");
-    expect(baseLayout).toContain('sessionStorage.getItem("blog:boot:played") === "1"');
+    expect(baseLayout).not.toContain('sessionStorage.getItem("blog:boot:played")');
     expect(baseLayout).toContain('document.documentElement.dataset.bootPending = "1"');
     expect(baseLayout).toContain("window.__blogBootFailsafe = window.setTimeout");
     expect(baseLayout).toContain("2600");
@@ -485,6 +485,9 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
       "delete swapEvent.newDocument.documentElement.dataset.bootPending",
     );
     expect(baseLayout).toContain("delete swapEvent.newDocument.documentElement.dataset.bootActive");
+    expect(baseLayout).toContain(
+      "delete swapEvent.newDocument.documentElement.dataset.bootRevealing",
+    );
     expect(baseLayout).not.toMatch(/main[^>]*display:\s*none/i);
 
     // crt.css matches #171610 studio backdrop, single-axis feathering, Happy Mac Platinum splash, var(--desktop-bg) zero-flash wash, and zero mirror artifacts
@@ -529,7 +532,7 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
 
     // Auto-skip on mount stays IDLE without writing sessionStorage or dispatching FINISH
     const autoSkipBlock = overlayTsx.match(
-      /if\s*\(shouldPlayBoot\(\)\)\s*\{[\s\S]*?\}\s*else\s*\{([\s\S]*?)\}/,
+      /if\s*\(!hasPlayedInDocumentLifecycle && shouldPlayBoot\(\)\)\s*\{[\s\S]*?\}\s*else\s*\{([\s\S]*?)\}/,
     );
     expect(autoSkipBlock).not.toBeNull();
     expect(autoSkipBlock?.[1]).toContain("clearBootPendingState()");

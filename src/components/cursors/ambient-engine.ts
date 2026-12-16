@@ -13,10 +13,14 @@ export const DESKTOP_AMBIENT_MIN = 5;
 export const DESKTOP_AMBIENT_MAX = 6;
 export const MOBILE_AMBIENT_TARGET = 3;
 export const AMBIENT_FADE_OUT_MS = 400;
-export const AMBIENT_MIN_DWELL_MS = 1_200;
-export const AMBIENT_MAX_DWELL_MS = 3_800;
-export const AMBIENT_MIN_MOVE_MS = 950;
-export const AMBIENT_MAX_MOVE_MS = 2_600;
+export const AMBIENT_MIN_DWELL_MS = 2_800;
+export const AMBIENT_MAX_DWELL_MS = 7_500;
+export const AMBIENT_MIN_MOVE_MS = 1_800;
+export const AMBIENT_MAX_MOVE_MS = 4_800;
+export const AMBIENT_USER_AVOID_RADIUS = 0.28;
+export const AMBIENT_USER_YIELD_RADIUS = 0.2;
+export const AMBIENT_USER_DIM_RADIUS = 0.16;
+export const AMBIENT_RETREAT_COOLDOWN_MS = 900;
 
 const AMBIENT_OS_HINTS: readonly OsFamily[] = ["Mac", "Win", "Linux", "Web", "iOS"];
 const MAX_STEP_TRANSITIONS = 8;
@@ -71,6 +75,7 @@ export interface AmbientContextInput {
   suppressed: boolean;
   realPeers: readonly Pick<PresencePeer, "style" | "color">[];
   self?: Pick<PresencePeer, "style" | "color"> | null;
+  userPointer?: CubicBezierPoint | null;
 }
 
 export interface AmbientCursorEngineOptions {
@@ -132,10 +137,23 @@ export function evaluateCubicBezier(segment: CubicBezierSegment, t: number): Cub
   };
 }
 
+function minSegmentDistanceToPoint(segment: CubicBezierSegment, point: CubicBezierPoint): number {
+  let minDist = Infinity;
+  for (const t of [0.25, 0.5, 0.75]) {
+    const pos = evaluateCubicBezier(segment, t);
+    const d = Math.hypot(pos.x - point.x, pos.y - point.y);
+    if (d < minDist) {
+      minDist = d;
+    }
+  }
+  return minDist;
+}
+
 export function buildNaturalBezierSegment(
   from: CubicBezierPoint,
   to: CubicBezierPoint,
   random: () => number,
+  avoidPoint?: CubicBezierPoint | null,
 ): CubicBezierSegment {
   const p0 = {
     x: clampRange(from.x, 0.02, 0.98),
@@ -157,21 +175,37 @@ export function buildNaturalBezierSegment(
   // Blend between gentle single-arc and subtle S-curve so motion never feels robotic.
   const sign2 = random() < 0.65 ? sign1 : -sign1;
 
-  const offset1 = sign1 * (0.14 + random() * 0.22) * scale;
-  const offset2 = sign2 * (0.1 + random() * 0.2) * scale;
+  const offset1Mag = (0.14 + random() * 0.22) * scale;
+  const offset2Mag = (0.1 + random() * 0.2) * scale;
   const along1 = 0.24 + random() * 0.14;
   const along2 = 0.62 + random() * 0.16;
 
-  const p1 = {
-    x: clampRange(p0.x + dx * along1 + nx * offset1, 0.02, 0.98),
-    y: clampRange(p0.y + dy * along1 + ny * offset1, 0.02, 0.98),
-  };
-  const p2 = {
-    x: clampRange(p0.x + dx * along2 + nx * offset2, 0.02, 0.98),
-    y: clampRange(p0.y + dy * along2 + ny * offset2, 0.02, 0.98),
-  };
+  const makeSegment = (s1: number, s2: number): CubicBezierSegment => ({
+    p0,
+    p1: {
+      x: clampRange(p0.x + dx * along1 + nx * (s1 * offset1Mag), 0.02, 0.98),
+      y: clampRange(p0.y + dy * along1 + ny * (s1 * offset1Mag), 0.02, 0.98),
+    },
+    p2: {
+      x: clampRange(p0.x + dx * along2 + nx * (s2 * offset2Mag), 0.02, 0.98),
+      y: clampRange(p0.y + dy * along2 + ny * (s2 * offset2Mag), 0.02, 0.98),
+    },
+    p3,
+  });
 
-  return { p0, p1, p2, p3 };
+  const primary = makeSegment(sign1, sign2);
+  if (!avoidPoint) {
+    return primary;
+  }
+
+  const primaryClearance = minSegmentDistanceToPoint(primary, avoidPoint);
+  if (primaryClearance >= AMBIENT_USER_AVOID_RADIUS) {
+    return primary;
+  }
+
+  const opposite = makeSegment(-sign1, -sign2);
+  const oppositeClearance = minSegmentDistanceToPoint(opposite, avoidPoint);
+  return oppositeClearance > primaryClearance ? opposite : primary;
 }
 
 export function collectPageCursorAnchors(route: string): AmbientAnchor[] {
@@ -256,6 +290,8 @@ export class AmbientCursorEngine {
   private cursors: AmbientCursorState[] = [];
   private pausedAt: number | null = null;
   private nextSeq = 0;
+  private userPointer: CubicBezierPoint | null = null;
+  private readonly lastRetreatAt = new Map<string, number>();
 
   constructor(options: AmbientCursorEngineOptions = {}) {
     this.now = options.now ?? defaultNow;
@@ -314,9 +350,21 @@ export class AmbientCursorEngine {
     this.anchors = this.collectAnchors(this.route);
   }
 
+  setUserPointer(point: CubicBezierPoint | null): void {
+    if (!point) {
+      this.userPointer = null;
+      return;
+    }
+    this.userPointer = {
+      x: clampNormalizedCoord(point.x),
+      y: clampNormalizedCoord(point.y),
+    };
+  }
+
   clear(): void {
     this.cursors = [];
     this.pausedAt = null;
+    this.lastRetreatAt.clear();
   }
 
   pause(currentNow = this.now()): void {
@@ -349,6 +397,9 @@ export class AmbientCursorEngine {
     this.route = nextRoute;
     this.isMobile = input.isMobile;
     this.suppressed = input.suppressed;
+    if (input.userPointer !== undefined) {
+      this.setUserPointer(input.userPointer);
+    }
 
     if (routeChanged || this.anchors.length === 0) {
       this.anchors = this.collectAnchors(this.route);
@@ -445,22 +496,77 @@ export class AmbientCursorEngine {
 
     const surviving: AmbientCursorState[] = [];
     for (const cursor of this.cursors) {
+      let baseOpacity = 1;
       if (cursor.fadingOut && cursor.fadeStartedAt !== null) {
         const fadeElapsed = Math.max(0, currentNow - cursor.fadeStartedAt);
         if (fadeElapsed >= this.fadeOutMs) {
+          this.lastRetreatAt.delete(cursor.sid);
           continue;
         }
-        cursor.opacity = clampRange(1 - fadeElapsed / this.fadeOutMs, 0, 1);
-      } else {
-        cursor.opacity = 1;
+        baseOpacity = clampRange(1 - fadeElapsed / this.fadeOutMs, 0, 1);
+      }
+
+      if (!cursor.fadingOut && this.userPointer) {
+        this.maybeYieldFromUserPointer(cursor, currentNow);
       }
 
       this.advanceCursorMotion(cursor, currentNow);
+
+      if (this.userPointer) {
+        const distToUser = Math.hypot(cursor.x - this.userPointer.x, cursor.y - this.userPointer.y);
+        if (distToUser < AMBIENT_USER_DIM_RADIUS) {
+          const dimFactor = clampRange(
+            0.25 + (distToUser / AMBIENT_USER_DIM_RADIUS) * 0.75,
+            0.25,
+            1,
+          );
+          cursor.opacity = Math.round(baseOpacity * dimFactor * 1000) / 1000;
+        } else {
+          cursor.opacity = baseOpacity;
+        }
+      } else {
+        cursor.opacity = baseOpacity;
+      }
+
       surviving.push(cursor);
     }
 
     this.cursors = surviving;
     return this.getCursors();
+  }
+
+  private maybeYieldFromUserPointer(cursor: AmbientCursorState, currentNow: number): void {
+    const pointer = this.userPointer;
+    if (!pointer) {
+      return;
+    }
+    const distToUser = Math.hypot(cursor.x - pointer.x, cursor.y - pointer.y);
+    const targetDistToUser = Math.hypot(
+      cursor.segment.p3.x - pointer.x,
+      cursor.segment.p3.y - pointer.y,
+    );
+    const shouldYield =
+      (cursor.phase === "dwelling" && distToUser < AMBIENT_USER_YIELD_RADIUS) ||
+      (cursor.phase === "moving" && targetDistToUser < AMBIENT_USER_YIELD_RADIUS);
+    if (!shouldYield) {
+      return;
+    }
+
+    const lastRetreat = this.lastRetreatAt.get(cursor.sid) ?? -Infinity;
+    if (currentNow - lastRetreat < AMBIENT_RETREAT_COOLDOWN_MS) {
+      return;
+    }
+
+    this.lastRetreatAt.set(cursor.sid, currentNow);
+    const from = { x: cursor.x, y: cursor.y };
+    const anchor = this.pickAnchor(cursor.section, true);
+    const target = this.pickWaypointInAnchor(anchor, from, true);
+    cursor.section = anchor.section;
+    cursor.route = this.route;
+    cursor.segment = buildNaturalBezierSegment(from, target, this.random, pointer);
+    cursor.phase = "moving";
+    cursor.phaseStartedAt = currentNow;
+    cursor.phaseDurationMs = this.pickMoveDurationMs(from, target);
   }
 
   private advanceCursorMotion(cursor: AmbientCursorState, currentNow: number): void {
@@ -489,10 +595,15 @@ export class AmbientCursorEngine {
       } else {
         const from = { x: cursor.x, y: cursor.y };
         const anchor = this.pickAnchor(cursor.section);
-        const target = this.pickWaypointInAnchor(anchor, from);
+        const stayLocal = anchor.section === cursor.section;
+        const target = this.pickWaypointInAnchor(
+          anchor,
+          from,
+          !stayLocal && Boolean(this.userPointer),
+        );
         cursor.section = anchor.section;
         cursor.route = this.route;
-        cursor.segment = buildNaturalBezierSegment(from, target, this.random);
+        cursor.segment = buildNaturalBezierSegment(from, target, this.random, this.userPointer);
         cursor.phase = "moving";
         cursor.phaseStartedAt = boundaryAt;
         cursor.phaseDurationMs = this.pickMoveDurationMs(from, target);
@@ -513,13 +624,15 @@ export class AmbientCursorEngine {
     const osHint = AMBIENT_OS_HINTS[seq % AMBIENT_OS_HINTS.length] ?? "Web";
     const name = generateAnonymousName(osHint, `ambient-${seq}-${Math.trunc(this.random() * 1e6)}`);
 
-    const anchor = this.anchors[seq % this.anchors.length] ?? this.pickAnchor();
-    const start = this.pickPointInBounds(anchor.bounds);
+    const anchor = this.userPointer
+      ? this.pickAnchor(undefined, true)
+      : (this.anchors[seq % this.anchors.length] ?? this.pickAnchor());
+    const start = this.pickPointAvoidingPointer(anchor.bounds, this.userPointer);
     const nextAnchor = this.pickAnchor(anchor.section);
     const target = this.pickWaypointInAnchor(nextAnchor, start);
-    const segment = buildNaturalBezierSegment(start, target, this.random);
+    const segment = buildNaturalBezierSegment(start, target, this.random, this.userPointer);
 
-    const startMoving = seq % 2 === 0;
+    const startMoving = seq % 3 === 0;
     if (startMoving) {
       const durationMs = this.pickMoveDurationMs(start, target);
       const staggerMs = Math.round(this.random() * 0.35 * durationMs);
@@ -565,17 +678,57 @@ export class AmbientCursorEngine {
     };
   }
 
-  private pickAnchor(preferDifferentFromSection?: string): AmbientAnchor {
+  private anchorDistanceToPointer(anchor: AmbientAnchor, pointer: CubicBezierPoint): number {
+    const cx = (anchor.bounds.xMin + anchor.bounds.xMax) / 2;
+    const cy = (anchor.bounds.yMin + anchor.bounds.yMax) / 2;
+    return Math.hypot(cx - pointer.x, cy - pointer.y);
+  }
+
+  private pickAnchor(preferDifferentFromSection?: string, retreating = false): AmbientAnchor {
     if (this.anchors.length === 0) {
       return { section: inferSectionFromRoute(this.route), bounds: SAFE_FALLBACK_BOUNDS };
     }
-    if (this.anchors.length > 1 && preferDifferentFromSection && this.random() < 0.7) {
-      const others = this.anchors.filter((a) => a.section !== preferDifferentFromSection);
-      if (others.length > 0) {
-        return others[Math.floor(this.random() * others.length) % others.length]!;
+
+    const pointer = this.userPointer;
+    let pool = this.anchors;
+
+    if (pointer) {
+      const ranked = [...this.anchors].sort(
+        (a, b) =>
+          this.anchorDistanceToPointer(b, pointer) - this.anchorDistanceToPointer(a, pointer),
+      );
+      const safeAnchors = ranked.filter(
+        (a) => this.anchorDistanceToPointer(a, pointer) >= AMBIENT_USER_AVOID_RADIUS,
+      );
+      if (safeAnchors.length > 0) {
+        pool = safeAnchors;
+      } else if (retreating) {
+        pool = [ranked[0]!];
       }
     }
-    return this.anchors[Math.floor(this.random() * this.anchors.length) % this.anchors.length]!;
+
+    const currentAnchor = preferDifferentFromSection
+      ? this.anchors.find((a) => a.section === preferDifferentFromSection)
+      : undefined;
+    const currentNearPointer = Boolean(
+      pointer &&
+      currentAnchor &&
+      this.anchorDistanceToPointer(currentAnchor, pointer) < AMBIENT_USER_AVOID_RADIUS,
+    );
+
+    if (pool.length > 1 && preferDifferentFromSection) {
+      const switchChance = retreating || currentNearPointer ? 0.9 : 0.45;
+      if (this.random() < switchChance) {
+        const others = pool.filter((a) => a.section !== preferDifferentFromSection);
+        if (others.length > 0) {
+          return others[Math.floor(this.random() * others.length) % others.length]!;
+        }
+      } else if (!currentNearPointer && currentAnchor && pool.includes(currentAnchor)) {
+        return currentAnchor;
+      }
+    }
+
+    return pool[Math.floor(this.random() * pool.length) % pool.length]!;
   }
 
   private pickPointInBounds(bounds: AmbientBounds): CubicBezierPoint {
@@ -587,15 +740,66 @@ export class AmbientCursorEngine {
     };
   }
 
-  private pickWaypointInAnchor(anchor: AmbientAnchor, from: CubicBezierPoint): CubicBezierPoint {
-    let best = this.pickPointInBounds(anchor.bounds);
-    let bestDist = Math.hypot(best.x - from.x, best.y - from.y);
-    for (let attempt = 0; attempt < 4 && bestDist < 0.08; attempt += 1) {
-      const candidate = this.pickPointInBounds(anchor.bounds);
-      const dist = Math.hypot(candidate.x - from.x, candidate.y - from.y);
-      if (dist > bestDist) {
+  private pickPointAvoidingPointer(
+    bounds: AmbientBounds,
+    pointer: CubicBezierPoint | null,
+  ): CubicBezierPoint {
+    const first = this.pickPointInBounds(bounds);
+    if (!pointer) {
+      return first;
+    }
+    let best = first;
+    let bestClearance = Math.hypot(first.x - pointer.x, first.y - pointer.y);
+    for (let attempt = 0; attempt < 7; attempt += 1) {
+      if (bestClearance >= AMBIENT_USER_AVOID_RADIUS) {
+        break;
+      }
+      const candidate = this.pickPointInBounds(bounds);
+      const clearance = Math.hypot(candidate.x - pointer.x, candidate.y - pointer.y);
+      if (clearance > bestClearance) {
         best = candidate;
-        bestDist = dist;
+        bestClearance = clearance;
+      }
+    }
+    return best;
+  }
+
+  private pickWaypointInAnchor(
+    anchor: AmbientAnchor,
+    from: CubicBezierPoint,
+    retreating = false,
+  ): CubicBezierPoint {
+    const pointer = this.userPointer;
+    const candidates: CubicBezierPoint[] = [];
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      candidates.push(this.pickPointInBounds(anchor.bounds));
+    }
+    if (retreating && pointer) {
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        candidates.push(this.pickPointInBounds(SAFE_FALLBACK_BOUNDS));
+      }
+    }
+
+    const scoreCandidate = (pt: CubicBezierPoint): number => {
+      const stepDist = Math.hypot(pt.x - from.x, pt.y - from.y);
+      const pointerDist = pointer ? Math.hypot(pt.x - pointer.x, pt.y - pointer.y) : 1;
+      const pointerPenalty =
+        pointer && pointerDist < AMBIENT_USER_AVOID_RADIUS ? -10 + pointerDist : 0;
+      const tinyPenalty = stepDist < 0.06 ? -2 + stepDist : 0;
+      // Gently favor local 0.06..0.24 browsing steps when not retreating from pointer
+      const localBonus = !retreating && stepDist >= 0.06 && stepDist <= 0.24 ? 0.5 : 0;
+      return pointerPenalty + tinyPenalty + localBonus + Math.min(pointerDist, 0.5);
+    };
+
+    let best = candidates[0]!;
+    let bestScore = scoreCandidate(best);
+    for (let i = 1; i < candidates.length; i += 1) {
+      const candidate = candidates[i]!;
+      const score = scoreCandidate(candidate);
+      if (score > bestScore) {
+        best = candidate;
+        bestScore = score;
       }
     }
     return best;
@@ -607,7 +811,7 @@ export class AmbientCursorEngine {
 
   private pickMoveDurationMs(from: CubicBezierPoint, to: CubicBezierPoint): number {
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    const raw = 900 + dist * 1_650 + this.random() * 450;
+    const raw = 1_600 + dist * 3_400 + this.random() * 900;
     return Math.round(clampRange(raw, AMBIENT_MIN_MOVE_MS, AMBIENT_MAX_MOVE_MS));
   }
 }

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import { PhaseStatusBadge } from "../../components/PhaseStatusBadge";
+import ProductExternalLinks from "../../components/products/ProductExternalLinks.astro";
 import { ProductVisualStage } from "../../components/visual/ProductVisualStage";
 import { createTranslator, localePath } from "../../i18n";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -154,25 +155,13 @@ const products = filterProducts(allProducts, { locale });
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
                   <a
                     href={detailHref}
-                    class="mac-btn mac-btn-primary font-mono text-xs font-semibold"
+                    class="mac-btn mac-btn-primary ml-0.5 min-h-[30px] px-3 py-1 font-mono text-xs font-semibold whitespace-nowrap no-underline"
                   >
                     <span>{t("products.list.viewDetail")}</span>
                     <span aria-hidden="true">→</span>
                   </a>
 
-                  <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-                    {externalLinks.map((link) => (
-                      <a
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="mac-btn font-mono text-[11px] text-ink-secondary hover:text-ink"
-                      >
-                        <span>{link.label}</span>
-                        <span aria-hidden="true">↗</span>
-                      </a>
-                    ))}
-                  </div>
+                  <ProductExternalLinks links={externalLinks} variant="compact" />
                 </div>
               </div>
             </div>

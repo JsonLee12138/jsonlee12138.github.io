@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
 import { PhaseStatusBadge } from "../../../components/PhaseStatusBadge";
+import ProductExternalLinks from "../../../components/products/ProductExternalLinks.astro";
 import { ProductVisualStage } from "../../../components/visual/ProductVisualStage";
 import { createTranslator, localePath } from "../../../i18n";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
@@ -158,19 +159,7 @@ const externalLinks = buildProductExternalLinks(t, product.data.links);
                 <h2 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
                   {t("products.detail.linksHeading")}
                 </h2>
-                <div class="flex flex-col gap-2.5">
-                  {externalLinks.map((link) => (
-                    <a
-                      href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="mac-btn justify-between px-3.5 py-2 font-mono text-xs text-ink"
-                    >
-                      <span>{link.label}</span>
-                      <span aria-hidden="true">↗</span>
-                    </a>
-                  ))}
-                </div>
+                <ProductExternalLinks links={externalLinks} variant="sidebar" />
               </div>
             )
           }

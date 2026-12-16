@@ -163,14 +163,12 @@ export const DEFAULT_OWNER_ITEMS: readonly BusinessCardItem[] = [
     hint: "@json_lee12138",
   },
   {
-    id: "owner-site-qr",
-    icon: "custom",
-    label: "JsonOS",
-    labelKey: "card.owner.siteQrLabel",
-    action: "qr",
-    handle: "https://jsonlee12138.com",
-    url: "https://jsonlee12138.com",
-    hintKey: "card.owner.siteQrHint",
+    id: "owner-discord",
+    icon: "discord",
+    label: "Discord",
+    action: "link",
+    url: "https://discord.com/invite/666U6JTCQY",
+    hint: "Discord",
   },
 ];
 

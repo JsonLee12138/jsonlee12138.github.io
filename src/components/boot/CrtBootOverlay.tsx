@@ -87,6 +87,7 @@ const AUTO_CURSOR_STYLE: CSSProperties = {
 };
 
 let studioPhotoDecoded = false;
+let hasPlayedInDocumentLifecycle = false;
 
 export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
   const t = createIslandTranslator(messages);
@@ -132,8 +133,10 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
 
       if (typeof document !== "undefined") {
         document.documentElement.dataset.bootActive = "1";
+        delete document.documentElement.dataset.bootRevealing;
       }
 
+      hasPlayedInDocumentLifecycle = true;
       const reducedMotion = Boolean(readBrowserBootEnvironment().reducedMotion);
       dispatch({ type: "START", source, reducedMotion });
     },
@@ -143,6 +146,9 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
   const triggerSkip = useCallback(() => {
     if (!isBootActive(stateRef.current.phase) || stateRef.current.skipping) {
       return;
+    }
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.bootRevealing = "1";
     }
     markBootPlayed();
     clearBootPendingState();
@@ -167,7 +173,7 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
 
   // Initial eligibility check & global replay event listener
   useEffect(() => {
-    if (shouldPlayBoot()) {
+    if (!hasPlayedInDocumentLifecycle && shouldPlayBoot()) {
       startSequence("initial");
     } else {
       // Auto-skip remains IDLE and never writes sessionStorage
@@ -187,6 +193,7 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
       }
       clearBootPendingState();
       delete document.documentElement.dataset.bootActive;
+      delete document.documentElement.dataset.bootRevealing;
     };
   }, [startSequence]);
 
@@ -248,6 +255,7 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
 
     if (state.phase === "DONE") {
       delete document.documentElement.dataset.bootActive;
+      delete document.documentElement.dataset.bootRevealing;
       clearBootPendingState();
       markBootPlayed();
 
@@ -260,6 +268,7 @@ export function CrtBootOverlay({ messages }: CrtBootOverlayProps) {
     }
 
     if (state.phase === "ZOOM_TO_OS" || state.skipping) {
+      document.documentElement.dataset.bootRevealing = "1";
       markBootPlayed();
     }
 

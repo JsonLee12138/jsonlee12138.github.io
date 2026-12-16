@@ -85,28 +85,34 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
         </p>
 
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-          <div
-            role="group"
-            aria-label={t("editorial.filter.label")}
-            class="inline-flex items-center gap-1.5"
-          >
-            <button
-              type="button"
-              data-editorial-filter="current"
-              aria-pressed="true"
-              class="mac-btn font-mono text-xs font-semibold text-ink"
-            >
-              {t("editorial.filter.currentLocaleOnly")}
-            </button>
-            <button
-              type="button"
-              data-editorial-filter="all"
-              aria-pressed="false"
-              class="mac-btn font-mono text-xs text-ink-secondary"
-            >
-              {t("editorial.filter.allLanguages")}
-            </button>
-          </div>
+          {
+            items.length > 0 ? (
+              <div
+                role="group"
+                aria-label={t("editorial.filter.label")}
+                class="inline-flex items-center gap-1.5"
+              >
+                <button
+                  type="button"
+                  data-editorial-filter="current"
+                  aria-pressed="true"
+                  class="mac-btn font-mono text-xs font-semibold text-ink"
+                >
+                  {t("editorial.filter.currentLocaleOnly")}
+                </button>
+                <button
+                  type="button"
+                  data-editorial-filter="all"
+                  aria-pressed="false"
+                  class="mac-btn font-mono text-xs text-ink-secondary"
+                >
+                  {t("editorial.filter.allLanguages")}
+                </button>
+              </div>
+            ) : (
+              <span class="font-mono text-xs text-ink-muted">RSS · /weekly/rss.xml</span>
+            )
+          }
 
           <a
             href={WEEKLY_GITHUB_SUBMIT_URL}
@@ -131,24 +137,43 @@ const nativeCount = items.filter((item) => item.isNativeLocale).length;
       data-focused="true"
     >
       <div class="mac-window-body !overflow-visible p-8 text-center space-y-4">
-        <p class="font-display text-2xl text-ink">{t("editorial.empty.title")}</p>
+        <p class="font-display text-2xl text-ink">
+          {items.length === 0 ? t("editorial.empty.comingSoonTitle") : t("editorial.empty.title")}
+        </p>
         <p class="mx-auto max-w-lg font-editorial text-base text-ink-secondary">
-          {t("editorial.empty.description")}
+          {
+            items.length === 0
+              ? t("editorial.empty.comingSoonDescription")
+              : t("editorial.empty.description")
+          }
         </p>
         <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <button
-            type="button"
-            data-editorial-filter="all"
-            class="mac-btn mac-btn-primary font-mono text-xs font-semibold"
-          >
-            {t("editorial.empty.showAll")}
-          </button>
-          <a
-            href="/zh/weekly"
-            class="mac-btn font-mono text-xs text-ink-secondary hover:text-ink"
-          >
-            {t("editorial.empty.browseCounterpart")}
-          </a>
+          {
+            items.length > 0 ? (
+              <>
+                <button
+                  type="button"
+                  data-editorial-filter="all"
+                  class="mac-btn mac-btn-primary font-mono text-xs font-semibold"
+                >
+                  {t("editorial.empty.showAll")}
+                </button>
+                <a
+                  href="/zh/weekly"
+                  class="mac-btn font-mono text-xs text-ink-secondary hover:text-ink"
+                >
+                  {t("editorial.empty.browseCounterpart")}
+                </a>
+              </>
+            ) : (
+              <a
+                href="/weekly/rss.xml"
+                class="mac-btn mac-btn-primary font-mono text-xs font-semibold"
+              >
+                {t("editorial.rss.subscribeRss")}
+              </a>
+            )
+          }
         </div>
       </div>
     </div>

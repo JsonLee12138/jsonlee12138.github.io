@@ -14,7 +14,14 @@
     "hideOthers": "隐藏他人光标",
     "hideOthersHint": "立即停绘他人光标并停止动画循环",
     "reducedMotionHint": "系统已开启减弱动态效果",
-    "previewLabel": "实时预览"
+    "previewLabel": "实时预览",
+    "guestBadge": "访客",
+    "nameSaved": "已保存",
+    "nameSaveError": "暂时无法保存昵称",
+    "accountLabel": "身份档案",
+    "signedInVia": "已通过 GitHub 登录",
+    "signInGithub": "使用 GitHub 登录",
+    "signOut": "退出登录"
   },
   "styles": {
     "arrow": "锐矢",

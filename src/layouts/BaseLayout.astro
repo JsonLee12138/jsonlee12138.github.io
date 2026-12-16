@@ -28,6 +28,7 @@ import {
   type Locale,
   type SiteSection,
 } from "../i18n";
+import { LOCALE_STORAGE_KEY } from "../i18n/locale-pref";
 
 interface Props {
   locale: Locale;
@@ -203,9 +204,68 @@ const mainClasses = desktopMode
 
     <ClientRouter />
 
+    {
+      locale === "en" && hasTargetTranslation && (
+        <script
+          is:inline
+          define:vars={{
+            supportedLocales: LOCALES,
+            zhRedirectHref: switchTarget.href,
+            localeStorageKey: LOCALE_STORAGE_KEY,
+          }}
+        >
+          (function () {
+            try {
+              if (navigator.webdriver) return;
+              if (
+                /bot|crawl|spider|slurp|bingpreview|mediapartners|lighthouse|headlesschrome|pagespeed|gtmetrix/i.test(
+                  navigator.userAgent || "",
+                )
+              ) {
+                return;
+              }
+
+              var saved = localStorage.getItem(localeStorageKey);
+              if (saved === "en") return;
+
+              var target = null;
+              if (saved && supportedLocales.indexOf(saved) !== -1) {
+                target = saved;
+              } else {
+                var langs =
+                  Array.isArray(navigator.languages) && navigator.languages.length
+                    ? navigator.languages
+                    : navigator.language
+                      ? [navigator.language]
+                      : [];
+                for (var i = 0; i < langs.length; i += 1) {
+                  var primary = String(langs[i] || "")
+                    .toLowerCase()
+                    .split(/[-_]/)[0];
+                  if (supportedLocales.indexOf(primary) !== -1) {
+                    target = primary;
+                    break;
+                  }
+                }
+              }
+
+              if (target === "zh" && zhRedirectHref) {
+                window.__blogLocaleRedirecting = true;
+                window.location.replace(
+                  zhRedirectHref + window.location.search + window.location.hash,
+                );
+              }
+            } catch {}
+          })();
+        </script>
+      )
+    }
+
     <script is:inline>
       (function () {
         try {
+          if (window.__blogLocaleRedirecting) return;
+
           var saved = localStorage.getItem("blog:theme");
           var theme = saved === "dark" ? "dark" : "light";
           if (document.documentElement.dataset.theme !== theme) {
@@ -234,8 +294,7 @@ const mainClasses = desktopMode
               navigator.userAgent || "",
             ) ||
             (typeof window.matchMedia === "function" &&
-              window.matchMedia("(prefers-reduced-motion: reduce)").matches) ||
-            sessionStorage.getItem("blog:boot:played") === "1";
+              window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
           if (!skip) {
             document.documentElement.dataset.bootPending = "1";
@@ -266,6 +325,7 @@ const mainClasses = desktopMode
       navItems={navItems}
       currentSectionLabel={currentSectionLabel}
       switchHref={switchTarget.href}
+      switchLocale={switchLocale}
       switchAriaLabel={switchAriaLabel}
       statusMessages={statusMessages}
       commonMessages={commonMessages}
@@ -370,9 +430,14 @@ const mainClasses = desktopMode
       messagesByLocale={cursorMessagesByLocale}
       initialLocale={locale}
     />
-    <CrtBootOverlay client:load messages={commonMessages} />
+    <CrtBootOverlay
+      client:load
+      transition:persist="crt-boot-overlay"
+      messages={commonMessages}
+    />
 
     <script>
+      import { LOCALE_STORAGE_KEY } from "../i18n/locale-pref";
       import {
         DESKTOP_PATTERN_STORAGE_KEY,
         applyDesktopPattern,
@@ -449,6 +514,7 @@ const mainClasses = desktopMode
           swapEvent.newDocument.documentElement.dataset.desktopPattern = currentPattern;
           delete swapEvent.newDocument.documentElement.dataset.bootPending;
           delete swapEvent.newDocument.documentElement.dataset.bootActive;
+          delete swapEvent.newDocument.documentElement.dataset.bootRevealing;
           const meta = swapEvent.newDocument.querySelector('meta[name="theme-color"]');
           if (meta) {
             meta.setAttribute("content", getThemeColor(currentTheme));
@@ -484,6 +550,19 @@ const mainClasses = desktopMode
         document.addEventListener("click", (event) => {
           const target = event.target as Element | null;
           if (!target) return;
+
+          const localeLink = target.closest<HTMLAnchorElement>("a[data-locale-choice]");
+          if (localeLink) {
+            const nextLocale = localeLink.dataset.localeChoice;
+            if (nextLocale === "en" || nextLocale === "zh") {
+              try {
+                localStorage.setItem(LOCALE_STORAGE_KEY, nextLocale);
+              } catch {
+                // ignore storage errors
+              }
+            }
+            return;
+          }
 
           const themeBtn = target.closest<HTMLButtonElement>("[data-theme-toggle]");
           if (themeBtn) {

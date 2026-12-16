@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Locale, MessageKey } from "../../i18n";
 import { createIslandTranslator } from "../../i18n/react";
-import { getCursorAccentColor, type PresencePeer } from "../../lib/presence/protocol";
+import {
+  clampNormalizedCoord,
+  getCursorAccentColor,
+  type PresencePeer,
+} from "../../lib/presence/protocol";
 import {
   AmbientCursorEngine,
   type AmbientCursorEngineOptions,
@@ -31,6 +35,7 @@ const SERVER_SNAPSHOT: PresenceSnapshot = {
   pref: {},
   hidden: false,
   authUser: null,
+  authMeta: null,
 };
 
 const subscribePresence = (listener: () => void) => getPresenceClient().subscribe(listener);
@@ -224,6 +229,10 @@ export class CursorFrameCoordinator {
 
   setBounds(bounds: ContentBounds): void {
     this.bounds = bounds;
+  }
+
+  setUserPointer(point: { x: number; y: number } | null): void {
+    this.ambientEngine.setUserPointer(point);
   }
 
   onPeerMove(sid: string, x: number, y: number): void {
@@ -516,8 +525,20 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
     const onVisibility = () => {
       setIsPageHidden(readIsPageHidden());
     };
+    const onPointerMove = (event: PointerEvent) => {
+      const bounds = boundsRef.current ?? getMainContentBounds();
+      boundsRef.current = bounds;
+      const normX = clampNormalizedCoord((event.clientX - bounds.left) / Math.max(bounds.width, 1));
+      const normY = clampNormalizedCoord(event.clientY / Math.max(bounds.height, 1));
+      coordinatorRef.current?.setUserPointer({ x: normX, y: normY });
+    };
+    const onPointerLeave = () => {
+      coordinatorRef.current?.setUserPointer(null);
+    };
 
     window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerleave", onPointerLeave);
     document.addEventListener("astro:page-load", onPageLoad);
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -525,6 +546,8 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
       observer.disconnect();
       media?.removeEventListener("change", onMediaChange);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("astro:page-load", onPageLoad);
       document.removeEventListener("visibilitychange", onVisibility);
     };
@@ -707,12 +730,15 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
         self={snapshot.self}
         pref={snapshot.pref}
         authUser={snapshot.authUser}
+        authMeta={snapshot.authMeta ?? null}
         onlineCount={snapshot.onlineCount}
         currentRoute={snapshot.currentRoute}
         currentSection={snapshot.currentSection}
         hiddenByUser={hiddenByUser}
         reducedMotion={reducedMotion}
         onUpdatePref={(next) => client.updatePref(next)}
+        onUpdateAuthName={(displayName) => client.updateAuthDisplayName(displayName)}
+        onAuthSignOut={() => client.syncAuthState(null)}
         onToggleHidden={(hidden) => client.setHidden(hidden)}
       />
     </>

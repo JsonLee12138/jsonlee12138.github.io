@@ -9,7 +9,10 @@
     "preview": "wrangler dev",
     "check": "astro check && vp check && x18n check",
     "test": "vitest run",
-    "verify": "astro check && vp check && x18n check && vitest run && vp run build"
+    "verify": "astro check && vp check && x18n check && vitest run && vp run build",
+    "new:weekly": "node scripts/new-content.mjs weekly",
+    "new:essay": "node scripts/new-content.mjs essay",
+    "translate:content": "node scripts/translate-content.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
@@ -20,9 +23,18 @@
     "@fontsource/inter": "^5.3.0",
     "@fontsource/maple-mono": "^5.3.0",
     "@fontsource/newsreader": "^5.3.0",
+    "@lexical/code": "^0.54.0",
+    "@lexical/link": "^0.54.0",
+    "@lexical/list": "^0.54.0",
+    "@lexical/markdown": "^0.54.0",
+    "@lexical/react": "^0.54.0",
+    "@lexical/rich-text": "^0.54.0",
+    "@lexical/selection": "^0.54.0",
+    "@lexical/utils": "^0.54.0",
     "@unocss/astro": "^66.13.0",
     "@unocss/reset": "^66.13.0",
     "astro": "^7.4.14",
+    "lexical": "^0.54.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "unocss": "^66.13.0"

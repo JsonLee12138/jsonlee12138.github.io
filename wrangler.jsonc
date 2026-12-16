@@ -11,12 +11,29 @@
   },
   "vars": {
     "SITE_ORIGIN": "https://jsonlee12138.com",
-    "MODERATION_PROVIDER": "openai_compatible",
+    "MODERATION_PROVIDER": "workers_ai",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGqWjLjmWnb3_koJ",
     "DIGEST_CRON_ENABLED": "false",
   },
   "triggers": {
     "crons": ["*/15 * * * *", "0 1 * * *"],
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jsonlee-blog-db",
+      "database_id": "6747db42-673a-405b-affd-8b8c3c987303",
+    },
+  ],
+  "ai": {
+    "binding": "AI",
+  },
+  "routes": [
+    {
+      "pattern": "jsonlee12138.com",
+      "custom_domain": true,
+    },
+  ],
   "durable_objects": {
     "bindings": [
       {

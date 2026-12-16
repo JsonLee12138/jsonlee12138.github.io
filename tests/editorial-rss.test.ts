@@ -5,6 +5,7 @@ import enEditorial from "../src/locales/en/editorial.json";
 import enHome from "../src/locales/en/home.json";
 import zhEditorial from "../src/locales/zh/editorial.json";
 import zhHome from "../src/locales/zh/home.json";
+import { deriveCounterpartPath, ensureTranslationKey } from "../scripts/translate-content.mjs";
 import {
   buildEditorialDetailRoutes,
   buildRssFeedForRoute,
@@ -211,11 +212,86 @@ describe("editorial schemas, bilingual fallback, reading time, and 5-route RSS",
     const weekly = loadWeeklyFixtures();
     const essays = loadEssayFixtures();
 
-    expect(weekly.some((entry) => entry.data.draft === true)).toBe(true);
-    expect(essays.some((entry) => entry.data.draft === true)).toBe(true);
+    expect(weekly).toHaveLength(0);
+    expect(essays.map((entry) => entry.id)).toEqual([
+      "hello-jsonlee12138-zh",
+      "hello-jsonlee12138",
+    ]);
 
-    const publishedWeekly = filterPublishedEntries(weekly);
-    const publishedEssays = filterPublishedEntries(essays);
+    const syntheticWeekly: WeeklyEntryLike[] = [
+      {
+        id: "001-everyday-ai-tools",
+        data: {
+          issueNumber: 1,
+          title: "Everyday AI #01",
+          description: "Practical tools.",
+          locale: "en",
+          translationKey: "weekly-001",
+          publishedAt: "2026-12-01",
+          tags: ["everyday-ai"],
+          picks: [],
+          draft: false,
+        },
+      },
+      {
+        id: "001-everyday-ai-tools-zh",
+        data: {
+          issueNumber: 1,
+          title: "日常 AI 好物 #01",
+          description: "实用工具。",
+          locale: "zh",
+          translationKey: "weekly-001",
+          publishedAt: "2026-12-01",
+          tags: ["everyday-ai"],
+          picks: [],
+          draft: false,
+        },
+      },
+      {
+        id: "002-calm-local-workflows",
+        data: {
+          issueNumber: 2,
+          title: "本地工作流 #02",
+          description: "中文专栏。",
+          locale: "zh",
+          publishedAt: "2026-12-02",
+          tags: ["workflow"],
+          picks: [],
+          draft: false,
+        },
+      },
+      {
+        id: "003-draft-upcoming-picks",
+        data: {
+          issueNumber: 3,
+          title: "DRAFT-SECRET Weekly #03",
+          description: "Secret draft",
+          locale: "en",
+          publishedAt: "2026-12-03",
+          tags: [],
+          picks: [],
+          draft: true,
+        },
+      },
+    ];
+    const syntheticEssays: EssayEntryLike[] = [
+      ...essays,
+      {
+        id: "draft-architecture-notes",
+        body: "Draft note",
+        data: {
+          title: "DRAFT-SECRET Notes",
+          description: "Hidden",
+          locale: "en",
+          publishedAt: "2026-12-03",
+          tags: [],
+          draft: true,
+        },
+      },
+    ];
+
+    const publishedWeekly = filterPublishedEntries(syntheticWeekly);
+    const publishedEssays = filterPublishedEntries(syntheticEssays);
 
     expect(publishedWeekly.every((entry) => entry.data.draft !== true)).toBe(true);
     expect(publishedEssays.every((entry) => entry.data.draft !== true)).toBe(true);
@@ -227,7 +303,62 @@ describe("editorial schemas, bilingual fallback, reading time, and 5-route RSS",
   });
 
   it("resolves paired bilingual articles and monolingual fallback detail routes without 404s", () => {
-    const weekly = loadWeeklyFixtures();
+    const weekly: WeeklyEntryLike[] = [
+      {
+        id: "001-everyday-ai-tools",
+        data: {
+          issueNumber: 1,
+          title: "Everyday AI #01",
+          description: "Practical tools.",
+          locale: "en",
+          translationKey: "weekly-001",
+          publishedAt: "2026-12-01",
+          tags: ["everyday-ai"],
+          picks: [],
+          draft: false,
+        },
+      },
+      {
+        id: "001-everyday-ai-tools-zh",
+        data: {
+          issueNumber: 1,
+          title: "日常 AI 好物 #01",
+          description: "实用工具。",
+          locale: "zh",
+          translationKey: "weekly-001",
+          publishedAt: "2026-12-01",
+          tags: ["everyday-ai"],
+          picks: [],
+          draft: false,
+        },
+      },
+      {
+        id: "002-calm-local-workflows",
+        data: {
+          issueNumber: 2,
+          title: "本地工作流 #02",
+          description: "中文专栏。",
+          locale: "zh",
+          publishedAt: "2026-12-02",
+          tags: ["workflow"],
+          picks: [],
+          draft: false,
+        },
+      },
+      {
+        id: "003-draft-upcoming-picks",
+        data: {
+          issueNumber: 3,
+          title: "DRAFT-SECRET Weekly #03",
+          description: "Secret draft",
+          locale: "en",
+          publishedAt: "2026-12-03",
+          tags: [],
+          picks: [],
+          draft: true,
+        },
+      },
+    ];
     const enRoutes = buildEditorialDetailRoutes("weekly", "en", weekly);
     const zhRoutes = buildEditorialDetailRoutes("weekly", "zh", weekly);
 
@@ -260,6 +391,27 @@ describe("editorial schemas, bilingual fallback, reading time, and 5-route RSS",
     // Draft Weekly #03 must not generate routes in either locale
     expect(enRoutes.some((r) => r.slug === "003-draft-upcoming-picks")).toBe(false);
     expect(zhRoutes.some((r) => r.slug === "003-draft-upcoming-picks")).toBe(false);
+
+    // Real repository bilingual intro essay pair resolves cleanly in both locales
+    const repoEssays = loadEssayFixtures();
+    const enEssayRoutes = buildEditorialDetailRoutes("essays", "en", repoEssays);
+    const zhEssayRoutes = buildEditorialDetailRoutes("essays", "zh", repoEssays);
+    expect(enEssayRoutes.find((r) => r.slug === "hello-jsonlee12138")?.switchContext).toEqual({
+      section: "essays",
+      alternatePaths: {
+        en: "/essays/hello-jsonlee12138",
+        zh: "/zh/essays/hello-jsonlee12138-zh",
+      },
+      hasTargetTranslation: true,
+    });
+    expect(zhEssayRoutes.find((r) => r.slug === "hello-jsonlee12138-zh")?.switchContext).toEqual({
+      section: "essays",
+      alternatePaths: {
+        en: "/essays/hello-jsonlee12138",
+        zh: "/zh/essays/hello-jsonlee12138-zh",
+      },
+      hasTargetTranslation: true,
+    });
   });
 
   it("estimates reading time for English, Chinese, and overrides accurately", () => {
@@ -303,8 +455,76 @@ describe("editorial schemas, bilingual fallback, reading time, and 5-route RSS",
   });
 
   it("builds all 5 RSS 2.0 routes with correct filtering, descending order, and zero draft leaks", async () => {
-    const weekly = loadWeeklyFixtures();
-    const essays = loadEssayFixtures();
+    const realWeekly = loadWeeklyFixtures();
+    const realEssays = loadEssayFixtures();
+
+    // Real repository feeds succeed cleanly even while weekly is empty
+    const realSiteXml = buildRssFeedForRoute({
+      route: "site",
+      siteUrl: "https://jsonlee12138.com",
+      weeklyEntries: realWeekly,
+      essayEntries: realEssays,
+    });
+    expect(realSiteXml).toContain("/essays/hello-jsonlee12138");
+
+    const weekly: WeeklyEntryLike[] = [
+      {
+        id: "001-everyday-ai-tools",
+        data: {
+          issueNumber: 1,
+          title: "Everyday AI #01",
+          description: "Practical tools.",
+          locale: "en",
+          translationKey: "weekly-001",
+          publishedAt: "2026-12-01",
+          tags: ["everyday-ai"],
+          picks: [],
+          draft: false,
+        },
+      },
+      {
+        id: "001-everyday-ai-tools-zh",
+        data: {
+          issueNumber: 1,
+          title: "日常 AI 好物 #01",
+          description: "实用工具。",
+          locale: "zh",
+          translationKey: "weekly-001",
+          publishedAt: "2026-12-01",
+          tags: ["everyday-ai"],
+          picks: [],
+          draft: false,
+        },
+      },
+      {
+        id: "003-draft-upcoming-picks",
+        data: {
+          issueNumber: 3,
+          title: "DRAFT-SECRET Weekly #03",
+          description: "Secret draft",
+          locale: "en",
+          publishedAt: "2026-12-03",
+          tags: [],
+          picks: [],
+          draft: true,
+        },
+      },
+    ];
+    const essays: EssayEntryLike[] = [
+      ...realEssays,
+      {
+        id: "draft-architecture-notes",
+        body: "Draft note",
+        data: {
+          title: "DRAFT-SECRET Notes",
+          description: "Hidden",
+          locale: "en",
+          publishedAt: "2026-12-03",
+          tags: [],
+          draft: true,
+        },
+      },
+    ];
 
     const siteItems = collectRssFeedItems({ weeklyEntries: weekly, essayEntries: essays });
     const timestamps = siteItems.map((i) => Date.parse(i.publishedAt));
@@ -462,5 +682,20 @@ describe("editorial schemas, bilingual fallback, reading time, and 5-route RSS",
     const redirects = readFileSync(redirectsPath, "utf8");
     expect(redirects).not.toContain("/en/*");
     expect(redirects).not.toContain("/en/rss.xml");
+  });
+
+  it("derives paired multilingual file paths and backfills translationKey cleanly", () => {
+    expect(deriveCounterpartPath("/repo/src/content/weekly/001-picks-zh.mdx", "zh")).toBe(
+      "/repo/src/content/weekly/001-picks.mdx",
+    );
+    expect(deriveCounterpartPath("/repo/src/content/essays/notes.mdx", "en")).toBe(
+      "/repo/src/content/essays/notes-zh.mdx",
+    );
+
+    const single = '---\ntitle: "Demo"\nlocale: zh\n---\n\n正文。\n';
+    const backfilled = ensureTranslationKey(single, "demo-note");
+    expect(backfilled.changed).toBe(true);
+    expect(backfilled.translationKey).toBe("demo-note");
+    expect(backfilled.updatedMdx).toContain('translationKey: "demo-note"');
   });
 });

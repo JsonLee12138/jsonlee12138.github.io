@@ -42,7 +42,7 @@
     "essaysSummary": "Calm long-form notes on software craft, design systems, and building in public."
   },
   "desktop": {
-    "workspaceLabel": "JsonOS Classic Desktop",
+    "workspaceLabel": "JsonLee12138 Classic Desktop",
     "iconsLabel": "Desktop icons",
     "mobileTabsLabel": "Desktop windows",
     "windows": {
@@ -51,7 +51,7 @@
       "products": "Products",
       "weekly": "Weekly",
       "essays": "Essays",
-      "about": "About JsonOS"
+      "about": "About JsonLee12138"
     },
     "windowControls": {
       "close": "Close {title}",
@@ -87,7 +87,7 @@
       "hdSubtitle": "Everyday AI Personal Workstation"
     },
     "about": {
-      "version": "JsonOS 8.9 · Platinum Edition",
+      "version": "JsonLee12138 · Platinum Edition",
       "stackHeading": "System Architecture",
       "stackValue": "Astro 7 · React 19 · Cloudflare Workers · Durable Objects · D1",
       "rssHeading": "RSS Subscriptions (5 Feeds)",
@@ -100,7 +100,7 @@
     },
     "trash": {
       "dialogTitle": "Trash",
-      "message": "The Trash is already spotless. Good tools belong on your desk, not in the bin — and JsonOS refuses to throw away JsonLee.card.",
+      "message": "The Trash is already spotless. Good tools belong on your desk, not in the bin — and JsonLee12138 refuses to throw away JsonLee.card.",
       "confirm": "Keep Desktop Tidy"
     }
   }

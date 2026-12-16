@@ -1,4 +1,5 @@
 import type { Locale } from "../../i18n/types";
+import { dispatchVisitorProfileUpdated } from "../../lib/visitor-profile";
 import {
   clampColorIndex,
   clampNormalizedCoord,
@@ -15,6 +16,16 @@ import {
 } from "../../lib/presence/protocol";
 
 export type PresenceConnectionStatus = "idle" | "connecting" | "connected" | "degraded";
+
+export interface PresenceAuthMetadata {
+  provider: "github" | "google" | null;
+  avatarUrl: string | null;
+  providers: {
+    github: boolean;
+    google: boolean;
+  };
+  turnstileSiteKey: string;
+}
 
 export type CursorSectionKind =
   | "product-ruum"
@@ -41,6 +52,7 @@ export interface PresenceSnapshot {
   pref: CursorPrefInput;
   hidden: boolean;
   authUser: PresenceAuthUser | null;
+  authMeta?: PresenceAuthMetadata | null;
 }
 
 export const CURSORS_PREF_STORAGE_KEY = "blog:cursors:pref";
@@ -267,15 +279,39 @@ function extractAuthUser(payload: unknown): PresenceAuthUser | null {
   return { userId, displayName };
 }
 
-/**
- * Non-blocking Phase 3 OAuth hook: lazily probes `/api/auth/me` and silently
- * ignores 404 or network failures so Phase 2 works anonymously with zero errors.
- */
-export async function probeOptionalAuthUser(
-  fetcher: typeof fetch | undefined = typeof fetch === "function" ? fetch : undefined,
-): Promise<PresenceAuthUser | null> {
-  if (typeof fetcher !== "function") {
+function extractAuthMeta(payload: unknown): PresenceAuthMetadata | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return null;
+  }
+  const root = payload as Record<string, unknown>;
+  const userObj =
+    root.user && typeof root.user === "object" && !Array.isArray(root.user)
+      ? (root.user as Record<string, unknown>)
+      : null;
+  const providersObj =
+    root.providers && typeof root.providers === "object" && !Array.isArray(root.providers)
+      ? (root.providers as Record<string, unknown>)
+      : null;
+  const rawProvider = userObj?.provider;
+  const provider = rawProvider === "github" || rawProvider === "google" ? rawProvider : null;
+  const avatarUrl = typeof userObj?.avatarUrl === "string" ? userObj.avatarUrl : null;
+
+  return {
+    provider,
+    avatarUrl,
+    providers: {
+      github: providersObj ? providersObj.github !== false : true,
+      google: providersObj ? providersObj.google === true : false,
+    },
+    turnstileSiteKey: typeof root.turnstileSiteKey === "string" ? root.turnstileSiteKey.trim() : "",
+  };
+}
+
+export async function probeOptionalAuthSession(
+  fetcher: typeof fetch | undefined = typeof fetch === "function" ? fetch : undefined,
+): Promise<{ user: PresenceAuthUser | null; meta: PresenceAuthMetadata | null }> {
+  if (typeof fetcher !== "function") {
+    return { user: null, meta: null };
   }
   try {
     const response = await fetcher(AUTH_ME_ENDPOINT, {
@@ -284,13 +320,27 @@ export async function probeOptionalAuthUser(
       headers: { Accept: "application/json" },
     });
     if (!response || !response.ok) {
-      return null;
+      return { user: null, meta: null };
     }
     const payload = (await response.json()) as unknown;
-    return extractAuthUser(payload);
+    return {
+      user: extractAuthUser(payload),
+      meta: extractAuthMeta(payload),
+    };
   } catch {
-    return null;
+    return { user: null, meta: null };
   }
+}
+
+/**
+ * Non-blocking Phase 3 OAuth hook: lazily probes `/api/auth/me` and silently
+ * ignores 404 or network failures so Phase 2 works anonymously with zero errors.
+ */
+export async function probeOptionalAuthUser(
+  fetcher: typeof fetch | undefined = typeof fetch === "function" ? fetch : undefined,
+): Promise<PresenceAuthUser | null> {
+  const { user } = await probeOptionalAuthSession(fetcher);
+  return user;
 }
 
 function detectOsHint(): string {
@@ -328,6 +378,7 @@ export class PresenceWsClient {
   private savedPref: CursorPrefInput = {};
   private hidden = false;
   private authUser: PresenceAuthUser | null = null;
+  private authMeta: PresenceAuthMetadata | null = null;
   private authProbeStarted = false;
 
   private listenersBound = false;
@@ -376,6 +427,7 @@ export class PresenceWsClient {
         pref: { ...this.savedPref },
         hidden: this.hidden,
         authUser: this.authUser,
+        authMeta: this.authMeta,
       };
     }
     return this.cachedSnapshot;
@@ -463,12 +515,31 @@ export class PresenceWsClient {
       return;
     }
     this.authProbeStarted = true;
-    void probeOptionalAuthUser().then((user) => {
-      if (!user) {
-        return;
+    void probeOptionalAuthSession().then(({ user, meta }) => {
+      if (meta) {
+        this.authMeta = meta;
       }
-      this.syncAuthState(user);
+      if (user) {
+        this.syncAuthState(user);
+      } else if (meta) {
+        this.invalidateAndNotify();
+      }
     });
+  }
+
+  updateAuthDisplayName(displayName: string): void {
+    const clean = sanitizeName(displayName);
+    if (!clean) {
+      return;
+    }
+    if (this.authUser) {
+      this.authUser = {
+        ...this.authUser,
+        displayName: clean,
+      };
+    }
+    this.updatePref({ name: clean });
+    dispatchVisitorProfileUpdated(clean);
   }
 
   /**

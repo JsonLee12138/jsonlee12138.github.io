@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CardScale } from "../../data/business-card";
 import type { LocaleResourceTree, MessageKey } from "../../i18n";
 import { createIslandTranslator } from "../../i18n/react";
 import type { TranslateFn } from "../../i18n/types";
@@ -57,12 +56,6 @@ const CURSOR_SECTION_BY_WINDOW: Record<DesktopWindowId, string> = {
   weekly: "weekly",
   essays: "essays",
   about: "home",
-};
-
-const CARD_SCALE_TARGET_WIDTH: Record<CardScale, number> = {
-  real: 420,
-  standard: 510,
-  large: 564,
 };
 
 function resolveWindowTitle(t: TranslateFn<LocaleResourceTree>, id: DesktopWindowId): string {
@@ -293,13 +286,6 @@ export function MacDesktopWorkspace({
     }
   }, []);
 
-  const handleCardScaleChange = useCallback((scale: CardScale) => {
-    const targetWidth = CARD_SCALE_TARGET_WIDTH[scale];
-    setWmState((prev) =>
-      resizeWindow(prev, "card", targetWidth, prev.windows.card.rect.height, viewportRef.current),
-    );
-  }, []);
-
   const handleSelectPattern = useCallback((nextPattern: DesktopPattern) => {
     if (typeof document !== "undefined") {
       applyDesktopPattern(document, nextPattern);
@@ -340,8 +326,8 @@ export function MacDesktopWorkspace({
           messages={cardMessages}
           documentTheme={documentTheme}
           isDragging={isCardDragging}
-          showControls={true}
-          onScaleChange={handleCardScaleChange}
+          showControls={false}
+          flush={true}
         />
       );
     }
@@ -468,7 +454,7 @@ export function MacDesktopWorkspace({
             aria-label={resolveWindowTitle(t, mobileActiveWindow)}
             className={
               mobileActiveWindow === "card"
-                ? "w-full max-w-full py-1"
+                ? "w-full max-w-full border border-plat-frame shadow-[var(--shadow-window)]"
                 : "mac-window w-full max-w-full"
             }
           >

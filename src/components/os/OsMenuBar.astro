@@ -21,6 +21,7 @@ interface Props {
   navItems: readonly OsNavItem[];
   currentSectionLabel: string;
   switchHref: string;
+  switchLocale?: Locale;
   switchAriaLabel: string;
   statusMessages: Partial<Record<MessageKey, string>>;
   commonMessages?: Partial<Record<MessageKey, string>>;
@@ -35,6 +36,7 @@ const {
   navItems,
   currentSectionLabel,
   switchHref,
+  switchLocale = locale === "en" ? "zh" : "en",
   switchAriaLabel,
   statusMessages,
   commonMessages,
@@ -157,6 +159,7 @@ const menuLinks = {
 
       <a
         href={switchHref}
+        data-locale-choice={switchLocale}
         aria-label={switchAriaLabel}
         title={switchAriaLabel}
         class="os-pill inline-flex h-[26px] md:h-[22px] items-center rounded-[2px] px-2 font-mono text-[11px] leading-none text-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editorial"

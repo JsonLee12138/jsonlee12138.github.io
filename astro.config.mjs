@@ -16,7 +16,7 @@ export default defineConfig({
     format: "file",
   },
   session: false,
-  adapter: cloudflare({ imageService: "passthrough" }),
+  adapter: cloudflare({ imageService: "passthrough", remoteBindings: false }),
   integrations: [
     UnoCSS({ injectReset: true }),
     react(),

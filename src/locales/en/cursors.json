@@ -14,7 +14,14 @@
     "hideOthers": "Hide others' cursors",
     "hideOthersHint": "Stops rendering peers and animation loop",
     "reducedMotionHint": "Reduced motion is active",
-    "previewLabel": "Preview"
+    "previewLabel": "Preview",
+    "guestBadge": "Guest",
+    "nameSaved": "Saved",
+    "nameSaveError": "Could not save display name",
+    "accountLabel": "Identity",
+    "signedInVia": "Signed in with GitHub",
+    "signInGithub": "Sign in with GitHub",
+    "signOut": "Sign out"
   },
   "styles": {
     "arrow": "Arrow",

@@ -698,23 +698,31 @@ describe("Mac OS 8/9 Menu Bar & OsStatusCluster contracts (P5-S3)", () => {
     expect(env.doc.documentElement.dataset.theme).toBe("dark");
     expect(env.storageMap.get("blog:theme")).toBe("dark");
 
-    // Open Apple menu -> Escape closes and restores focus to trigger
-    const appleBtn = env.container.findFirst(
-      (el) => el.getAttribute("data-mac-menu-trigger") === "apple",
+    // Brand link points directly to home without dropdown menu
+    const homeLink = env.container.findFirst(
+      (el) => el.getAttribute("data-mac-home-link") === "true",
     );
+    expect(homeLink).not.toBeNull();
+    expect(homeLink!.getAttribute("href")).toBe("/");
+    expect(homeLink!.textContent).toContain("JsonLee12138");
+    expect(
+      env.container.findFirst((el) => el.getAttribute("data-mac-menu-trigger") === "apple"),
+    ).toBeNull();
+
+    // Open File menu -> Escape closes and restores focus to trigger
     act(() => {
-      appleBtn!.click();
+      fileBtn!.click();
     });
     expect(
-      env.container.findFirst((el) => el.getAttribute("data-mac-menu-dropdown") === "apple"),
+      env.container.findFirst((el) => el.getAttribute("data-mac-menu-dropdown") === "file"),
     ).not.toBeNull();
     act(() => {
       env.doc.dispatchKeyDown("Escape");
     });
     expect(
-      env.container.findFirst((el) => el.getAttribute("data-mac-menu-dropdown") === "apple"),
+      env.container.findFirst((el) => el.getAttribute("data-mac-menu-dropdown") === "file"),
     ).toBeNull();
-    expect(env.doc.activeElement).toBe(appleBtn);
+    expect(env.doc.activeElement).toBe(fileBtn);
 
     // Open Edit menu -> astro:before-swap closes dropdown cleanly
     const editBtn = env.container.findFirst(
@@ -977,7 +985,38 @@ describe("MacDesktopWorkspace translucent card, Finder views, Trash Portal dialo
       finderWindow!.findFirst((el) => el.getAttribute("data-finder-mode") === "list"),
     ).not.toBeNull();
 
-    // Open Products window via desktop icon -> contains real /products/ruum link
+    // Products, Weekly, and Essays windows are open by default with real deep links
+    const initialProductsWindow = env.container.findFirst(
+      (el) => el.getAttribute("data-mac-window") === "products",
+    );
+    expect(initialProductsWindow).not.toBeNull();
+    expect(
+      initialProductsWindow!.findFirst(
+        (el) => el.tagName === "A" && el.getAttribute("href") === "/products/ruum",
+      ),
+    ).not.toBeNull();
+
+    const initialWeeklyWindow = env.container.findFirst(
+      (el) => el.getAttribute("data-mac-window") === "weekly",
+    );
+    expect(initialWeeklyWindow).not.toBeNull();
+    expect(
+      initialWeeklyWindow!.findFirst(
+        (el) => el.tagName === "A" && el.getAttribute("href") === "/weekly/001-everyday-ai-tools",
+      ),
+    ).not.toBeNull();
+
+    const initialEssaysWindow = env.container.findFirst(
+      (el) => el.getAttribute("data-mac-window") === "essays",
+    );
+    expect(initialEssaysWindow).not.toBeNull();
+    expect(
+      initialEssaysWindow!.findFirst(
+        (el) => el.tagName === "A" && el.getAttribute("href") === "/essays/quiet-everyday-ai",
+      ),
+    ).not.toBeNull();
+
+    // Click Products desktop icon -> selects icon and focuses Products window with /products/ruum link
     const productsIcon = env.container.findFirst(
       (el) => el.getAttribute("data-desktop-icon") === "products",
     );
@@ -989,6 +1028,7 @@ describe("MacDesktopWorkspace translucent card, Finder views, Trash Portal dialo
       (el) => el.getAttribute("data-mac-window") === "products",
     );
     expect(productsWindow).not.toBeNull();
+    expect(productsWindow!.getAttribute("data-focused")).toBe("true");
     expect(
       productsWindow!.findFirst(
         (el) => el.tagName === "A" && el.getAttribute("href") === "/products/ruum",
@@ -1113,7 +1153,9 @@ describe("P5-S3 BaseLayout desktopMode, P4 legacy cleanup, x18n parity, and zero
     expect(baseLayout).toContain("quietMode?: boolean");
     expect(baseLayout).toContain("desktopMode?: boolean");
     expect(baseLayout).toContain("desktopMode={desktopMode}");
-    expect(baseLayout).toContain("<CrtBootOverlay client:load");
+    expect(baseLayout).toContain("<CrtBootOverlay");
+    expect(baseLayout).toContain("client:load");
+    expect(baseLayout).toContain('transition:persist="crt-boot-overlay"');
     expect(baseLayout).toContain('<ReplayBootButton slot="replay-boot"');
     expect(baseLayout).toContain('transition:persist="cursor-layer"');
 

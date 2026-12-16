@@ -61,6 +61,8 @@ export interface BusinessCardProps {
   isDragging?: boolean;
   /** Render lightweight inline control bar for scale, tone, and local photo try-on */
   showControls?: boolean;
+  /** Fill parent window frame edge-to-edge with zero corner radius */
+  flush?: boolean;
   /** Optional wrapper classes */
   className?: string;
   /** Notifies host window when scale preset changes */
@@ -169,6 +171,7 @@ export function BusinessCard({
   documentTheme,
   isDragging = false,
   showControls = true,
+  flush = false,
   className = "",
   onScaleChange,
 }: BusinessCardProps) {
@@ -345,16 +348,16 @@ export function BusinessCard({
   const avatarRadiusClass = mergedProfile.avatarShape === "circle" ? "rounded-full" : "rounded-2xl";
   const avatarRingClass = clamped.useLightText ? "ring-white/30" : "ring-white/85";
 
-  const titleClass = clamped.useLightText ? "text-white" : "text-zinc-900";
-  const subtitleClass = clamped.useLightText ? "text-zinc-200" : "text-zinc-700";
-  const mutedClass = clamped.useLightText ? "text-zinc-300" : "text-zinc-600";
-  const dividerBarClass = clamped.useLightText ? "bg-white/20" : "bg-zinc-900/15";
+  const titleClass = clamped.useLightText ? "text-white" : "text-zinc-950";
+  const subtitleClass = clamped.useLightText ? "text-zinc-100" : "text-zinc-800";
+  const mutedClass = clamped.useLightText ? "text-zinc-300" : "text-zinc-700";
+  const dividerBarClass = clamped.useLightText ? "bg-white/25" : "bg-zinc-950/15";
 
   const motionFrozen = isDragging || reducedMotion;
-  const canTilt = !motionFrozen && clamped.enableTilt;
+  const canTilt = !motionFrozen && !flush && clamped.enableTilt;
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (motionFrozen) {
+    if (motionFrozen || flush) {
       return;
     }
     const card = cardShellRef.current;
@@ -376,7 +379,7 @@ export function BusinessCard({
   };
 
   const handlePointerLeave = () => {
-    if (motionFrozen) {
+    if (motionFrozen || flush) {
       setTiltTransform("");
       return;
     }
@@ -420,12 +423,14 @@ export function BusinessCard({
 
   const cardShellStyle: CSSProperties = {
     backgroundColor: clamped.cardBaseBg,
-    backdropFilter: `blur(${clamped.cardBlur}px) saturate(140%)`,
-    WebkitBackdropFilter: `blur(${clamped.cardBlur}px) saturate(140%)`,
-    borderRadius: `${clamped.cardRadius}px`,
-    border: `1px solid rgba(255, 255, 255, ${clamped.borderAlpha.toFixed(2)})`,
-    boxShadow: `0 24px 56px -14px rgba(0, 0, 0, ${clamped.isLightSurface ? "0.18" : "0.52"}), inset 0 1px 0 rgba(255, 255, 255, ${clamped.specularAlpha.toFixed(2)})`,
-    transform: motionFrozen ? "none" : tiltTransform || undefined,
+    backdropFilter: `blur(${clamped.cardBlur}px) saturate(120%)`,
+    WebkitBackdropFilter: `blur(${clamped.cardBlur}px) saturate(120%)`,
+    borderRadius: flush ? "0px" : `${clamped.cardRadius}px`,
+    border: flush ? "none" : `1px solid rgba(255, 255, 255, ${clamped.borderAlpha.toFixed(2)})`,
+    boxShadow: flush
+      ? `inset 0 1px 0 rgba(255, 255, 255, ${clamped.isLightSurface ? "0.42" : "0.12"})`
+      : `0 24px 56px -14px rgba(0, 0, 0, ${clamped.isLightSurface ? "0.18" : "0.52"}), inset 0 1px 0 rgba(255, 255, 255, ${clamped.specularAlpha.toFixed(2)})`,
+    transform: flush ? undefined : motionFrozen ? "none" : tiltTransform || undefined,
     ["--mx" as string]: sheenCoords.mx,
     ["--my" as string]: sheenCoords.my,
   };
@@ -509,8 +514,8 @@ export function BusinessCard({
     const safeTooltip = formatPrivacySafeChipLabel(resolvedLabel, actionWord);
 
     const chipToneClass = clamped.useLightText
-      ? "bg-white/[0.09] hover:bg-white/[0.18] border-white/[0.14] text-zinc-100"
-      : "bg-zinc-900/[0.055] hover:bg-zinc-900/[0.12] border-zinc-900/[0.09] text-zinc-800";
+      ? "bg-white/[0.11] hover:bg-white/[0.20] border-white/[0.18] text-zinc-100"
+      : "bg-white/40 hover:bg-white/65 border-zinc-900/15 text-zinc-900";
     const baseClass = `group relative shrink-0 ${chipSizes.boxClass} border flex items-center justify-center transition-all cursor-pointer ${chipToneClass}`;
 
     const iconColor =
@@ -690,10 +695,15 @@ export function BusinessCard({
   const activeQrResolvedLabel = activeQrItem ? resolveItemLabel(activeQrItem, t) : "";
 
   return (
-    <div className={`card-stage-perspective w-full flex flex-col items-center gap-3 ${className}`}>
+    <div
+      className={`${flush ? "" : "card-stage-perspective "}w-full flex flex-col ${
+        flush ? "h-full items-stretch gap-0" : "items-center gap-3"
+      } ${className}`}
+    >
       <section
         ref={cardShellRef}
         data-business-card="true"
+        data-card-flush={flush ? "true" : "false"}
         data-card-scale={clamped.cardScale}
         data-surface-tone={clamped.resolvedTone}
         data-density-tier={layout.tier}
@@ -702,7 +712,9 @@ export function BusinessCard({
         data-reduced-motion={reducedMotion ? "true" : "false"}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className={`biz-card-shell relative overflow-hidden w-full ${layout.widthClass} aspect-[5/3] min-h-[214px] flex flex-col ${outerAlignClass} ${clamped.guardClass}`}
+        className={`biz-card-shell relative overflow-hidden w-full ${
+          flush ? "h-full flex-1 min-h-[214px]" : `${layout.widthClass} aspect-[5/3] min-h-[214px]`
+        } flex flex-col ${outerAlignClass} ${clamped.guardClass}`}
         style={cardShellStyle}
       >
         {clamped.hasCustomBg ? (
@@ -727,13 +739,15 @@ export function BusinessCard({
           </>
         ) : null}
 
-        <div
-          aria-hidden="true"
-          data-card-sheen="true"
-          data-sheen-hidden={motionFrozen ? "true" : "false"}
-          className={motionFrozen ? "card-sheen hidden" : "card-sheen"}
-          style={motionFrozen ? { display: "none", opacity: 0 } : undefined}
-        />
+        {!flush ? (
+          <div
+            aria-hidden="true"
+            data-card-sheen="true"
+            data-sheen-hidden={motionFrozen ? "true" : "false"}
+            className={motionFrozen ? "card-sheen hidden" : "card-sheen"}
+            style={motionFrozen ? { display: "none", opacity: 0 } : undefined}
+          />
+        ) : null}
 
         {layout.tier === "sparse" && hasContact ? (
           <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 flex items-center gap-1.5">

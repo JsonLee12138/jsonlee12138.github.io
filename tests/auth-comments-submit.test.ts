@@ -27,7 +27,7 @@ import { handleOAuthCallbackGet } from "../src/pages/api/auth/callback/[provider
 import { handleGithubAuthGet } from "../src/pages/api/auth/github";
 import { handleGoogleAuthGet } from "../src/pages/api/auth/google";
 import { handleAuthLogoutPost } from "../src/pages/api/auth/logout";
-import { handleAuthMeGet } from "../src/pages/api/auth/me";
+import { handleAuthMeGet, handleAuthMePatch } from "../src/pages/api/auth/me";
 import { handleCommentsPost } from "../src/pages/api/comments/index";
 
 const { mockAstroHandle } = vi.hoisted(() => ({
@@ -472,7 +472,7 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
 
       const sharedRawKey = "idem_key_shared_1234567890";
 
-      // 1. First anonymous IP submits with sharedRawKey -> 202 Accepted
+      // 1. First anonymous IP submits with sharedRawKey -> 201 Created via fast inline APPROVE
       const res1 = await handleCommentsPost(
         buildCommentPostRequest({ idempotencyKey: sharedRawKey, ip: "198.51.100.1" }),
         env,
@@ -483,11 +483,11 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
           moderationOptions: { providerDeps: { fetch: moderationFetch } },
         },
       );
-      expect(res1.status).toBe(202);
+      expect(res1.status).toBe(201);
       const body1 = (await res1.json()) as Record<string, unknown>;
       expect(Object.keys(body1).sort()).toEqual(["id", "moderationState", "status"]);
-      expect(body1.status).toBe("pending");
-      expect(body1.moderationState).toBe("queued");
+      expect(body1.status).toBe("approved");
+      expect(body1.moderationState).toBe("ai_approved");
       expect(turnstile.getCalls()).toBe(1);
       await Promise.all(pendingTasks);
 
@@ -530,7 +530,7 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
           moderationOptions: { providerDeps: { fetch: moderationFetch } },
         },
       );
-      expect(resOtherIp.status).toBe(202);
+      expect(resOtherIp.status).toBe(201);
       const otherBody = (await resOtherIp.json()) as Record<string, unknown>;
       expect(otherBody.id).not.toBe(body1.id);
       expect(turnstile.getCalls()).toBe(2);
@@ -556,7 +556,7 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
           moderationOptions: { providerDeps: { fetch: moderationFetch } },
         },
       );
-      expect(resAuthed.status).toBe(202);
+      expect(resAuthed.status).toBe(201);
       const authedBody = (await resAuthed.json()) as Record<string, unknown>;
       expect(authedBody.id).not.toBe(body1.id);
       expect(turnstile.getCalls()).toBe(3);
@@ -605,7 +605,7 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
             moderationOptions: { providerDeps: { fetch: approveFetch } },
           },
         );
-        expect(res.status).toBe(202);
+        expect(res.status).toBe(201);
       }
 
       // 6th within 10 minutes -> 429 + Retry-After
@@ -637,7 +637,7 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
               moderationOptions: { providerDeps: { fetch: approveFetch } },
             },
           );
-          expect(res.status).toBe(202);
+          expect(res.status).toBe(201);
         }
       }
 
@@ -1072,7 +1072,12 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
       // Missing DB degrades gracefully to unauthenticated
       const noDbMe = await handleAuthMeGet(new Request("https://jsonlee12138.com/api/auth/me"), {});
       expect(noDbMe.status).toBe(200);
-      expect(await noDbMe.json()).toEqual({ authenticated: false, user: null });
+      expect(await noDbMe.json()).toEqual({
+        authenticated: false,
+        user: null,
+        providers: { github: false, google: false },
+        turnstileSiteKey: "",
+      });
 
       // 6. Worker WebSocket upgrade injects X-Presence-Auth-User via resolvePresenceAuthUser
       const forwardedRequests: Request[] = [];
@@ -1152,7 +1157,12 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
         }),
         env,
       );
-      expect(await meAfterLogout.json()).toEqual({ authenticated: false, user: null });
+      expect(await meAfterLogout.json()).toEqual({
+        authenticated: false,
+        user: null,
+        providers: { github: true, google: true },
+        turnstileSiteKey: "0x4AAAAAAA_test_site_key",
+      });
 
       const presenceAfterLogout = await resolvePresenceAuthUser(
         new Request("https://jsonlee12138.com/api/presence/ws", {
@@ -1198,6 +1208,9 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
       }),
     );
     expect(formHtml).toContain('data-turnstile-unconfigured="true"');
+    expect(formHtml).toContain('data-lexical-comment-editor="true"');
+    expect(formHtml).toContain('data-open-visitor-profile="true"');
+    expect(formHtml).not.toContain("<input");
 
     const unifiedHtml = renderToStaticMarkup(
       createElement(UnifiedComments, {
@@ -1217,7 +1230,7 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
       }),
     );
     expect(unifiedHtml).toContain("/api/auth/github");
-    expect(unifiedHtml).toContain("/api/auth/google");
+    expect(unifiedHtml).not.toContain("/api/auth/google");
     expect(unifiedHtml).toContain('data-comment-form="true"');
 
     for (const rel of [
@@ -1437,6 +1450,91 @@ describe("JSO-434: Turnstile, OAuth PKCE, comments POST & cursor sync", () => {
       expect(sockets).toHaveLength(2);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("supports PATCH /api/auth/me profile updates, preserves custom displayName & owner role, and races fast inline moderation", async () => {
+    const sqlite = createMigratedSqliteDb();
+    try {
+      const db = createD1Adapter(sqlite);
+      const env = createBaseEnv(db);
+
+      // Owner login (JsonLee12138 on GitHub) promotes to owner
+      const ownerLogin = await performOAuthLogin({
+        provider: "github",
+        env,
+        providerUserId: "99999",
+        username: "JsonLee12138",
+        displayName: "JsonLee12138",
+      });
+      const ownerRow = sqlite
+        .prepare("SELECT role, display_name FROM users WHERE display_name = ?")
+        .get("JsonLee12138") as { role: string; display_name: string };
+      expect(ownerRow.role).toBe("owner");
+
+      // Custom nickname via PATCH /api/auth/me persists across repeat OAuth logins
+      const patchRes = await handleAuthMePatch(
+        new Request("https://jsonlee12138.com/api/auth/me", {
+          method: "PATCH",
+          headers: {
+            Origin: "https://jsonlee12138.com",
+            "Content-Type": "application/json",
+            Cookie: ownerLogin.sessionCookiePair,
+          },
+          body: JSON.stringify({ displayName: "Json Custom" }),
+        }),
+        env,
+      );
+      expect(patchRes.status).toBe(200);
+      const patchJson = (await patchRes.json()) as { user: { displayName: string } };
+      expect(patchJson.user.displayName).toBe("Json Custom");
+
+      // Repeat login should preserve "Json Custom" instead of overwriting from OAuth profile
+      const ownerRelogin = await performOAuthLogin({
+        provider: "github",
+        env,
+        providerUserId: "99999",
+        username: "JsonLee12138",
+        displayName: "JsonLee12138",
+      });
+      const meRelogin = await handleAuthMeGet(
+        new Request("https://jsonlee12138.com/api/auth/me", {
+          headers: { Cookie: ownerRelogin.sessionCookiePair },
+        }),
+        env,
+      );
+      const meReloginJson = (await meRelogin.json()) as { user: { displayName: string } };
+      expect(meReloginJson.user.displayName).toBe("Json Custom");
+
+      // Owner comment auto-approved inline (201) without waiting for external LLM fetch
+      const turnstile = createTurnstileOkFetch();
+      const postOwner = await handleCommentsPost(
+        buildCommentPostRequest({
+          idempotencyKey: "owner_auto_approve_key_1234",
+          cookie: ownerLogin.sessionCookiePair,
+        }),
+        env,
+        {
+          resolveTarget: async () => ({ exists: true, discussionTerm: TEST_SLUG }),
+          turnstileFetch: turnstile.fetch,
+          moderationOptions: {
+            provider: {
+              id: "workers_ai",
+              version: "unused",
+              moderate: async () => {
+                throw new Error("Should not call AI for owner comments");
+              },
+            },
+          },
+        },
+      );
+      expect(postOwner.status).toBe(201);
+      expect(await postOwner.json()).toMatchObject({
+        status: "approved",
+        moderationState: "ai_approved",
+      });
+    } finally {
+      sqlite.close();
     }
   });
 });

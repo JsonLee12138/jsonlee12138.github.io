@@ -3,7 +3,7 @@ slug: tuulik
 locale: zh
 name: Tuulik（风铃）
 tagline: 隐私优先的跨平台本地 AI 邮箱客户端，以风铃式分级通知守护日常专注。
-status: building
+status: beta
 order: 2
 featured: true
 category: 日常 AI
@@ -12,9 +12,14 @@ platforms:
   - Linux
   - Windows
   - MCP
+  - Webhook
+  - ACP
 links:
+  website: https://tuulik.jsonlee12138.com/
+  download: https://tuulik.jsonlee12138.com/download/
   github: https://github.com/JsonLee12138/Tuulik
 screenshotDark: /images/products/tuulik-dark.webp
+screenshotLight: /images/products/tuulik-light.webp
 visualSlot:
   type: css-specular
   aspectRatio: 16/10
@@ -22,7 +27,7 @@ highlights:
   - 风铃三级安静通知（即时 / 摘要 / 静默），只让真正重要的来信轻响
   - 本地规则蒸馏降噪，把日常筛选习惯沉淀为透明可控的本地规则
   - 基于 Rust + Tauri v2 与 TanStack Start 构建，跨平台轻量低占用
-  - 原生支持 MCP 能力，在本地即可协作整理摘要与起草回复
+  - 原生支持 MCP、Webhook 与 ACP 接入，可协同外部自动化工作流与智能体
 publishedAt: "2026-11-28"
 ---
 
@@ -30,8 +35,8 @@ publishedAt: "2026-11-28"
 
 大多数收件箱把促销简报与重要来信摆在同一个提醒层级里，不断打断日常节奏。**Tuulik** 在爱沙尼亚语中意为“风铃”——只有在真正起风、值得你抬头的时候，才轻轻响一声。
 
-## 隐私优先的本地智能
+## 隐私优先与开放协同
 
 由 Rust + Tauri v2 与 TanStack Start 协同打造，Tuulik 将邮箱数据与分拣逻辑留在你自己的设备中运行。无需把私人往来交给第三方云端服务，它会根据你的日常处理偏好持续蒸馏本地规则，把繁杂信息自然沉淀。
 
-每一封来信都会被安放到**即时**、**摘要**或**静默**三个安静层级中；同时通过内置 MCP 能力，你可以随时让本地助手协助梳理当日重点或起草礼貌回复。
+每一封来信都会被安放到**即时**、**摘要**或**静默**三个安静层级中；同时原生支持 **MCP**、**Webhook** 与 **ACP** 协同能力，既能无缝推送重要邮件事件触发自动化工作流，也能安全连接外部 AI 助手协作整理摘要与起草回复。

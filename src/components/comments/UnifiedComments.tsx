@@ -7,6 +7,10 @@ import type {
   UnifiedComment,
   UnifiedCommentReply,
 } from "../../lib/db/comments-read";
+import {
+  VISITOR_PROFILE_UPDATED_EVENT,
+  type VisitorProfileDetail,
+} from "../../lib/visitor-profile";
 import { getPresenceClient } from "../cursors/ws-client";
 import { AuthButtons, type AuthUserInfo } from "./AuthButtons";
 import { CommentForm } from "./CommentForm";
@@ -200,7 +204,30 @@ export function UnifiedComments({
   const [sortOrder, setSortOrder] = useState<CommentSortOrder>("oldest");
   const [replyToId, setReplyToId] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<AuthUserInfo | null>(null);
+  const [authProviders, setAuthProviders] = useState<{ github: boolean; google: boolean }>({
+    github: true,
+    google: false,
+  });
+  const [meTurnstileSiteKey, setMeTurnstileSiteKey] = useState<string>("");
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const onProfileUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<VisitorProfileDetail>).detail;
+      if (detail && detail.displayName) {
+        setAuthUser((prev) => (prev ? { ...prev, displayName: detail.displayName } : prev));
+      } else if (detail && detail.displayName === "") {
+        setAuthUser(null);
+      }
+    };
+    window.addEventListener(VISITOR_PROFILE_UPDATED_EVENT, onProfileUpdated);
+    return () => {
+      window.removeEventListener(VISITOR_PROFILE_UPDATED_EVENT, onProfileUpdated);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof fetch !== "function") {
@@ -221,9 +248,20 @@ export function UnifiedComments({
         const payload = (await response.json()) as {
           authenticated?: boolean;
           user?: AuthUserInfo | null;
+          providers?: { github?: boolean; google?: boolean };
+          turnstileSiteKey?: string;
         };
         if (controller.signal.aborted) {
           return;
+        }
+        if (payload.providers) {
+          setAuthProviders({
+            github: payload.providers.github !== false,
+            google: payload.providers.google === true,
+          });
+        }
+        if (typeof payload.turnstileSiteKey === "string") {
+          setMeTurnstileSiteKey(payload.turnstileSiteKey.trim());
         }
         if (payload.authenticated && payload.user) {
           setAuthUser(payload.user);
@@ -321,8 +359,14 @@ export function UnifiedComments({
   ) : authSlot !== undefined ? (
     authSlot
   ) : (
-    <AuthButtons messages={messages} user={authUser} onUserChange={setAuthUser} />
+    <AuthButtons
+      messages={messages}
+      user={authUser}
+      providers={authProviders}
+      onUserChange={setAuthUser}
+    />
   );
+  const resolvedTurnstileSiteKey = turnstileSiteKey?.trim() || meTurnstileSiteKey;
   const resolvedComposer = renderComposer ? (
     renderComposer({
       slug,
@@ -341,7 +385,12 @@ export function UnifiedComments({
       authUser={authUser}
       replyTo={replyToTarget}
       onClearReply={() => setReplyToId(null)}
-      turnstileSiteKey={turnstileSiteKey}
+      onSubmitted={(receipt) => {
+        if (receipt.status === "approved") {
+          void loadComments();
+        }
+      }}
+      turnstileSiteKey={resolvedTurnstileSiteKey}
     />
   );
 

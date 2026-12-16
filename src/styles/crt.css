@@ -24,13 +24,33 @@ html[data-boot-active="1"] {
   touch-action: none;
   outline: none;
   opacity: 1;
-  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 580ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Final reveal handoff into live Platinum desktop once GPU zoom fills viewport */
 .crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] {
   opacity: 0;
-  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1) 430ms;
+  transition: opacity 580ms cubic-bezier(0.22, 1, 0.36, 1) 520ms;
+}
+
+/* Smooth desktop arrival choreography synchronized with CRT cross-dissolve */
+html[data-boot-active="1"]:not([data-boot-revealing="1"]) [data-os-menubar="true"] {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+html[data-boot-active="1"]:not([data-boot-revealing="1"]) #main-content {
+  opacity: 0;
+  transform: scale(0.985);
+}
+
+html[data-boot-active="1"][data-boot-revealing="1"] [data-os-menubar="true"],
+html[data-boot-active="1"][data-boot-revealing="1"] #main-content {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 520ms cubic-bezier(0.22, 1, 0.36, 1) 240ms,
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1) 240ms;
 }
 
 /* Fast skip exit (<= 140ms) overrides zoom delay immediately */
@@ -80,7 +100,7 @@ html[data-boot-active="1"] {
   position: absolute;
   transform: translate3d(0, 0, 0) scale(1);
   will-change: transform;
-  transition: transform 650ms cubic-bezier(0.32, 0.04, 0.16, 1);
+  transition: transform 1050ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-stage-frame {
@@ -93,7 +113,7 @@ html[data-boot-active="1"] {
   inset: 0;
   pointer-events: none;
   opacity: 1;
-  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 520ms cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 .crt-stage-frame[data-crt-feather="vertical"] .crt-chassis-media {
@@ -244,7 +264,7 @@ html[data-boot-active="1"] {
     ),
     radial-gradient(ellipse at 50% 48%, transparent 62%, rgba(6, 9, 18, 0.5) 100%);
   opacity: 0;
-  transition: opacity 240ms ease-out;
+  transition: opacity 420ms ease-out;
 }
 
 .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-screen-scanlines {
@@ -266,7 +286,7 @@ html[data-boot-active="1"] {
     inset 0 0 18px rgba(0, 0, 0, 0.52),
     inset 0 1px 0 rgba(255, 250, 235, 0.06);
   opacity: 1;
-  transition: opacity 260ms ease-out;
+  transition: opacity 420ms ease-out;
 }
 
 .crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-screen-curvature {
@@ -294,7 +314,10 @@ html[data-boot-active="1"] {
 
 .crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-mac-stage {
   opacity: 0;
-  transition: opacity 200ms ease-out;
+  transform: scale(0.96);
+  transition:
+    opacity 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .crt-mac-splash {
@@ -407,7 +430,7 @@ html[data-boot-active="1"] {
 
 .crt-boot-overlay[data-boot-phase="CRT_BOOT"] .crt-mac-progress-bar {
   animation:
-    crt-mac-progress-fill 1120ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards,
+    crt-mac-progress-fill 1000ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards,
     crt-mac-stripes-scroll 420ms linear infinite;
 }
 
@@ -431,7 +454,7 @@ html[data-boot-active="1"] {
   background-color: var(--desktop-bg);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1) 110ms;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
 }
 
 .crt-boot-overlay[data-boot-phase="ZOOM_TO_OS"] .crt-screen-os-wash {
@@ -828,6 +851,13 @@ html[data-boot-active="1"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html[data-boot-active="1"] [data-os-menubar="true"],
+  html[data-boot-active="1"] #main-content {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
   .crt-boot-overlay,
   .crt-studio-grid,
   .crt-stage-frame,

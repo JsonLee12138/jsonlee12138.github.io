@@ -1,12 +1,43 @@
-import { useEffect, useId, useMemo, useRef, useState, type SyntheticEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type SyntheticEvent,
+} from "react";
 import type { Locale, MessageKey } from "../../i18n";
 import { createIslandTranslator } from "../../i18n/react";
+import { sanitizeName } from "../../lib/presence/protocol";
+import { uuidv7 } from "../../lib/uuid7";
+import { getDefaultBrowserVisitorName, resolveActiveVisitorName } from "../../lib/visitor-profile";
+import { CURSOR_PANEL_TOGGLE_EVENT } from "../cursors/CursorPanel";
+import { getPresenceClient, type PresenceSnapshot } from "../cursors/ws-client";
 import type { AuthUserInfo } from "./AuthButtons";
+import { LexicalCommentEditor } from "./LexicalCommentEditor";
 
 const MAX_COMMENT_LENGTH = 2000;
-const MAX_AUTHOR_NAME_LENGTH = 40;
 const TURNSTILE_SCRIPT_SRC =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+
+const COMMENT_PRESENCE_SERVER_SNAPSHOT: PresenceSnapshot = {
+  status: "idle",
+  self: null,
+  peers: [],
+  onlineCount: 0,
+  currentRoute: "/",
+  currentSection: "home",
+  connectionCount: 0,
+  pref: {},
+  hidden: false,
+  authUser: null,
+  authMeta: null,
+};
+
+const subscribePresence = (listener: () => void) => getPresenceClient().subscribe(listener);
+const getClientPresenceSnapshot = () => getPresenceClient().getSnapshot();
+const getServerPresenceSnapshot = () => COMMENT_PRESENCE_SERVER_SNAPSHOT;
 
 interface TurnstileApi {
   render: (
@@ -52,21 +83,7 @@ export interface CommentFormProps {
 }
 
 function generateClientIdempotencyKey(): string {
-  if (typeof globalThis.crypto !== "undefined") {
-    if (typeof globalThis.crypto.randomUUID === "function") {
-      return `c_${globalThis.crypto.randomUUID()}`;
-    }
-    if (typeof globalThis.crypto.getRandomValues === "function") {
-      const bytes = new Uint8Array(16);
-      globalThis.crypto.getRandomValues(bytes);
-      let hex = "c_";
-      for (const byte of bytes) {
-        hex += byte.toString(16).padStart(2, "0");
-      }
-      return hex;
-    }
-  }
-  return `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
+  return `c_${uuidv7()}`;
 }
 
 function readDocumentTheme(): "dark" | "light" {
@@ -87,8 +104,14 @@ export function CommentForm({
   turnstileSiteKey,
 }: CommentFormProps) {
   const t = useMemo(() => createIslandTranslator(messages), [messages]);
-  const [authorName, setAuthorName] = useState("");
+  const presenceSnapshot = useSyncExternalStore(
+    subscribePresence,
+    getClientPresenceSnapshot,
+    getServerPresenceSnapshot,
+  );
+  const [browserDefaultName, setBrowserDefaultName] = useState<string>("");
   const [body, setBody] = useState("");
+  const [editorResetCounter, setEditorResetCounter] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(
@@ -98,8 +121,11 @@ export function CommentForm({
     generateClientIdempotencyKey(),
   );
 
-  const nameInputId = useId();
   const bodyInputId = useId();
+
+  useEffect(() => {
+    setBrowserDefaultName(getDefaultBrowserVisitorName());
+  }, []);
   const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
   const turnstileWidgetIdRef = useRef<string | null>(null);
   const turnstileTokenRef = useRef<string>("");
@@ -235,8 +261,19 @@ export function CommentForm({
     }
   };
 
-  const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const resolvedVisitorName = useMemo(() => {
+    if (authUser) {
+      return authUser.displayName;
+    }
+    const explicit =
+      sanitizeName(presenceSnapshot.pref.name) ?? sanitizeName(presenceSnapshot.self?.name);
+    if (explicit) {
+      return explicit;
+    }
+    return browserDefaultName || resolveActiveVisitorName({});
+  }, [authUser, presenceSnapshot.pref.name, presenceSnapshot.self?.name, browserDefaultName]);
+
+  const submitComment = async () => {
     if (submitting) {
       return;
     }
@@ -268,16 +305,29 @@ export function CommentForm({
           contentSlug: slug,
           locale,
           body: trimmedBody,
-          ...(authUser || !authorName.trim() ? {} : { authorName: authorName.trim() }),
+          ...(authUser ? {} : { authorName: resolvedVisitorName }),
           ...(replyTo ? { parentId: replyTo.id } : {}),
           turnstileToken,
         }),
       });
 
-      if (response.status === 202 || response.status === 200) {
+      if (response.status === 202 || response.status === 201 || response.status === 200) {
         const receipt = (await response.json()) as CommentSubmitReceipt;
+        if (receipt.status === "rejected") {
+          setFeedback({ kind: "error", text: t("comments.compose.submittedRejected") });
+          setIdempotencyKey(generateClientIdempotencyKey());
+          resetTurnstileWidget();
+          return;
+        }
         setBody("");
-        setFeedback({ kind: "success", text: t("comments.compose.submittedPending") });
+        setEditorResetCounter((prev) => prev + 1);
+        setFeedback({
+          kind: "success",
+          text:
+            receipt.status === "approved"
+              ? t("comments.compose.submittedApproved")
+              : t("comments.compose.submittedPending"),
+        });
         onClearReply();
         setIdempotencyKey(generateClientIdempotencyKey());
         resetTurnstileWidget();
@@ -309,6 +359,30 @@ export function CommentForm({
     }
   };
 
+  const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    await submitComment();
+  };
+
+  const editorLabels = useMemo(
+    () => ({
+      toolbarLabel: t("comments.compose.toolbarLabel"),
+      bold: t("comments.compose.bold"),
+      italic: t("comments.compose.italic"),
+      inlineCode: t("comments.compose.inlineCode"),
+      codeBlock: t("comments.compose.codeBlock"),
+      quote: t("comments.compose.quote"),
+      bulletList: t("comments.compose.bulletList"),
+      orderedList: t("comments.compose.orderedList"),
+      link: t("comments.compose.link"),
+      linkPlaceholder: t("comments.compose.linkPlaceholder"),
+      linkApply: t("comments.compose.linkApply"),
+      linkRemove: t("comments.compose.linkRemove"),
+      slashHint: t("comments.compose.slashHint"),
+    }),
+    [t],
+  );
+
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
@@ -329,15 +403,32 @@ export function CommentForm({
         <span className="mac-window-titlebar-stripes" aria-hidden="true" />
       </div>
 
-      <div className="flex items-center justify-end border-b border-plat-shadow bg-plat-face px-3.5 py-1.5 shadow-[inset_0_1px_0_var(--plat-highlight)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-plat-shadow bg-plat-face px-3.5 py-1.5 shadow-[inset_0_1px_0_var(--plat-highlight)]">
         <span className="truncate font-mono text-[11px] text-ink-secondary">
           {authUser
             ? t("comments.compose.postingAs", {
-                name: authUser.displayName,
+                name: resolvedVisitorName,
                 provider: providerLabel,
               })
-            : t("comments.compose.anonymousHint")}
+            : browserDefaultName || presenceSnapshot.pref.name || presenceSnapshot.self?.name
+              ? t("comments.compose.guestPostingAs", {
+                  name: resolvedVisitorName,
+                })
+              : t("comments.compose.anonymousHint")}
         </span>
+        <button
+          type="button"
+          data-open-visitor-profile="true"
+          data-cursor-panel-external-trigger="true"
+          onClick={() => {
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new CustomEvent(CURSOR_PANEL_TOGGLE_EVENT));
+            }
+          }}
+          className="mac-btn shrink-0 px-2.5 py-0.5 font-mono text-[10px] text-ink"
+        >
+          {t("comments.compose.editProfile")}
+        </button>
       </div>
 
       <div className="mac-window-body !overflow-visible space-y-4 p-4 sm:p-5">
@@ -359,43 +450,25 @@ export function CommentForm({
           </div>
         )}
 
-        {!authUser && (
-          <div className="space-y-1.5">
-            <label htmlFor={nameInputId} className="block font-mono text-[11px] text-ink-secondary">
-              {t("comments.compose.nameLabel")}
-            </label>
-            <input
-              id={nameInputId}
-              type="text"
-              value={authorName}
-              maxLength={MAX_AUTHOR_NAME_LENGTH}
-              onChange={(e) => setAuthorName(e.target.value)}
-              placeholder={t("comments.compose.namePlaceholder")}
-              className="mac-inset w-full px-3 py-2 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-plat-frame focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial"
-            />
-          </div>
-        )}
-
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor={bodyInputId} className="block font-mono text-[11px] text-ink-secondary">
               {t("comments.compose.bodyLabel")}
             </label>
-            <span className="font-mono text-[11px] text-ink-muted">
-              {t("comments.compose.charCount", {
-                count: bodyLength,
-                max: MAX_COMMENT_LENGTH,
-              })}
-            </span>
           </div>
-          <textarea
+          <LexicalCommentEditor
             id={bodyInputId}
-            rows={4}
-            value={body}
+            resetCounter={editorResetCounter}
             maxLength={MAX_COMMENT_LENGTH}
-            onChange={(e) => handleBodyChange(e.target.value)}
             placeholder={t("comments.compose.bodyPlaceholder")}
-            className="mac-inset w-full resize-y px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted transition-colors focus:border-plat-frame focus:outline-none focus-visible:ring-2 focus-visible:ring-editorial"
+            charCountText={t("comments.compose.charCount", {
+              count: bodyLength,
+              max: MAX_COMMENT_LENGTH,
+            })}
+            disabled={submitting}
+            labels={editorLabels}
+            onChange={handleBodyChange}
+            onSubmitShortcut={() => void submitComment()}
           />
         </div>
 

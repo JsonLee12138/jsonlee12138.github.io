@@ -47,7 +47,7 @@ import {
 const DESKTOP_VP: DesktopViewport = { width: 1280, height: 760 };
 
 describe("desktop-wm bounded 6-window state machine", () => {
-  it("initializes with exactly 6 fixed window IDs, card + finder open, and card focused on top", () => {
+  it("initializes with exactly 6 fixed window IDs, 5 default open windows (card, finder, products, weekly, essays), and card focused on top", () => {
     expect(DESKTOP_WINDOW_IDS).toEqual(["card", "finder", "products", "weekly", "essays", "about"]);
     expect(WINDOW_Z_INDEX_BASE).toBe(20);
     expect(WINDOW_Z_INDEX_MAX).toBe(25);
@@ -59,15 +59,18 @@ describe("desktop-wm bounded 6-window state machine", () => {
 
     expect(state.windows.card.isOpen).toBe(true);
     expect(state.windows.finder.isOpen).toBe(true);
-    expect(state.windows.products.isOpen).toBe(false);
-    expect(state.windows.weekly.isOpen).toBe(false);
-    expect(state.windows.essays.isOpen).toBe(false);
+    expect(state.windows.products.isOpen).toBe(true);
+    expect(state.windows.weekly.isOpen).toBe(true);
+    expect(state.windows.essays.isOpen).toBe(true);
     expect(state.windows.about.isOpen).toBe(false);
 
-    expect(getOpenWindowIds(state)).toEqual(["finder", "card"]);
+    expect(getOpenWindowIds(state)).toEqual(["products", "weekly", "essays", "finder", "card"]);
     expect(getShadedWindowIds(state)).toEqual([]);
     expect(state.windows.card.zIndex).toBe(25);
     expect(state.windows.finder.zIndex).toBe(24);
+    expect(state.windows.essays.zIndex).toBe(23);
+    expect(state.windows.weekly.zIndex).toBe(22);
+    expect(state.windows.products.zIndex).toBe(21);
     expect(state.windows.card.zIndex).toBeGreaterThan(state.windows.finder.zIndex);
 
     // Card starts with generous breathing room and >= 360px minimum width
@@ -75,6 +78,9 @@ describe("desktop-wm bounded 6-window state machine", () => {
     expect(state.windows.card.rect.width).toBeGreaterThanOrEqual(360);
     expect(state.windows.card.rect.y).toBeGreaterThanOrEqual(0);
     expect(state.windows.finder.rect.y).toBeGreaterThanOrEqual(0);
+    expect(state.windows.products.rect.y).toBeGreaterThanOrEqual(0);
+    expect(state.windows.products.rect.y).toBeLessThan(state.windows.weekly.rect.y);
+    expect(state.windows.weekly.rect.y).toBeLessThan(state.windows.essays.rect.y);
   });
 
   it("keeps every window zIndex strictly bounded in 20..25 across repeated focus/open operations", () => {
@@ -101,27 +107,35 @@ describe("desktop-wm bounded 6-window state machine", () => {
   it("opens, focuses, and closes windows while transferring focus to the next top open window or null", () => {
     let state = createInitialDesktopState(DESKTOP_VP);
 
-    // Focusing a closed window is a no-op
-    expect(focusWindow(state, "products")).toBe(state);
-    expect(closeWindow(state, "products")).toBe(state);
+    // Focusing or closing a closed window is a no-op
+    expect(focusWindow(state, "about")).toBe(state);
+    expect(closeWindow(state, "about")).toBe(state);
 
-    // Open products -> becomes focused top
-    state = openWindow(state, "products", DESKTOP_VP);
-    expect(state.windows.products.isOpen).toBe(true);
-    expect(state.focusedId).toBe("products");
-    expect(state.windows.products.zIndex).toBe(25);
+    // Open about -> becomes focused top
+    state = openWindow(state, "about", DESKTOP_VP);
+    expect(state.windows.about.isOpen).toBe(true);
+    expect(state.focusedId).toBe("about");
+    expect(state.windows.about.zIndex).toBe(25);
 
-    // Close products -> focus returns to card
-    state = closeWindow(state, "products");
-    expect(state.windows.products.isOpen).toBe(false);
+    // Close about -> focus returns to card
+    state = closeWindow(state, "about");
+    expect(state.windows.about.isOpen).toBe(false);
     expect(state.focusedId).toBe("card");
 
-    // Close card -> focus transfers to finder
+    // Close remaining windows in stack order -> focus transfers down to null
     state = closeWindow(state, "card");
     expect(state.focusedId).toBe("finder");
 
-    // Close finder -> no open windows remain, focus becomes null
     state = closeWindow(state, "finder");
+    expect(state.focusedId).toBe("essays");
+
+    state = closeWindow(state, "essays");
+    expect(state.focusedId).toBe("weekly");
+
+    state = closeWindow(state, "weekly");
+    expect(state.focusedId).toBe("products");
+
+    state = closeWindow(state, "products");
     expect(state.focusedId).toBeNull();
     expect(getOpenWindowIds(state)).toEqual([]);
 
@@ -221,7 +235,7 @@ describe("desktop-wm bounded 6-window state machine", () => {
     expect(state.windows.card.rect.height).toBe(DESKTOP_VP.height);
 
     // Closed window resize is a no-op
-    expect(resizeWindow(state, "weekly", 500, 400, DESKTOP_VP)).toBe(state);
+    expect(resizeWindow(state, "about", 500, 400, DESKTOP_VP)).toBe(state);
 
     // Direct clampWindowSize handles non-finite inputs
     const fallbackSize = clampWindowSize(
@@ -269,7 +283,7 @@ describe("desktop-wm bounded 6-window state machine", () => {
     // Invalid viewport falls back safely
     expect(sanitizeViewport({ width: 0, height: Number.NaN })).toEqual(DEFAULT_DESKTOP_VIEWPORT);
 
-    // resetDesktop returns fresh default layout (card + finder open, card focused)
+    // resetDesktop returns fresh default layout (5 default open windows, card focused)
     const reset = resetDesktop(DESKTOP_VP);
     expect(reset).toEqual(createInitialDesktopState(DESKTOP_VP));
   });

@@ -1,17 +1,17 @@
 export const BOOT_PLAYED_STORAGE_KEY = "blog:boot:played";
 export const BOOT_REPLAY_EVENT = "blog:boot:replay";
 export const BOOT_PREPAINT_FAILSAFE_MS = 2600;
-export const BOOT_FAILSAFE_MS = 4500;
+export const BOOT_FAILSAFE_MS = 6000;
 
 export const CRAWLER_UA_REGEX =
   /bot|crawl|spider|slurp|bingpreview|mediapartners|lighthouse|headlesschrome|pagespeed|gtmetrix/i;
 
 export const BOOT_TIMINGS = {
-  DESK_STANDBY_MS: 300,
-  CURSOR_CLICK_MS: 700,
-  CRT_BOOT_MS: 1250,
-  ZOOM_TO_OS_MS: 650,
-  TOTAL_MS: 2900,
+  DESK_STANDBY_MS: 280,
+  CURSOR_CLICK_MS: 680,
+  CRT_BOOT_MS: 1400,
+  ZOOM_TO_OS_MS: 1150,
+  TOTAL_MS: 3510,
   SKIP_FADE_MS: 120,
   PREPAINT_FAILSAFE_MS: BOOT_PREPAINT_FAILSAFE_MS,
   FAILSAFE_MS: BOOT_FAILSAFE_MS,
@@ -25,7 +25,7 @@ export type BootPhase =
   | "ZOOM_TO_OS"
   | "DONE";
 
-export type BootSkipReason = "webdriver" | "crawler" | "reduced-motion" | "already-played";
+export type BootSkipReason = "webdriver" | "crawler" | "reduced-motion";
 
 export interface BootEnvironment {
   webdriver?: boolean;
@@ -113,9 +113,6 @@ export function evaluateBootEligibility(env: BootEnvironment): BootEligibility {
   if (env.reducedMotion) {
     return { shouldPlay: false, reason: "reduced-motion" };
   }
-  if (env.playedFlag === "1") {
-    return { shouldPlay: false, reason: "already-played" };
-  }
   return { shouldPlay: true, reason: null };
 }
 
@@ -125,15 +122,8 @@ export function readBrowserBootEnvironment(): BootEnvironment {
       webdriver: false,
       userAgent: "",
       reducedMotion: false,
-      playedFlag: "1",
+      playedFlag: null,
     };
-  }
-
-  let playedFlag: string | null = null;
-  try {
-    playedFlag = window.sessionStorage.getItem(BOOT_PLAYED_STORAGE_KEY);
-  } catch {
-    playedFlag = "1";
   }
 
   let reducedMotion = false;
@@ -149,7 +139,7 @@ export function readBrowserBootEnvironment(): BootEnvironment {
     webdriver: Boolean(navigator.webdriver),
     userAgent: navigator.userAgent || "",
     reducedMotion,
-    playedFlag,
+    playedFlag: null,
   };
 }
 

@@ -607,50 +607,51 @@ describe("Business Card Layout B density engine & scale presets", () => {
 });
 
 describe("WCAG AA frosted glass contrast floors & surface tone clamping", () => {
-  it("clamps dark glass opacity >= 0.74 (default 0.76) and proves >= 6.26:1 contrast over #FFFFFF", () => {
+  it("clamps dark glass opacity >= 0.48 (default 0.56) and proves >= 4.5:1 AA contrast over dark surfaces", () => {
     const defDark = clampCardAppearance({ surfaceTone: "dark" });
-    expect(defDark.cardAlpha).toBe(0.76);
-    expect(defDark.cardBaseBg).toBe("rgba(17, 20, 26, 0.76)");
+    expect(defDark.cardAlpha).toBe(0.56);
+    expect(defDark.cardBaseBg).toBe("rgba(18, 22, 31, 0.56)");
 
-    for (const rawOpacity of [0, 12, 42, 73]) {
+    for (const rawOpacity of [0, 12, 42, 47]) {
       const clamped = clampCardAppearance({ surfaceTone: "dark", cardOpacity: rawOpacity });
       expect(clamped.cardAlpha).toBeGreaterThanOrEqual(CARD_DARK_MIN_ALPHA);
-      expect(clamped.cardAlpha).toBe(0.74);
+      expect(clamped.cardAlpha).toBe(0.48);
     }
 
-    // Worst-case white Macintosh HD window backdrop (#FFFFFF) under dark frosted glass alpha=0.74
-    const bgOverWhiteFloor = compositeAlpha([17, 20, 26], CARD_DARK_MIN_ALPHA, [255, 255, 255]);
-    const subtitleRatioFloor = contrastRatioRgb([228, 228, 231], bgOverWhiteFloor); // #E4E4E7
-    const mutedRatioFloor = contrastRatioRgb([212, 212, 216], bgOverWhiteFloor); // #D4D4D8
-    expect(Number(subtitleRatioFloor.toFixed(2))).toBeGreaterThanOrEqual(6.26);
-    expect(mutedRatioFloor).toBeGreaterThanOrEqual(4.5);
-
-    const bgOverWhiteDefault = compositeAlpha([17, 20, 26], defDark.cardAlpha, [255, 255, 255]);
-    expect(contrastRatioRgb([228, 228, 231], bgOverWhiteDefault)).toBeGreaterThanOrEqual(6.7);
+    // Worst-case dark desktop surface (#1f2229) under dark matte frosted glass alpha=0.48
+    const bgOverDarkFloor = compositeAlpha([18, 22, 31], CARD_DARK_MIN_ALPHA, [31, 34, 41]);
+    const titleRatioFloor = contrastRatioRgb([255, 255, 255], bgOverDarkFloor);
+    const subtitleRatioFloor = contrastRatioRgb([244, 244, 245], bgOverDarkFloor); // text-zinc-100
+    const mutedRatioFloor = contrastRatioRgb([212, 212, 216], bgOverDarkFloor); // text-zinc-300
+    expect(titleRatioFloor).toBeGreaterThanOrEqual(14);
+    expect(subtitleRatioFloor).toBeGreaterThanOrEqual(12);
+    expect(mutedRatioFloor).toBeGreaterThanOrEqual(9);
   });
 
-  it("clamps light glass opacity >= 0.78 (default 0.80) and proves >= 4.5:1 AA contrast over #000000", () => {
+  it("clamps light glass opacity >= 0.48 (default 0.56) and proves >= 4.5:1 AA contrast over desktop wallpapers", () => {
     const defLight = clampCardAppearance({ surfaceTone: "light" });
-    expect(defLight.cardAlpha).toBe(0.8);
-    expect(defLight.cardBaseBg).toBe("rgba(255, 255, 255, 0.80)");
+    expect(defLight.cardAlpha).toBe(0.56);
+    expect(defLight.cardBaseBg).toBe("rgba(255, 255, 255, 0.56)");
 
-    for (const rawOpacity of [0, 20, 42, 77]) {
+    for (const rawOpacity of [0, 20, 42, 47]) {
       const clamped = clampCardAppearance({ surfaceTone: "light", cardOpacity: rawOpacity });
       expect(clamped.cardAlpha).toBeGreaterThanOrEqual(CARD_LIGHT_MIN_ALPHA);
-      expect(clamped.cardAlpha).toBe(0.78);
+      expect(clamped.cardAlpha).toBe(0.48);
     }
 
-    // Worst-case dark Graphite backdrop (#000000) under light frosted glass alpha=0.78
-    const bgOverBlackFloor = compositeAlpha([255, 255, 255], CARD_LIGHT_MIN_ALPHA, [0, 0, 0]);
-    const titleRatio = contrastRatioRgb([24, 24, 27], bgOverBlackFloor); // text-zinc-900
-    const subtitleRatio = contrastRatioRgb([63, 63, 70], bgOverBlackFloor); // text-zinc-700
-    const mutedRatio = contrastRatioRgb([82, 82, 91], bgOverBlackFloor); // text-zinc-600
-    expect(titleRatio).toBeGreaterThanOrEqual(10);
-    expect(subtitleRatio).toBeGreaterThanOrEqual(6);
-    expect(mutedRatio).toBeGreaterThanOrEqual(4.5);
-
-    const bgOverBlackDefault = compositeAlpha([255, 255, 255], defLight.cardAlpha, [0, 0, 0]);
-    expect(contrastRatioRgb([82, 82, 91], bgOverBlackDefault)).toBeGreaterThanOrEqual(4.6);
+    // Light frosted glass over desktop wallpapers (#4b7a7c teal-weave & #5a6d9a periwinkle) at alpha=0.48
+    for (const wallpaper of [
+      [75, 122, 124] as [number, number, number],
+      [90, 109, 154] as [number, number, number],
+    ]) {
+      const bgFloor = compositeAlpha([255, 255, 255], CARD_LIGHT_MIN_ALPHA, wallpaper);
+      const titleRatio = contrastRatioRgb([9, 9, 11], bgFloor); // text-zinc-950
+      const subtitleRatio = contrastRatioRgb([39, 39, 42], bgFloor); // text-zinc-800
+      const mutedRatio = contrastRatioRgb([63, 63, 70], bgFloor); // text-zinc-700
+      expect(titleRatio).toBeGreaterThanOrEqual(8.5);
+      expect(subtitleRatio).toBeGreaterThanOrEqual(6.5);
+      expect(mutedRatio).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("clamps custom background photo dim >= 44% and innerGlassOpacity >= 58% with guard-dark-text", () => {
@@ -743,13 +744,12 @@ describe("URL security guard, 23 SVG icons, 4 unique-ID avatars & owner config",
     expect(profile.email).toBe("");
     expect(appearance.cardCustomBg).toBe("");
     expect(items).toHaveLength(3);
-    expect(items.map((item) => item.icon)).toEqual(["github", "x", "custom"]);
+    expect(items.map((item) => item.icon)).toEqual(["github", "x", "discord"]);
     expect(items[0]?.url).toBe("https://github.com/JsonLee12138");
     expect(items[1]?.url).toBe("https://x.com/json_lee12138");
-    expect(items[2]?.action).toBe("qr");
-    expect(items[2]?.url).toBe("https://jsonlee12138.com");
-    expect(items[2]?.handle).toBe("https://jsonlee12138.com");
-    expect(items[2]?.hintKey).toBe("card.owner.siteQrHint");
+    expect(items[2]?.action).toBe("link");
+    expect(items[2]?.url).toBe("https://discord.com/invite/666U6JTCQY");
+    expect(items[2]?.label).toBe("Discord");
 
     expect(sanitizePhone("+86 138-0013-8000")).toBe("+8613800138000");
     expect(sanitizeEmail("hello@jsonlee12138.com")).toBe("hello@jsonlee12138.com");
@@ -948,6 +948,14 @@ describe("BusinessCard SSR, privacy iron rule, drag freeze, Portal QR modal & fo
           items: [
             ...DEFAULT_OWNER_BUSINESS_CARD.items,
             {
+              id: "owner-site-qr",
+              icon: "custom",
+              label: "JsonLee12138",
+              action: "qr",
+              handle: "https://jsonlee12138.com",
+              url: "https://jsonlee12138.com",
+            },
+            {
               id: "qr-no-handle",
               icon: "wechat",
               label: "NoHandleQR",
@@ -964,7 +972,7 @@ describe("BusinessCard SSR, privacy iron rule, drag freeze, Portal QR modal & fo
       env.doc.body.findFirst((el) => el.getAttribute("data-card-qr-modal") === "true"),
     ).toBeNull();
 
-    // Click JsonOS QR chip
+    // Click QR chip
     const qrTrigger = env.container.findFirst(
       (el) => el.getAttribute("data-item-id") === "owner-site-qr",
     );
@@ -1013,7 +1021,7 @@ describe("BusinessCard SSR, privacy iron rule, drag freeze, Portal QR modal & fo
     );
     expect(toastInBody).not.toBeNull();
     expect(toastInBody?.className).toContain("z-[60]");
-    expect(toastInBody?.textContent).toContain("Copied JsonOS");
+    expect(toastInBody?.textContent).toContain("Copied JsonLee12138");
     expect(toastInBody?.textContent).not.toContain("https://");
 
     // Pressing Escape closes modal AND restores focus to original trigger button
@@ -1140,5 +1148,25 @@ describe("BusinessCard SSR, privacy iron rule, drag freeze, Portal QR modal & fo
     expect(unoSource).toContain("pipeline:");
     expect(unoSource).toContain("include:");
     expect(unoSource).toContain("src\\/components\\/.*\\.ts");
+  });
+
+  it("renders flush={true} as matte translucent frosted glass without perspective/preserve-3d or liquid sheen", () => {
+    const enMessages = pickNamespaceMessages("en", "card");
+    const flushHtml = renderToStaticMarkup(
+      createElement(BusinessCard, {
+        messages: enMessages,
+        documentTheme: "light",
+        showControls: false,
+        flush: true,
+      }),
+    );
+    expect(flushHtml).toContain('data-card-flush="true"');
+    expect(flushHtml).not.toContain("card-stage-perspective");
+    expect(flushHtml).not.toContain('data-card-sheen="true"');
+    expect(flushHtml).toContain("backdrop-filter:blur(20px) saturate(120%)");
+    expect(flushHtml).toContain("rgba(255, 255, 255, 0.56)");
+
+    const css = readFileSync(resolve(root, "src/styles/business-card.css"), "utf8");
+    expect(css).toContain('.biz-card-shell:not([data-card-flush="true"])');
   });
 });

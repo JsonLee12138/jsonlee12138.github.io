@@ -6,6 +6,7 @@ import {
 import { uuidv7 } from "../uuid7";
 import { AdkHttpModerationProvider } from "./adk-http";
 import { OpenAiCompatibleModerationProvider } from "./openai-compatible";
+import { evaluateDeterministicModerationRules } from "./rules";
 import {
   applyConfidenceGuard,
   type CommentAuthorType,
@@ -35,6 +36,7 @@ export type ModerationCommentInput = {
   contentType?: CommentContentType;
   locale: CommentLocale;
   authorType: CommentAuthorType;
+  authorRole?: "reader" | "owner";
   authorName: string;
   contextSummary?: string;
   createdAt: string;
@@ -305,12 +307,21 @@ export async function runModerationPipeline(
   let errorMessage: string | null = null;
 
   try {
-    const provider = options.provider ?? createModerationProvider(env, options.providerDeps);
-    providerId = provider.id;
-    providerVersion = provider.version;
-    const rawResult = await provider.moderate(moderationInput);
-    moderated = validateDecisionValue(rawResult, provider.id);
-    providerVersion = moderated.providerVersion || providerVersion;
+    const deterministicResult = evaluateDeterministicModerationRules({
+      ...moderationInput,
+      authorRole: comment.authorRole,
+    });
+    if (deterministicResult) {
+      moderated = validateDecisionValue(deterministicResult, providerId);
+      providerVersion = deterministicResult.providerVersion;
+    } else {
+      const provider = options.provider ?? createModerationProvider(env, options.providerDeps);
+      providerId = provider.id;
+      providerVersion = provider.version;
+      const rawResult = await provider.moderate(moderationInput);
+      moderated = validateDecisionValue(rawResult, provider.id);
+      providerVersion = moderated.providerVersion || providerVersion;
+    }
   } catch (err) {
     if (err instanceof ModerationProviderError) {
       providerId = err.provider;

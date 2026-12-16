@@ -9,16 +9,16 @@ import {
   type ResolvedSurfaceTone,
 } from "../../data/business-card";
 
-/** Minimum WCAG AA frosted glass alpha floors across light/dark Mac desktop windows */
-export const CARD_DARK_MIN_OPACITY = 74;
-export const CARD_DARK_DEFAULT_OPACITY = 76;
-export const CARD_DARK_MIN_ALPHA = 0.74;
-export const CARD_DARK_DEFAULT_ALPHA = 0.76;
+/** Matte frosted glass alpha floors and defaults across light/dark desktop wallpapers */
+export const CARD_DARK_MIN_OPACITY = 48;
+export const CARD_DARK_DEFAULT_OPACITY = 56;
+export const CARD_DARK_MIN_ALPHA = 0.48;
+export const CARD_DARK_DEFAULT_ALPHA = 0.56;
 
-export const CARD_LIGHT_MIN_OPACITY = 78;
-export const CARD_LIGHT_DEFAULT_OPACITY = 80;
-export const CARD_LIGHT_MIN_ALPHA = 0.78;
-export const CARD_LIGHT_DEFAULT_ALPHA = 0.8;
+export const CARD_LIGHT_MIN_OPACITY = 48;
+export const CARD_LIGHT_DEFAULT_OPACITY = 56;
+export const CARD_LIGHT_MIN_ALPHA = 0.48;
+export const CARD_LIGHT_DEFAULT_ALPHA = 0.56;
 
 /** Minimum contrast guard floors when custom background photo is enabled */
 export const CARD_CUSTOM_BG_MIN_DIM = 44;
@@ -77,9 +77,9 @@ export interface ClampedCardAppearance {
   hasCustomBg: boolean;
   isLightSurface: boolean;
   useLightText: boolean;
-  /** Clamped percentage (74-100 dark, 78-100 light) */
+  /** Clamped percentage (48-100 dark, 48-100 light) */
   cardOpacity: number;
-  /** Clamped alpha 0-1 (>=0.74 dark, >=0.78 light) */
+  /** Clamped alpha 0-1 (>=0.48 dark, >=0.48 light) */
   cardAlpha: number;
   cardBlur: number;
   cardRadius: number;
@@ -293,15 +293,15 @@ export function clampCardAppearance(
 
   const cardBaseBg = hasCustomBg
     ? `rgba(14, 17, 24, ${Number((cardAlpha * 0.65).toFixed(2))})`
-    : `rgba(${isLightSurface ? "255, 255, 255" : "17, 20, 26"}, ${cardAlpha.toFixed(2)})`;
+    : `rgba(${isLightSurface ? "255, 255, 255" : "18, 22, 31"}, ${cardAlpha.toFixed(2)})`;
 
   const guardClass: ClampedCardAppearance["guardClass"] = hasCustomBg
     ? "guard-dark-text"
     : isLightSurface
-      ? cardOpacity <= 82
+      ? cardOpacity <= 70
         ? "guard-light-text"
         : ""
-      : cardOpacity <= 78
+      : cardOpacity <= 70
         ? "guard-dark-text"
         : "";
 

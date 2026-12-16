@@ -32,7 +32,9 @@
     "title": "当前语言暂无已发布内容。",
     "description": "可以切换「显示全部语言」浏览其他语种文章，或前往英文栏目查看。",
     "showAll": "显示全部语言",
-    "browseCounterpart": "浏览英文版"
+    "browseCounterpart": "浏览英文版",
+    "comingSoonTitle": "即将上线 — 正在整理首期实测内容",
+    "comingSoonDescription": "真实评测与日常好物记录将在准备好后陆续发布，欢迎先行订阅 RSS。"
   },
   "rss": {
     "siteFeedTitle": "JsonLee — 全站 RSS 订阅",

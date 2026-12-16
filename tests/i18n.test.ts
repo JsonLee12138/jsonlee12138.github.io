@@ -10,11 +10,14 @@ import zhCommon from "../src/locales/zh/common.json";
 import zhEditorial from "../src/locales/zh/editorial.json";
 import zhHome from "../src/locales/zh/home.json";
 import {
+  LOCALE_STORAGE_KEY,
   buildArticleLocaleSwitchPaths,
   createTranslator,
   localePath,
   pickNamespaceMessages,
+  resolveAutoRedirectTarget,
   resolveLocaleSwitchTarget,
+  resolvePreferredLocale,
   resolveSectionFromSubpath,
   stripLocalePrefix,
 } from "../src/i18n";
@@ -81,8 +84,8 @@ describe("x18n lightweight runtime & bilingual routing", () => {
 
     const tCardEn = createIslandTranslator(enCardMessages);
     const tCardZh = createIslandTranslator(zhCardMessages);
-    expect(tCardEn("card.qr.copiedToast", { label: "JsonOS" })).toBe("Copied JsonOS");
-    expect(tCardZh("card.qr.copiedToast", { label: "JsonOS" })).toBe("已复制 JsonOS");
+    expect(tCardEn("card.qr.copiedToast", { label: "JsonLee12138" })).toBe("Copied JsonLee12138");
+    expect(tCardZh("card.qr.copiedToast", { label: "JsonLee12138" })).toBe("已复制 JsonLee12138");
     expect(tCardEn("card.owner.siteQrHint")).toContain("jsonlee12138.com");
     expect(tCardZh("card.owner.siteQrHint")).toContain("jsonlee12138.com");
   });
@@ -222,5 +225,85 @@ describe("x18n lightweight runtime & bilingual routing", () => {
       isFallback: true,
       targetLocale: "en",
     });
+  });
+
+  it("matches ruum-site system-language detection and respects manual locale preference", () => {
+    expect(LOCALE_STORAGE_KEY).toBe("blog:locale");
+
+    expect(
+      resolvePreferredLocale({
+        savedLocale: "en",
+        browserLanguages: ["zh-CN", "en-US"],
+      }),
+    ).toBe("en");
+
+    expect(
+      resolvePreferredLocale({
+        savedLocale: "zh",
+        browserLanguages: ["en-US"],
+      }),
+    ).toBe("zh");
+
+    expect(
+      resolvePreferredLocale({
+        savedLocale: null,
+        browserLanguages: ["zh-CN", "en-US"],
+      }),
+    ).toBe("zh");
+
+    expect(
+      resolvePreferredLocale({
+        savedLocale: null,
+        browserLanguages: ["zh-TW"],
+      }),
+    ).toBe("zh");
+
+    expect(
+      resolvePreferredLocale({
+        savedLocale: null,
+        browserLanguages: ["ja-JP", "zh-Hans"],
+      }),
+    ).toBe("zh");
+
+    expect(
+      resolvePreferredLocale({
+        savedLocale: null,
+        browserLanguages: ["en-US", "en"],
+      }),
+    ).toBe("en");
+
+    expect(
+      resolveAutoRedirectTarget({
+        currentLocale: "en",
+        preferredLocale: "zh",
+        hasTargetTranslation: true,
+        targetHref: "/zh/essays/hello-jsonlee12138-zh",
+      }),
+    ).toBe("/zh/essays/hello-jsonlee12138-zh");
+
+    expect(
+      resolveAutoRedirectTarget({
+        currentLocale: "en",
+        preferredLocale: "zh",
+        hasTargetTranslation: false,
+        targetHref: "/zh/essays",
+      }),
+    ).toBeNull();
+
+    expect(
+      resolveAutoRedirectTarget({
+        currentLocale: "en",
+        preferredLocale: "en",
+        hasTargetTranslation: true,
+        targetHref: "/zh",
+      }),
+    ).toBeNull();
+
+    const baseLayout = readFileSync(resolve(root, "src/layouts/BaseLayout.astro"), "utf8");
+    const menuBar = readFileSync(resolve(root, "src/components/os/OsMenuBar.astro"), "utf8");
+    expect(baseLayout).toContain("LOCALE_STORAGE_KEY");
+    expect(baseLayout).toContain("window.location.replace");
+    expect(baseLayout).toContain("navigator.webdriver");
+    expect(menuBar).toContain("data-locale-choice={switchLocale}");
   });
 });

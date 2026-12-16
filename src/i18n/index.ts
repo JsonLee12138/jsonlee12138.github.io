@@ -13,9 +13,19 @@ import zhEditorial from "../locales/zh/editorial.json";
 import zhHome from "../locales/zh/home.json";
 import zhProducts from "../locales/zh/products.json";
 import { interpolateMessage } from "./format";
+import {
+  LOCALE_STORAGE_KEY,
+  resolveAutoRedirectTarget,
+  resolvePreferredLocale,
+} from "./locale-pref";
 import type { DotPaths, Locale, TranslateFn } from "./types";
 
-export { interpolateMessage };
+export {
+  LOCALE_STORAGE_KEY,
+  interpolateMessage,
+  resolveAutoRedirectTarget,
+  resolvePreferredLocale,
+};
 export type { Locale, TranslateFn };
 
 export const LOCALES: readonly Locale[] = ["en", "zh"] as const;

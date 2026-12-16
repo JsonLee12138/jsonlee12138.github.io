@@ -32,7 +32,9 @@
     "title": "No entries in this language yet.",
     "description": "Switch to all languages to explore entries written in another language, or browse the Chinese edition.",
     "showAll": "Show all languages",
-    "browseCounterpart": "Browse Chinese edition"
+    "browseCounterpart": "Browse Chinese edition",
+    "comingSoonTitle": "Coming soon — preparing the first issue",
+    "comingSoonDescription": "Real hands-on issues will be published here soon. Subscribe via RSS or check back shortly."
   },
   "rss": {
     "siteFeedTitle": "JsonLee — All Feeds",

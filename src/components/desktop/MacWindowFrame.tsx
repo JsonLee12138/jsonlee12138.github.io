@@ -307,7 +307,7 @@ export function MacWindowFrame({
     left: `${rect.x}px`,
     top: `${rect.y}px`,
     width: `${rect.width}px`,
-    height: isShaded || isTranslucentCard ? "auto" : `${rect.height}px`,
+    height: isShaded ? "auto" : `${rect.height}px`,
     zIndex,
     ...(isTranslucentCard
       ? {
@@ -432,7 +432,7 @@ export function MacWindowFrame({
             data-window-body={id}
             className={
               isTranslucentCard
-                ? "mac-window-body mac-window-body--transparent p-3 sm:p-4"
+                ? "mac-window-body mac-window-body--transparent p-0 flex flex-col"
                 : "mac-window-body"
             }
           >

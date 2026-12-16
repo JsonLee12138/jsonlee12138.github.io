@@ -72,7 +72,9 @@ describe("Phase 1 foundation contracts", () => {
       assets?: { run_worker_first?: string[] };
       vars?: Record<string, string>;
       triggers?: { crons?: string[] };
-      d1_databases?: unknown;
+      d1_databases?: Array<{ binding: string; database_name: string; database_id: string }>;
+      ai?: { binding: string };
+      routes?: Array<{ pattern: string; custom_domain?: boolean }>;
       durable_objects?: { bindings?: Array<{ name: string; class_name: string }> };
       migrations?: Array<{ tag: string; new_sqlite_classes?: string[] }>;
     };
@@ -80,10 +82,19 @@ describe("Phase 1 foundation contracts", () => {
     expect(parsed.main).toBe("./src/worker.ts");
     expect(parsed.assets?.run_worker_first).toEqual(["/api/*", "/admin", "/admin/*"]);
     expect(parsed.vars?.SITE_ORIGIN).toBe("https://jsonlee12138.com");
-    expect(parsed.vars?.MODERATION_PROVIDER).toBe("openai_compatible");
+    expect(parsed.vars?.MODERATION_PROVIDER).toBe("workers_ai");
+    expect(parsed.vars?.TURNSTILE_SITE_KEY).toMatch(/^0x4/);
     expect(parsed.vars?.DIGEST_CRON_ENABLED).toBe("false");
     expect(parsed.triggers?.crons).toEqual(["*/15 * * * *", "0 1 * * *"]);
-    expect(parsed.d1_databases).toBeUndefined();
+    expect(parsed.routes).toEqual([{ pattern: "jsonlee12138.com", custom_domain: true }]);
+    expect(parsed.d1_databases).toEqual([
+      {
+        binding: "DB",
+        database_name: "jsonlee-blog-db",
+        database_id: "6747db42-673a-405b-affd-8b8c3c987303",
+      },
+    ]);
+    expect(parsed.ai).toEqual({ binding: "AI" });
     expect(parsed.durable_objects?.bindings).toEqual([
       { name: "CURSOR_ROOM", class_name: "CursorRoom" },
     ]);

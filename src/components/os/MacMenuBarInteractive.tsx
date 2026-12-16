@@ -9,7 +9,6 @@ import {
 import { createPortal } from "react-dom";
 import type { MessageKey } from "../../i18n";
 import { createIslandTranslator } from "../../i18n/react";
-import { dispatchReplayBoot } from "../../lib/boot";
 import {
   DEFAULT_DESKTOP_PATTERN,
   applyDesktopPattern,
@@ -28,9 +27,9 @@ import {
   type ThemeMode,
 } from "../../lib/theme";
 
-export type MacMenuId = "apple" | "file" | "edit" | "view" | "special";
+export type MacMenuId = "file" | "edit" | "view" | "special";
 
-const MENU_ORDER: readonly MacMenuId[] = ["apple", "file", "edit", "view", "special"] as const;
+const MENU_ORDER: readonly MacMenuId[] = ["file", "edit", "view", "special"] as const;
 
 export interface MacMenuBarNavLinks {
   home: string;
@@ -334,78 +333,17 @@ export function MacMenuBarInteractive({
       aria-label={t("common.os.menuBarLabel")}
       className="relative flex min-w-0 items-center gap-0.5"
     >
-      {/* Apple / JsonOS Menu */}
-      <div className="relative">
-        <button
-          ref={(el) => {
-            triggerRefs.current.apple = el;
-          }}
-          type="button"
-          role="menuitem"
-          data-mac-menu-trigger="apple"
-          aria-label={t("common.os.menu.appleLabel")}
-          aria-haspopup="menu"
-          aria-expanded={openMenu === "apple"}
-          onClick={() => setOpenMenu((prev) => (prev === "apple" ? null : "apple"))}
-          onPointerEnter={() => {
-            if (openMenu && openMenu !== "apple") {
-              setOpenMenu("apple");
-            }
-          }}
-          onKeyDown={(e) => handleTriggerKeyDown("apple", e)}
-          className={menuButtonClass("apple", "font-semibold tracking-[-0.015em]")}
-        >
-          <JsonOsAppleMark />
-          <span>{t("common.os.systemName")}</span>
-        </button>
-
-        {openMenu === "apple" ? (
-          <div
-            role="menu"
-            data-mac-menu-dropdown="apple"
-            className="mac-dropdown absolute left-0 top-[calc(100%+3px)] z-50"
-          >
-            {desktopMode ? (
-              <button
-                type="button"
-                role="menuitem"
-                data-mac-menu-action="about"
-                className="mac-dropdown-item"
-                onClick={() => {
-                  dispatchDesktopCommand({ type: "show-about" });
-                  closeMenu();
-                }}
-              >
-                <span>{t("common.os.menu.aboutJsonOs")}</span>
-              </button>
-            ) : (
-              <a
-                href={links.home}
-                role="menuitem"
-                data-mac-menu-action="about"
-                className="mac-dropdown-item no-underline"
-                onClick={() => closeMenu()}
-              >
-                <span>{t("common.os.menu.aboutJsonOs")}</span>
-              </a>
-            )}
-            <div className="mac-dropdown-separator" role="separator" />
-            <button
-              type="button"
-              role="menuitem"
-              data-mac-menu-action="replay-boot"
-              className="mac-dropdown-item"
-              onClick={() => {
-                const trigger = triggerRefs.current.apple ?? null;
-                closeMenu();
-                dispatchReplayBoot(trigger);
-              }}
-            >
-              <span>{t("common.os.menu.replayBoot")}</span>
-            </button>
-          </div>
-        ) : null}
-      </div>
+      {/* Brand / Home Link (JsonLee12138) */}
+      <a
+        href={links.home}
+        data-mac-home-link="true"
+        aria-label={t("common.os.menu.homeLinkLabel")}
+        onClick={() => closeMenu()}
+        className="inline-flex h-[24px] md:h-[22px] items-center gap-1.5 rounded-[1px] px-2 font-grotesk text-[12px] font-semibold tracking-[-0.015em] leading-none text-ink no-underline transition-colors hover:bg-plat-selection-bg hover:text-plat-selection-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editorial select-none"
+      >
+        <JsonOsAppleMark />
+        <span>{t("common.os.systemName")}</span>
+      </a>
 
       {/* File Menu */}
       <div className="relative hidden md:block">

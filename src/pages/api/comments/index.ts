@@ -15,6 +15,7 @@ import {
 } from "../../../lib/moderation/pipeline";
 import { type ResendSendOptions, sendModerationAlertEmail } from "../../../lib/moderation/resend";
 import { computePresenceIpHash } from "../../../lib/presence/upgrade";
+import { detectOsHintFromUserAgent, generateAnonymousName } from "../../../lib/presence/protocol";
 import { verifySameOrigin } from "../../../lib/security/csrf";
 import { sha256Hex } from "../../../lib/security/hmac";
 import { consumeRateLimit } from "../../../lib/security/rate-limit";
@@ -108,6 +109,7 @@ export interface CommentsPostOptions {
   generateId?: () => string;
   turnstileFetch?: typeof fetch;
   turnstileTimeoutMs?: number;
+  inlineModerationTimeoutMs?: number;
   moderationOptions?: RunModerationPipelineOptions;
   resendOptions?: ResendSendOptions;
 }
@@ -428,10 +430,14 @@ export async function handleCommentsPost(
   const resolvedAuthorType = session ? (session.provider ?? "anonymous") : "anonymous";
   const resolvedAuthorName = session
     ? session.displayName
-    : cleanedAuthorName || (locale === "zh" ? "匿名访客" : "Anonymous");
+    : cleanedAuthorName ||
+      generateAnonymousName(
+        detectOsHintFromUserAgent(request.headers.get("User-Agent") ?? ""),
+        ipHash,
+      );
   const resolvedEmailHash = session ? session.emailHash : null;
 
-  // Step 8: Race-safe idempotent insert + async moderation pipeline
+  // Step 8: Race-safe idempotent insert + inline-first moderation pipeline
   const insertResult = await insertCommentIdempotent(
     env,
     {
@@ -472,6 +478,7 @@ export async function handleCommentsPost(
       contentType: insertResult.comment.contentType,
       locale: insertResult.comment.locale,
       authorType: insertResult.comment.authorType,
+      authorRole: session?.role ?? "reader",
       authorName: insertResult.comment.authorName,
       body: insertResult.comment.bodyMarkdown,
       createdAt: insertResult.comment.createdAt,
@@ -488,6 +495,37 @@ export async function handleCommentsPost(
       },
     },
   ).catch(() => undefined);
+
+  const inlineTimeoutMs = Math.max(0, options.inlineModerationTimeoutMs ?? 2500);
+  let inlineTimer: ReturnType<typeof setTimeout> | undefined;
+  let inlineOutcome: Awaited<typeof moderationPromise> | null = null;
+  try {
+    inlineOutcome = await Promise.race([
+      moderationPromise,
+      new Promise<null>((resolve) => {
+        inlineTimer = setTimeout(() => resolve(null), inlineTimeoutMs);
+      }),
+    ]);
+  } finally {
+    if (inlineTimer !== undefined) {
+      clearTimeout(inlineTimer);
+    }
+  }
+
+  if (
+    inlineOutcome &&
+    inlineOutcome.applied &&
+    (inlineOutcome.status === "approved" || inlineOutcome.status === "rejected")
+  ) {
+    return jsonResponse(
+      {
+        id: insertResult.receipt.id,
+        status: inlineOutcome.status,
+        moderationState: inlineOutcome.moderationState,
+      },
+      201,
+    );
+  }
 
   if (options.ctx?.waitUntil) {
     options.ctx.waitUntil(moderationPromise);

@@ -5,7 +5,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AMBIENT_FADE_OUT_MS,
   AMBIENT_MAX_DWELL_MS,
+  AMBIENT_MAX_MOVE_MS,
   AMBIENT_MIN_DWELL_MS,
+  AMBIENT_MIN_MOVE_MS,
+  AMBIENT_RETREAT_COOLDOWN_MS,
+  AMBIENT_USER_AVOID_RADIUS,
+  AMBIENT_USER_DIM_RADIUS,
+  AMBIENT_USER_YIELD_RADIUS,
   AmbientCursorEngine,
   buildNaturalBezierSegment,
   collectPageCursorAnchors,
@@ -87,7 +93,7 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
     expect(mobile.map((p) => p.sid)).toEqual(["real-21", "real-20", "real-19", "real-18"]);
   });
 
-  it("generates 5..6 desktop (3 mobile) cold-start cursors with unique (style, color), cubic Bézier arcs, 1.2s-3.8s pauses, and bilingual anchor labels", () => {
+  it("generates 5..6 desktop (3 mobile) cold-start cursors with unique (style, color), slow cubic Bézier arcs, human pauses, and bilingual anchor labels", () => {
     let clock = 10_000;
     const rng = createSeededRandom(42);
     const anchors: AmbientAnchor[] = [
@@ -141,10 +147,11 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
     const deviation = Math.hypot(mid.x - linearMid.x, mid.y - linearMid.y);
     expect(deviation).toBeGreaterThan(0.01);
 
-    // Advance deterministic clock through multiple move/dwell cycles and verify dwell bounds [1.2s, 3.8s]
+    // Advance deterministic clock through multiple move/dwell cycles and verify human dwell & move bounds
     const observedDwells: number[] = [];
-    for (let step = 0; step < 45; step += 1) {
-      clock += 200;
+    const observedMoves: number[] = [];
+    for (let step = 0; step < 90; step += 1) {
+      clock += 250;
       const snap = engine.tick(clock);
       for (const c of snap) {
         expect(c.x).toBeGreaterThanOrEqual(0);
@@ -155,10 +162,15 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
           observedDwells.push(c.phaseDurationMs);
           expect(c.phaseDurationMs).toBeGreaterThanOrEqual(AMBIENT_MIN_DWELL_MS);
           expect(c.phaseDurationMs).toBeLessThanOrEqual(AMBIENT_MAX_DWELL_MS);
+        } else {
+          observedMoves.push(c.phaseDurationMs);
+          expect(c.phaseDurationMs).toBeGreaterThanOrEqual(AMBIENT_MIN_MOVE_MS);
+          expect(c.phaseDurationMs).toBeLessThanOrEqual(AMBIENT_MAX_MOVE_MS);
         }
       }
     }
     expect(observedDwells.length).toBeGreaterThan(0);
+    expect(observedMoves.length).toBeGreaterThan(0);
 
     // Mobile viewport spawns 3 ambient cursors
     const mobileEngine = new AmbientCursorEngine({
@@ -585,6 +597,79 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
       createElement(CursorLayer, { messagesByLocale, initialLocale: "zh" }),
     );
     expect(hiddenHtml).not.toContain("data-cursor-peer=");
+  });
+
+  it("avoids userPointer in waypoints/curves, yields smoothly without teleporting, enforces cooldown, and dims when very close", () => {
+    let clock = 20_000;
+    const avoidPoint = { x: 0.45, y: 0.45 };
+    const bentSeg = buildNaturalBezierSegment(
+      { x: 0.25, y: 0.45 },
+      { x: 0.65, y: 0.45 },
+      createSeededRandom(3),
+      avoidPoint,
+    );
+    const minDistAlongCurve = Math.min(
+      ...[0.25, 0.5, 0.75].map((t) => {
+        const pt = evaluateCubicBezier(bentSeg, t);
+        return Math.hypot(pt.x - avoidPoint.x, pt.y - avoidPoint.y);
+      }),
+    );
+    expect(minDistAlongCurve).toBeGreaterThan(0.05);
+
+    const anchors: AmbientAnchor[] = [
+      { section: "home-hero", bounds: { xMin: 0.08, xMax: 0.25, yMin: 0.14, yMax: 0.3 } },
+      { section: "product-ruum", bounds: { xMin: 0.72, xMax: 0.9, yMin: 0.65, yMax: 0.84 } },
+    ];
+    const engine = new AmbientCursorEngine({
+      now: () => clock,
+      random: createSeededRandom(11),
+      desktopTargetCount: 5,
+      collectAnchors: () => anchors,
+    });
+
+    const initial = engine.syncContext({
+      route: "/",
+      isMobile: false,
+      suppressed: false,
+      realPeers: [],
+    });
+    const dwellingTarget = initial.find((c) => c.phase === "dwelling") ?? initial[0]!;
+    const prevX = dwellingTarget.x;
+    const prevY = dwellingTarget.y;
+
+    // Move user pointer directly onto the dwelling cursor
+    engine.setUserPointer({ x: prevX, y: prevY });
+    const afterImmediate = engine.tick(clock);
+    const retreating = afterImmediate.find((c) => c.sid === dwellingTarget.sid)!;
+
+    // Starts smooth retreat moving phase from exact current coords (zero teleport)
+    expect(retreating.phase).toBe("moving");
+    expect(retreating.x).toBeCloseTo(prevX, 5);
+    expect(retreating.y).toBeCloseTo(prevY, 5);
+    // Softens opacity immediately while inside AMBIENT_USER_DIM_RADIUS
+    expect(retreating.opacity).toBeLessThan(0.5);
+    expect(retreating.opacity).toBeGreaterThanOrEqual(0.25);
+
+    // Retreat target lies away from user pointer
+    const targetClearance = Math.hypot(
+      retreating.segment.p3.x - prevX,
+      retreating.segment.p3.y - prevY,
+    );
+    expect(targetClearance).toBeGreaterThanOrEqual(AMBIENT_USER_AVOID_RADIUS);
+
+    // Within cooldown window, moving pointer slightly stays on same retreat curve without resetting phaseStartedAt
+    const startedAt = retreating.phaseStartedAt;
+    clock += Math.min(200, AMBIENT_RETREAT_COOLDOWN_MS - 100);
+    const midCursor = engine.tick(clock).find((c) => c.sid === dwellingTarget.sid)!;
+    expect(midCursor.phaseStartedAt).toBe(startedAt);
+
+    // After finishing the retreat move, cursor ends up outside yield & dim radii at full opacity
+    clock = startedAt + retreating.phaseDurationMs + 100;
+    const settled = engine.tick(clock).find((c) => c.sid === dwellingTarget.sid)!;
+    const finalDist = Math.hypot(settled.x - prevX, settled.y - prevY);
+    expect(finalDist).toBeGreaterThanOrEqual(AMBIENT_USER_YIELD_RADIUS);
+    expect(finalDist).toBeGreaterThanOrEqual(AMBIENT_USER_DIM_RADIUS);
+    expect(settled.opacity).toBe(1);
   });
 });
 
