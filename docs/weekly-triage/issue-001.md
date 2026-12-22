@@ -14,8 +14,8 @@
 | 自有博客 `weekly-submission` Issues | `gh` CLI | 在线 · 扫描 0 条开放投稿 |
 | X 书签（`x.com/i/bookmarks`） | `browser-harness` | 在线 · 跳转至 `/i/history`（Bookmarks 选中）提取 4 条近期书签，命中 1 个高契合开源项目 |
 | 小红书 `[项目]` 收藏夹 | `browser-harness` | 已跳过 · 当前未登录（出现登录入口），严格按规则停止且不绕过 |
-| 阮一峰周刊投稿区（`ruanyf/weekly/issues`） | `gh` CLI | 在线 · 扫描最新 30 条开放投稿，筛选 4 款实用候选 |
-| V2EX（`api/topics/latest.json`） | `curl` / JSON API | 在线 · 扫描 44 条最新主题，筛选 3 款高契合候选（浏览器访问 `/go/create` 遇 Cloudflare 验证页，已走官方 API） |
+| 阮一峰周刊投稿区（`ruanyf/weekly/issues`） | `gh` CLI | 在线 · 扫描最新 30 条开放投稿，筛选 3 款实用候选 |
+| V2EX（`api/topics/latest.json`） | `curl` / JSON API | 在线 · 扫描 44 条最新主题，筛选 2 款高契合候选（浏览器访问 `/go/create` 遇 Cloudflare 验证页，已走官方 API） |
 | GitHub Trending / Search | `curl` + `gh` CLI | 在线 · Trending 周榜 14 条 + `local-first` / `mcp` 搜索，筛选 3 款高活跃开源项目 |
 | Product Hunt（`/feed`） | `curl` RSS + `browser-harness` | 在线 · 解析 50 条 RSS 条目并核对首页榜单，筛选 1 款端侧隐私浏览器 |
 
