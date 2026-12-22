@@ -42,9 +42,13 @@ jobs:
         run: pnpm exec vp run build
 
       - name: Verify Workers output contract
+        env:
+          CF_SEND_TELEMETRY: "false"
         run: |
-          test -f dist/server/entry.mjs
-          node -e 'const fs=require("node:fs"); const w=JSON.parse(fs.readFileSync("dist/server/wrangler.json","utf8")); if ((w.kv_namespaces||[]).some(k=>k.binding==="SESSION")) process.exit(1);'
+          test -f .cloudflare/output/v1/config.json
+          test -f .cloudflare/output/v1/workers/default/bundle/entry.mjs
+          node -e 'const fs=require("node:fs"); const w=JSON.parse(fs.readFileSync(".cloudflare/output/v1/workers/default/worker.config.json","utf8")); if (w.env && Object.prototype.hasOwnProperty.call(w.env,"SESSION")) process.exit(1);'
+          pnpm exec cf deploy --prebuilt --dry-run
 
   deploy:
     needs: verify
@@ -73,10 +77,11 @@ jobs:
 
       - name: Deploy to Cloudflare Workers
         if: env.HAS_CLOUDFLARE_API_TOKEN == 'true'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: "false"
 
       - name: Deployment skipped notice
         if: env.HAS_CLOUDFLARE_API_TOKEN != 'true'

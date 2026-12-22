@@ -32,6 +32,7 @@ export type CursorSectionKind =
   | "product-tuulik"
   | "product-lernstoff"
   | "product-jolio"
+  | "product-jolio-noel"
   | "products"
   | "weekly"
   | "essays"
@@ -192,6 +193,7 @@ function resolveSectionKindFromRoute(route: string): CursorSectionKind {
     if (second === "tuulik") return "product-tuulik";
     if (second === "lernstoff") return "product-lernstoff";
     if (second === "jolio") return "product-jolio";
+    if (second === "jolio-noel") return "product-jolio-noel";
     return "products";
   }
   if (first === "weekly") {
@@ -210,6 +212,7 @@ export function resolveCursorSectionKind(section?: string, route?: string): Curs
   if (s === "product-tuulik" || s === "tuulik") return "product-tuulik";
   if (s === "product-lernstoff" || s === "lernstoff") return "product-lernstoff";
   if (s === "product-jolio" || s === "jolio") return "product-jolio";
+  if (s === "product-jolio-noel" || s === "jolio-noel") return "product-jolio-noel";
   if (s === "products-gallery" || s === "home-products" || s === "products") {
     return "products";
   }

@@ -188,6 +188,10 @@ describe("Cursor panel i18n, section labels, and 8 cursor glyphs", () => {
       "product-lernstoff",
     );
     expect(resolveCursorSectionKind("product-jolio", "/products/jolio")).toBe("product-jolio");
+    expect(resolveCursorSectionKind("product-jolio-noel", "/products/jolio-noel")).toBe(
+      "product-jolio-noel",
+    );
+    expect(resolveCursorSectionKind("home", "/zh/products/jolio-noel")).toBe("product-jolio-noel");
     expect(resolveCursorSectionKind("products-gallery", "/products")).toBe("products");
     expect(resolveCursorSectionKind("weekly", "/weekly/001")).toBe("weekly");
     expect(resolveCursorSectionKind("essays", "/zh/essays/quiet-ai")).toBe("essays");
@@ -198,6 +202,8 @@ describe("Cursor panel i18n, section labels, and 8 cursor glyphs", () => {
     expect(resolveSectionLabel(tEn, "product-tuulik", "/")).toBe("Viewing Tuulik");
     expect(resolveSectionLabel(tEn, "product-lernstoff", "/")).toBe("Viewing Lernstoff");
     expect(resolveSectionLabel(tEn, "product-jolio", "/")).toBe("Viewing Jolio");
+    expect(resolveSectionLabel(tEn, "product-jolio-noel", "/")).toBe("Viewing Jolio Noel");
+    expect(resolveSectionLabel(tZh, "product-jolio-noel", "/")).toBe("正在浏览 Jolio Noel");
     expect(resolveSectionLabel(tEn, "products-gallery", "/products")).toBe("Exploring Products");
     expect(resolveSectionLabel(tEn, "weekly", "/weekly")).toBe("Reading Weekly");
     expect(resolveSectionLabel(tEn, "weekly", "/weekly/001")).toBe("Reading Weekly #01");

@@ -28,7 +28,7 @@ import {
 } from "../src/lib/products";
 
 const root = resolve(import.meta.dirname, "..");
-const PRODUCT_SLUGS = ["ruum", "tuulik", "lernstoff", "jolio"] as const;
+const PRODUCT_SLUGS = ["ruum", "tuulik", "lernstoff", "jolio", "jolio-noel"] as const;
 
 function collectLeafKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   const keys: string[] = [];
@@ -130,6 +130,8 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
     };
 
     expect(productFrontmatterSchema.safeParse(validSample).success).toBe(true);
+    const { order: _omittedOrder, ...withoutOrder } = validSample;
+    expect(productFrontmatterSchema.safeParse(withoutOrder).success).toBe(true);
     expect(productFrontmatterSchema.safeParse({ ...validSample, screenshotDark: "" }).success).toBe(
       false,
     );
@@ -156,7 +158,7 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
     ).toBe(false);
   });
 
-  it("validates all 8 bilingual product MDX entries and corresponding WebP files", () => {
+  it("validates all 10 bilingual product MDX entries and corresponding WebP files", () => {
     const parsedEntries: ProductEntryLike[] = [];
 
     for (const locale of ["en", "zh"] as const) {
@@ -198,16 +200,18 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
     const enSorted = filterProducts(parsedEntries, { locale: "en", featuredOnly: true });
     const zhSorted = filterProducts(parsedEntries, { locale: "zh", featuredOnly: true });
     expect(enSorted.map((entry) => entry.data.slug)).toEqual([
-      "ruum",
+      "jolio-noel",
       "tuulik",
-      "lernstoff",
       "jolio",
+      "lernstoff",
+      "ruum",
     ]);
     expect(zhSorted.map((entry) => entry.data.slug)).toEqual([
-      "ruum",
+      "jolio-noel",
       "tuulik",
-      "lernstoff",
       "jolio",
+      "lernstoff",
+      "ruum",
     ]);
   });
 
@@ -267,9 +271,9 @@ describe("products collection, bilingual mapping, and visual stage contracts", (
     ];
 
     expect(sortProducts(sampleEntries).map((e) => `${e.data.locale}:${e.data.slug}`)).toEqual([
+      "en:b-tool",
       "en:a-tool",
       "zh:a-tool",
-      "en:b-tool",
     ]);
     expect(filterProducts(sampleEntries, { locale: "en", featuredOnly: true })).toHaveLength(1);
     expect(getProductPath("en", "ruum")).toBe("/products/ruum");

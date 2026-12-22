@@ -36,7 +36,7 @@ export const productFrontmatterSchema = z.object({
   name: z.string().trim().min(1),
   tagline: z.string().trim().min(1),
   status: z.enum(PRODUCT_STATUSES),
-  order: z.number().int().nonnegative(),
+  order: z.number().int().nonnegative().optional(),
   featured: z.boolean().default(false),
   category: z.string().trim().min(1),
   platforms: z.array(z.string().trim().min(1)).min(1),
@@ -64,8 +64,9 @@ export interface ProductFilterOptions {
 
 export function sortProducts<T extends ProductEntryLike>(entries: readonly T[]): T[] {
   return [...entries].sort((a, b) => {
-    if (a.data.order !== b.data.order) {
-      return a.data.order - b.data.order;
+    const timeDiff = Date.parse(b.data.publishedAt) - Date.parse(a.data.publishedAt);
+    if (!Number.isNaN(timeDiff) && timeDiff !== 0) {
+      return timeDiff;
     }
     return a.data.slug.localeCompare(b.data.slug);
   });

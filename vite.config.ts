@@ -5,6 +5,7 @@ export default defineConfig({
     ignorePatterns: [
       "dist/**",
       ".astro/**",
+      ".cloudflare/**",
       ".wrangler/**",
       ".agents/**",
       ".artifacts/**",
@@ -16,6 +17,7 @@ export default defineConfig({
     ignorePatterns: [
       "dist/**",
       ".astro/**",
+      ".cloudflare/**",
       ".wrangler/**",
       ".agents/**",
       ".artifacts/**",

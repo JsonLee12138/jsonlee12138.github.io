@@ -1,6 +1,7 @@
 # Build outputs & caches
 dist/
 .astro/
+.cloudflare/
 .wrangler/
 .turbo/
 

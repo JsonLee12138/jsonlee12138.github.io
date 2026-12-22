@@ -205,6 +205,8 @@ export function resolveSectionLabel(
       return t("cursors.sections.productLernstoff");
     case "product-jolio":
       return t("cursors.sections.productJolio");
+    case "product-jolio-noel":
+      return t("cursors.sections.productJolioNoel");
     case "products":
       return t("cursors.sections.products");
     case "weekly": {
