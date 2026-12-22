@@ -1,0 +1,50 @@
+name: "Weekly Pick Submission / 推荐日常 AI 好软件"
+description: Recommend a calm, useful everyday software or AI tool for Everyday AI Weekly.
+title: "[Weekly Pick] "
+labels:
+  - weekly-submission
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢推荐顺手、克制、真正服务日常生活的软件或 AI 工具！
+        提交后会被收录进每周一的 `weekly-triage` 候选试毒清单。
+  - type: input
+    id: tool_name
+    attributes:
+      label: Tool Name / 工具名称
+      placeholder: "e.g. Ruum"
+    validations:
+      required: true
+  - type: input
+    id: tool_url
+    attributes:
+      label: Official or GitHub URL / 官网或仓库链接
+      placeholder: "https://..."
+    validations:
+      required: true
+  - type: dropdown
+    id: pricing
+    attributes:
+      label: Pricing / 定价模式
+      options:
+        - open-source
+        - free
+        - freemium
+        - paid
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What everyday problem does it solve? / 它解决了什么日常痛点？
+      placeholder: "简短说明为什么它能安静、可靠地帮人省时间或省心。"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Hands-on notes & trade-offs / 实测体验与局限（可选）
+      placeholder: "支持平台、优点、缺点、是否需要联网/云端中转、和同类工具相比的取舍。"
+    validations:
+      required: false

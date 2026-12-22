@@ -1,0 +1,91 @@
+name: Weekly Scheduled Merge & Deploy
+
+on:
+  schedule:
+    # Thursday 20:00 Asia/Shanghai (UTC 12:00); GitHub Actions cron jitter lands within 20:00-20:30.
+    - cron: "0 12 * * 4"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Evaluate merge eligibility without merging or deploying"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: weekly-scheduled-merge
+  cancel-in-progress: false
+
+jobs:
+  scheduled-merge:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      checks: read
+      statuses: read
+    outputs:
+      merged: ${{ steps.gate.outputs.merged }}
+      pr_number: ${{ steps.gate.outputs.pr_number }}
+      issue_number: ${{ steps.gate.outputs.issue_number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".node-version"
+
+      - name: Evaluate & merge confirmed weekly PR
+        id: gate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          WEEKLY_ALLOWED_OWNER: JsonLee12138
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            node scripts/weekly-merge-gate.mjs --dry-run
+          else
+            node scripts/weekly-merge-gate.mjs
+          fi
+
+  deploy:
+    needs: scheduled-merge
+    if: needs.scheduled-merge.outputs.merged == 'true'
+    runs-on: ubuntu-latest
+    env:
+      HAS_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".node-version"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Workers bundle
+        run: pnpm exec vp run build
+
+      - name: Deploy to Cloudflare Workers
+        if: env.HAS_CLOUDFLARE_API_TOKEN == 'true'
+        run: pnpm exec cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: "false"
+
+      - name: Deployment skipped notice
+        if: env.HAS_CLOUDFLARE_API_TOKEN != 'true'
+        run: |
+          echo "Skipping Cloudflare Workers deploy because repository secret CLOUDFLARE_API_TOKEN is not set yet."
+          echo "Run: gh secret set CLOUDFLARE_API_TOKEN --repo ${{ github.repository }}"
