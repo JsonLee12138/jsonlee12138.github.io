@@ -2,14 +2,14 @@
 /**
  * Generate a draft Everyday AI Weekly MDX issue from labeled GitHub Issues.
  * Usage:
- *   node scripts/weekly-from-issues.mjs [--repo=JsonLee12138/jsonlee12138.github.io] [--label=weekly-pick] [--issue=1]
+ *   node scripts/weekly-from-issues.mjs [--repo=JsonLee12138/jsonlee12138.github.io] [--label=weekly-submission] [--issue=1]
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const DEFAULT_REPO = "JsonLee12138/jsonlee12138.github.io";
-const DEFAULT_LABEL = "weekly-pick";
+const DEFAULT_LABEL = "weekly-submission";
 
 function parseArgs(argv) {
   const opts = { repo: DEFAULT_REPO, label: DEFAULT_LABEL, issueNumber: 0 };
