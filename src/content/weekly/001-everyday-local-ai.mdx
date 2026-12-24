@@ -1,0 +1,138 @@
+---
+issueNumber: 1
+title: "Everyday AI #01: Four Open-Source Local Tools Worth the Setup"
+description: "Four open-source, local-first tools for everyday disk clutter, voice typing, blurry old photos, and bot-free meetings — plus an honest look at their setup friction."
+locale: en
+translationKey: "weekly-001-everyday-local-ai"
+publishedAt: "2026-12-24"
+tags:
+  - everyday-ai
+  - local-first
+  - open-source
+picks:
+  - name: "Ruum"
+    url: "https://ruum.jsonlee12138.com/"
+    verdict: recommended
+    oneLiner: "Cross-platform visual disk map and mark-before-delete cleanup companion with quiet space alerts."
+    pricing: open-source
+  - name: "Handy"
+    url: "https://handy.computer/"
+    verdict: worth-trying
+    oneLiner: "Free, completely offline speech-to-text across macOS, Windows, and Linux — speak and paste into any app."
+    pricing: open-source
+  - name: "Upscayl"
+    url: "https://upscayl.org/"
+    verdict: worth-trying
+    oneLiner: "Desktop AI image upscaler that sharpens old family photos and compressed screenshots locally."
+    pricing: open-source
+  - name: "Anarlog"
+    url: "https://anarlog.so"
+    verdict: worth-trying
+    oneLiner: "Local-first AI meeting notepad that stays on your machine without dropping a bot into the call."
+    pricing: open-source
+draft: false
+---
+
+## Field Notes: When Generation Gets Cheap, Honest Friction Matters
+
+There is a quiet paradox at the heart of writing an AI newsletter right now.
+
+Generating a list of "10 useful AI tools" costs almost nothing. Any model can hand you fifty clean bullet points in ten seconds, complete with flattering adjectives and tidy use cases. That is precisely why most AI roundups blur together. Generation is cheap. Judgment is what stays scarce.
+
+When I started putting together this first issue of **Everyday AI Weekly**, I noticed another split. I wanted software built for ordinary days — not just for programmers living inside a terminal. Yet the moment you filter for free, open-source tools that actually keep your files on your own computer, almost every good one asks for five annoying minutes up front. You have to approve an unsigned app, download a local speech model, check whether your laptop graphics card can keep up, or paste in an API key.
+
+It is tempting to disqualify those tools in the name of being "non-geek." I almost did.
+
+But that confuses two very different things. A tool designed _only_ for developers belongs somewhere else. A tool built for anyone who types messages, keeps family photos, runs out of disk space, or sits through meetings — even if its first-run setup is still clunky — deserves a fair shot.
+
+So this issue starts with a simple promise. I will not pretend setup friction isn't there. Every pick below gets both halves of the story: the everyday relief it offers, and the exact moment where a normal person might get stuck. Over the coming weeks, I plan to follow up with plain-language guides for the rough spots so you can actually cross that gap.
+
+Four picks. Four different corners of everyday life. All open-source, all local-first.
+
+---
+
+## Featured Picks
+
+### 1. [Ruum](https://ruum.jsonlee12138.com/) — See what is filling your drive before you delete a thing
+
+- **Category:** Disk space cleanup (`macOS` / `Windows` / `Linux`)
+- **Pricing & License:** Free & open-source (`GPL-3.0`)
+- **Verdict:** Recommended (maker disclosure below)
+
+Full disclosure: I built Ruum, so I am biased. I put it at the top of issue #01 because it grew directly out of the exact frustration behind this newsletter — and because the fairest way to recommend your own work is to put its rough edges on the table first.
+
+**The everyday problem.** Your laptop warns you that storage is almost full. You dig through Downloads and Desktop, delete three PDFs, and somehow still have zero breathing room. Traditional one-click cleaners promise to fix it in the background, but clicking "Clean" without knowing what vanishes feels like handing someone your house keys and hoping they only toss the junk mail.
+
+**What makes it quietly useful.** Ruum draws your storage as a nested color map where bigger folders take up bigger blocks. You click straight into what is eating space, mark the items you want gone, watch the live estimate of how much room you will reclaim, and only delete after reviewing the list. It stays quiet, avoids subscription pop-ups, and ships in Simplified Chinese, English, Japanese, and Korean. It also includes optional space-watching alerts and a cleanup suggestion assistant for people who want a second pair of eyes (and, if you happen to manage a home server or containers, those tools are tucked neatly out of the way).
+
+**The honest friction.** Ruum is still young — only 13 stars on GitHub as of `v0.2.10` (`v0.2.11-beta.1` is in preview), nowhere near the decade of polish behind commercial Mac classics. On macOS, unsigned builds currently require clearing the quarantine warning on first launch and granting Full Disk Access before protected folders become visible. That is a real annoyance for someone who just wants to double-click and go.
+
+**Who it fits & what comes next.** Anyone on Windows, macOS, or Linux who wants to _see_ their disk before deleting a single file. Next up on my list: clearer step-by-step first-launch guides with screenshots, and continuing the work toward signed builds so macOS stops scaring new users away.
+
+---
+
+### 2. [Handy](https://handy.computer/) — Speak into any text box, offline
+
+- **Category:** Offline voice typing (`macOS` / `Windows` / `Linux`)
+- **Pricing & License:** Free & open-source (`MIT`)
+- **Verdict:** Worth trying (evaluated via public repo and docs — not yet deeply tested firsthand)
+
+Typing long replies on a tired evening is one of those small frictions we tolerate simply because we always have. Paid cloud dictation apps solve it nicely, but many of them charge a recurring fee, cap free word counts, or quietly send every spoken thought to someone else's server.
+
+**What stands out from the repo and docs.** Handy (`43.5k` stars, latest release `v0.10.3`) strips dictation back down to the basics. You press a shortcut, talk normally, and the text lands wherever your cursor is sitting. It runs completely offline under an `MIT` license across macOS, Windows, and Linux — no account, no subscription, and no word limit. In a category where polished apps increasingly lock privacy behind paid tiers, that restraint matters.
+
+**The honest friction.** Here is the catch: offline means the speech model has to live on your machine. On first run, you have to download a local model file before anything works, and the wait depends on your internet connection and model size. Older laptops may also feel noticeably slower when turning longer rambles into text. Most importantly, star counts tell you an idea resonates — they do not tell you how well it handles everyday Chinese or mixed Chinese-English punctuation. That part still needs real, messy testing.
+
+**Who it fits & what comes next.** People who write a lot of messages, notes, or emails and care about keeping their voice off cloud servers. If enough readers want to try it, I plan to test the local model options side by side and write a short plain-language cheat sheet covering which download to pick and how to wire up a comfortable shortcut.
+
+---
+
+### 3. [Upscayl](https://upscayl.org/) — Give blurry old photos a second chance locally
+
+- **Category:** Local AI photo upscaling (`macOS` / `Windows` / `Linux`)
+- **Pricing & License:** Free & open-source (`AGPL-3.0`)
+- **Verdict:** Worth trying (evaluated via public repo and docs — not yet deeply tested firsthand)
+
+Every family has a folder of slightly blurry snapshots — an old scan saved one too many times, a compressed photo rescued from a chat thread, a low-resolution picture you would actually like to print or frame. Online "AI photo enhancer" sites are everywhere, yet uploading personal family pictures to a mystery website just to hit a watermarked preview feels wrong.
+
+**What stands out from the repo and docs.** Upscayl (`54.7k` stars, stable desktop release `v2.15.0`, active repository) brings AI upscaling straight onto your desktop. Drag an image in, pick an upscale option, and let your computer sharpen and enlarge it locally. No login wall, no per-image credits, and no surprise cloud storage of your family album.
+
+**The honest friction.** Local image models demand real graphics hardware. Upscayl expects a Vulkan-capable GPU, which means thin ultrabooks and older machines can take a while on larger files. And there is a qualitative trap with _any_ AI upscaler: on landscapes, buildings, and vintage graphics, extra sharpness often looks great; on human faces, the wrong preset can smooth away natural texture and leave relatives looking faintly plastic. Always compare side by side with the original before replacing anything precious.
+
+**Who it fits & what comes next.** Anyone sitting on old photos, low-res illustrations, or compressed screenshots who prefers keeping them private on a reasonably modern computer. A simple visual guide comparing which built-in mode fits portraits, text screenshots, and old prints is high on my follow-up list.
+
+---
+
+### 4. [Anarlog](https://anarlog.so) — Meeting notes without the awkward call bot
+
+- **Category:** Local-first AI meeting notes (Desktop)
+- **Pricing & License:** Free & open-source (`MIT`)
+- **Verdict:** Worth trying (evaluated via public repo and docs — not yet deeply tested firsthand)
+
+Almost everyone who works or studies online has experienced that tiny social freeze when an uninvited "AI Note-Taker Bot" joins a video call. Suddenly people sit up a little straighter and speak a little less honestly. Most meeting tools accept that trade-off because joining as a bot is the easiest way to capture audio and sell a cloud subscription.
+
+**What stands out from the repo and docs.** Anarlog (`13.4k` stars, latest desktop release `desktop_v2.0.21`) takes a quieter approach as an open-source, local-first alternative to Granola. It runs as a native desktop notepad without injecting a visible robot participant into your call. Notes stay in local storage on your machine, and you keep control over which AI stack turns rough notes into clean summaries.
+
+**The honest friction.** This is the pick with the clearest setup wall in issue #01. While plain note-taking stays simple and local, turning on AI summaries currently asks you to bring your own API key (or configure your own model). For someone who has never generated an API key before, that screen is an immediate stop sign. Also, just like Handy, how gracefully it handles real Mandarin conversations and mixed-language jargon is something public docs cannot prove — it needs real call testing.
+
+**Who it fits & what comes next.** People who want calmer, private meeting summaries without inviting bots into every room — and who don't mind a one-time setup step. Later on, I want to pair this pick with a clear, non-intimidating walkthrough for connecting an API key or a local model (and keep an eye on Chinese-native alternatives like Tingo).
+
+---
+
+## Radar
+
+Three early leads sitting in the queue for future issues — noted as quick observations, not full reviews yet:
+
+- **[Wenyaji (稳压记)](https://zhuatang.com/zh/wenyaji.jsp)** (`freemium`, iOS) — A quiet blood-pressure log built for parents: point the phone camera at a standard digital cuff screen and it fills in the numbers locally with zero ads, zero account signup, and exportable visit reports. Still watching how well it handles screen glare and shaky hands in real life.
+- **[RemoveAICleaner](https://www.removeaicleaner.com/)** (`free`, Web) — Strips GPS coordinates, camera metadata, and embedded AI prompts right inside your browser before you share a photo. Because there is no public source repository yet, it belongs on the list to double-check in browser network tools first.
+- **[Vibe](https://thewh1teagle.github.io/vibe/)** (`open-source`, MIT, `8.5k` stars) — Drag-and-drop offline audio and video transcription. Held back from issue #01 simply so it does not crowd Handy in the same voice-to-text slot.
+
+---
+
+## Build Log
+
+Since Ruum already sits at #1 above, one quick note on the rest of my workbench: I have been steadily shaping **[Tuulik](https://tuulik.jsonlee12138.com/)**, a local-first AI email client built around quiet wind-chime notification tiers (instant, digest, or silent) so your inbox stops tapping your shoulder all afternoon.
+
+This week also meant setting up the two-PR editorial workflow powering this newsletter itself. There is a healthy risk in building automated publishing plumbing: it is easy to mistake a tidy workflow for good taste. Automation can handle link checks and bilingual formatting, nothing more. The part that matters — trying tools honestly, naming their friction, and deciding what deserves your attention — still stays human.
+
+If you tried any of these four tools — especially where you got stuck during setup — leave a note in the comments below or suggest a calm everyday tool via [GitHub Issues](https://github.com/JsonLee12138/jsonlee12138.github.io/issues). See you next Thursday.
