@@ -68,11 +68,17 @@ When you want dedicated English & Chinese URLs, `hreflang` SEO links, and separa
 
 ### Importing Weekly Drafts from GitHub Issues
 
-Community tool submissions via GitHub Issues (`weekly-pick` label) can be imported straight into a Weekly draft:
+Community and creator submissions arrive via `.github/ISSUE_TEMPLATE/weekly-submission.yml` (auto-labeled `weekly-submission`). After hands-on review, tag selected issues with `weekly-pick` and import them straight into a Weekly draft:
 
 ```bash
 node scripts/weekly-from-issues.mjs --label=weekly-pick
 ```
+
+### Weekly Publishing Schedule
+
+- **Canonical release window**: Every **Thursday, 20:00–21:00 UTC+8 (12:00–13:00 UTC)**.
+- **Upstream-first rule**: This blog (`jsonlee12138.com`) is the canonical source of truth for _Everyday AI Weekly_ and always publishes **before all other distribution platforms** (which maintain separate adaptation and posting schedules). Publishing ahead gives RSS subscribers first access and lets canonical URLs, OG metadata, and search indexing settle before cross-posting.
+- **Timestamp tip**: Prefer explicit timezone timestamps in `publishedAt` (e.g. `"2026-12-24T20:00:00+08:00"`) so RSS `<pubDate>` matches the release window. Merging `draft: false` to `main` deploys immediately via GitHub Actions.
 
 ---
 

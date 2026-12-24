@@ -1,0 +1,118 @@
+name: "周刊项目自荐 / Weekly Project Submission"
+description: "向《日常 AI 好物周刊》自荐你的开源项目、独立产品，或推荐顺手的日常软件与 AI 工具 / Submit your project or recommend an everyday AI tool for Everyday AI Weekly."
+title: "[自荐] "
+labels: ["weekly-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你向 **《日常 AI 好物周刊 / Everyday AI Weekly》** 投稿！
+
+        这个栏目通过 GitHub Issues 开放社区自荐与推荐，专注于发掘真正顺手、能安静融入日常生活的实用软件与 AI 工具。
+
+        **欢迎投稿 / Welcomed**
+        - **日常 AI 工具**：解决真实生活或工作小痛点，低打扰、开箱即用。
+        - **桌面与效率软件**：本地优先（Local-First）、轻量克制、体验打磨用心。
+        - **开源项目与独立产品**：无论是作者自荐，还是读者真心觉得好用的推荐。
+
+        **暂不收录 / Declined**
+        - 纯付费软文、SEO 套壳站或批量生成的营销工具。
+        - 只有落地页 / Waitlist、无法实际体验的项目。
+
+        **发布节奏与筛选说明 / Schedule & Review**
+        - 博客母本固定在 **每周四 20:00–21:00（UTC+8）** 于 `jsonlee12138.com` 首发。
+        - 每款入选项目都会经过实际上手体验，提交 Issue 不代表必然入选；如入选会打上 `weekly-pick` 标签并同步进对应期次草稿。
+
+  - type: input
+    id: project_name
+    attributes:
+      label: "项目名称 / Project Name"
+      description: "请填写项目或工具的简洁名称。"
+      placeholder: "例如：Ruum / LocalSend"
+    validations:
+      required: true
+
+  - type: input
+    id: project_url
+    attributes:
+      label: "项目地址 / Project URL"
+      description: "官网、GitHub 仓库，或可直接体验的公开链接。"
+      placeholder: "https://..."
+    validations:
+      required: true
+
+  - type: input
+    id: one_liner
+    attributes:
+      label: "一句话介绍 / One-liner"
+      description: "建议 50 字（或 120 英文字符）以内，说明它解决了什么日常问题。"
+      placeholder: "例如：跨平台 Treemap 磁盘分析与安全清理伴侣。"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: relationship
+    attributes:
+      label: "提交身份 / Relationship"
+      options:
+        - "作者自荐 / Creator (Self-submission)"
+        - "读者推荐 / Reader recommendation"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: "项目分类 / Category"
+      options:
+        - "日常 AI 工具 / Everyday AI Tool"
+        - "桌面与效率软件 / Desktop & Productivity Utility"
+        - "开源项目 / Open-Source Project"
+        - "实用网站与在线工具 / Web Tool & Resource"
+        - "其他值得一看的作品 / Other"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: pricing
+    attributes:
+      label: "收费模式 / Pricing"
+      description: "与周刊前台徽标保持一致（open-source / free / freemium / paid）。"
+      options:
+        - "open-source — 开源免费 / Open Source"
+        - "free — 免费 / Free"
+        - "freemium — 免费增值 / Freemium"
+        - "paid — 付费 / Paid"
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: "详细介绍与亮点 / Details & Highlights"
+      description: "可以简述：1）解决了什么日常痛点；2）和同类工具相比有什么不同；3）支持的平台（macOS / Windows / Linux / Web / 移动端）；4）你的真实使用感受。"
+      placeholder: |
+        - 解决的痛点：
+        - 核心亮点：
+        - 支持平台：
+        - 使用体验：
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "截图或演示（可选） / Screenshots or Demo (Optional)"
+      description: "欢迎直接拖拽截图、GIF 或粘贴演示链接，方便维护者与路过的读者一眼看懂。"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: "提交前确认 / Checklist"
+      options:
+        - label: "项目当前可公开访问并实际体验（非纯 Waitlist 或未上线空壳页） / Publicly accessible and testable (not a waitlist-only page)"
+          required: true
+        - label: "这是真诚的作品分享而非付费广告，且我理解周刊仅收录经实际体验筛选的内容 / Genuine share (not paid promo), and inclusion depends on hands-on review"
+          required: true

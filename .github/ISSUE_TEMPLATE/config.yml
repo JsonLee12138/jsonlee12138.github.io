@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "GitHub Discussions — 日常交流与工具心得"
+    url: "https://github.com/JsonLee12138/jsonlee12138.github.io/discussions"
+    about: "想随口聊聊某款好工具、吐槽体验或讨论站点想法？欢迎来 Discussions 交流。"
+  - name: "日常 AI 好物周刊 / Everyday AI Weekly"
+    url: "https://jsonlee12138.com/zh/weekly"
+    about: "提交前可以先浏览往期周刊与选品风格（每周四 20:00–21:00 UTC+8 博客首发）。"

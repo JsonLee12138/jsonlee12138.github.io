@@ -10,6 +10,7 @@ import { resolve } from "node:path";
 
 const DEFAULT_REPO = "JsonLee12138/jsonlee12138.github.io";
 const DEFAULT_LABEL = "weekly-pick";
+const VALID_PRICINGS = new Set(["open-source", "free", "freemium", "paid"]);
 
 function parseArgs(argv) {
   const opts = { repo: DEFAULT_REPO, label: DEFAULT_LABEL, issueNumber: 0 };
@@ -82,6 +83,49 @@ function extractFirstUrl(text, fallbackUrl) {
   return match ? match[0] : fallbackUrl;
 }
 
+function parseIssueFormSections(body) {
+  const sections = new Map();
+  const normalized = String(body || "").replace(/\r\n/g, "\n");
+  const lines = normalized.split("\n");
+  let currentKey = null;
+  let buffer = [];
+
+  const flush = () => {
+    if (!currentKey) return;
+    const value = buffer.join("\n").trim();
+    if (value && value !== "_No response_") {
+      sections.set(currentKey, value);
+    }
+    buffer = [];
+  };
+
+  for (const line of lines) {
+    const headingMatch = line.match(/^###\s+(.+?)\s*$/);
+    if (headingMatch) {
+      flush();
+      currentKey = headingMatch[1];
+    } else if (currentKey !== null) {
+      buffer.push(line);
+    }
+  }
+  flush();
+  return sections;
+}
+
+function stripTitlePrefix(title) {
+  return String(title || "")
+    .replace(/^(?:\[[^\]]+\]|【[^】]+】)\s*/g, "")
+    .trim();
+}
+
+function resolvePricing(raw) {
+  const match = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .match(/^(open-source|free|freemium|paid)\b/);
+  return match && VALID_PRICINGS.has(match[1]) ? match[1] : "free";
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const root = resolve(import.meta.dirname, "..");
@@ -106,12 +150,21 @@ async function main() {
 
   const picksYaml = issues
     .map((issue) => {
-      const toolUrl = extractFirstUrl(issue.body, issue.url);
-      return `  - name: ${JSON.stringify(issue.title)}
+      const sections = parseIssueFormSections(issue.body);
+      const name =
+        sections.get("项目名称 / Project Name") || stripTitlePrefix(issue.title) || issue.title;
+      const toolUrl =
+        extractFirstUrl(sections.get("项目地址 / Project URL"), "") ||
+        extractFirstUrl(issue.body, issue.url);
+      const oneLiner =
+        sections.get("一句话介绍 / One-liner") ||
+        `来自 GitHub Issue #${issue.number} 投稿推荐，待补充实测笔记。`;
+      const pricing = resolvePricing(sections.get("收费模式 / Pricing"));
+      return `  - name: ${JSON.stringify(name)}
     url: ${JSON.stringify(toolUrl)}
     verdict: recommended
-    oneLiner: ${JSON.stringify(`来自 GitHub Issue #${issue.number} 投稿推荐，待补充实测笔记。`)}
-    pricing: free`;
+    oneLiner: ${JSON.stringify(oneLiner)}
+    pricing: ${pricing}`;
     })
     .join("\n");
 

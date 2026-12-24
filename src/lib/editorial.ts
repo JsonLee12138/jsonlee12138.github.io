@@ -19,7 +19,7 @@ export const WEEKLY_PRICINGS = ["free", "open-source", "freemium", "paid"] as co
 export type WeeklyPricing = (typeof WEEKLY_PRICINGS)[number];
 
 export const WEEKLY_GITHUB_SUBMIT_URL =
-  "https://github.com/JsonLee12138/jsonlee12138.github.io/issues/new?labels=weekly-submission&title=%5BWeekly+Pick%5D+";
+  "https://github.com/JsonLee12138/jsonlee12138.github.io/issues/new?template=weekly-submission.yml";
 
 export const WEEKLY_GITHUB_DISCUSSIONS_URL =
   "https://github.com/JsonLee12138/jsonlee12138.github.io/discussions";
