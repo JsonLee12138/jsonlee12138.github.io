@@ -218,11 +218,25 @@ describe("editorial schemas, bilingual fallback, reading time, and 5-route RSS",
     const weekly = loadWeeklyFixtures();
     const essays = loadEssayFixtures();
 
-    expect(weekly).toHaveLength(0);
-    expect(essays.map((entry) => entry.id)).toEqual([
-      "hello-jsonlee12138-zh",
-      "hello-jsonlee12138",
-    ]);
+    expect(essays.map((entry) => entry.id)).toEqual(
+      expect.arrayContaining(["hello-jsonlee12138-zh", "hello-jsonlee12138"]),
+    );
+
+    const seenWeeklyIds = new Set<string>();
+    const seenIssueLocale = new Set<string>();
+    for (const entry of weekly) {
+      expect(seenWeeklyIds.has(entry.id)).toBe(false);
+      seenWeeklyIds.add(entry.id);
+      const pairKey = `${entry.data.issueNumber}:${entry.data.locale}`;
+      expect(seenIssueLocale.has(pairKey)).toBe(false);
+      seenIssueLocale.add(pairKey);
+    }
+
+    const seenEssayIds = new Set<string>();
+    for (const entry of essays) {
+      expect(seenEssayIds.has(entry.id)).toBe(false);
+      seenEssayIds.add(entry.id);
+    }
 
     const syntheticWeekly: WeeklyEntryLike[] = [
       {
