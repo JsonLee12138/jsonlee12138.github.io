@@ -4,7 +4,11 @@ import { createIslandTranslator } from "../../i18n/react";
 import type { TranslateFn } from "../../i18n/types";
 import { subscribeDesktopState, type DesktopStateDetail } from "../../lib/desktop-events";
 import type { DesktopWindowId } from "../../lib/desktop-wm";
-import { getPresenceClient, type PresenceSnapshot } from "../cursors/ws-client";
+import {
+  getDisplayedExplorerCount,
+  getPresenceClient,
+  type PresenceSnapshot,
+} from "../cursors/ws-client";
 
 export const INITIAL_OS_CLOCK = "--:--";
 export const CURSOR_PANEL_TOGGLE_EVENT = "blog:cursors:toggle-panel";
@@ -14,6 +18,7 @@ const SERVER_SNAPSHOT: PresenceSnapshot = {
   self: null,
   peers: [],
   onlineCount: 0,
+  ambientCount: 0,
   currentRoute: "/",
   currentSection: "home",
   connectionCount: 0,
@@ -111,9 +116,10 @@ export function OsStatusCluster({
     });
   }, [desktopMode]);
 
-  const isLive = snapshot.status === "connected" && snapshot.onlineCount > 0;
+  const displayedOnlineCount = getDisplayedExplorerCount(snapshot);
+  const isLive = displayedOnlineCount > 0;
   const presenceLabel = isLive
-    ? t("cursors.panel.onlineExploring", { count: snapshot.onlineCount })
+    ? t("cursors.panel.onlineExploring", { count: displayedOnlineCount })
     : t("common.os.statusReady");
   const activeAppLabel = resolveActiveAppLabel(
     focusedWindowId,
@@ -133,7 +139,7 @@ export function OsStatusCluster({
         type="button"
         data-cursor-panel-external-trigger="true"
         data-ws-status={snapshot.status}
-        data-online-count={String(snapshot.onlineCount)}
+        data-online-count={String(displayedOnlineCount)}
         aria-label={t("cursors.panel.triggerLabel")}
         onClick={handleToggleCursorPanel}
         className="os-pill inline-flex h-[22px] items-center gap-1.5 rounded-[2px] px-2 font-mono text-[11px] leading-none text-ink hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editorial"

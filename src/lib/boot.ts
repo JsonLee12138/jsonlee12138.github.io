@@ -25,13 +25,14 @@ export type BootPhase =
   | "ZOOM_TO_OS"
   | "DONE";
 
-export type BootSkipReason = "webdriver" | "crawler" | "reduced-motion";
+export type BootSkipReason = "webdriver" | "crawler" | "reduced-motion" | "non-home";
 
 export interface BootEnvironment {
   webdriver?: boolean;
   userAgent?: string;
   reducedMotion?: boolean;
   playedFlag?: string | null;
+  pathname?: string;
 }
 
 export interface BootEligibility {
@@ -103,6 +104,17 @@ export function shouldSkipOnKeyDown(
   return !isModifierOnlyKey(event.key);
 }
 
+export function isHomeBootPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, "") || "/";
+  return (
+    normalized === "/" ||
+    normalized === "/index.html" ||
+    normalized === "/zh" ||
+    normalized === "/zh.html" ||
+    normalized === "/zh/index.html"
+  );
+}
+
 export function evaluateBootEligibility(env: BootEnvironment): BootEligibility {
   if (env.webdriver) {
     return { shouldPlay: false, reason: "webdriver" };
@@ -112,6 +124,9 @@ export function evaluateBootEligibility(env: BootEnvironment): BootEligibility {
   }
   if (env.reducedMotion) {
     return { shouldPlay: false, reason: "reduced-motion" };
+  }
+  if (env.pathname !== undefined && !isHomeBootPath(env.pathname)) {
+    return { shouldPlay: false, reason: "non-home" };
   }
   return { shouldPlay: true, reason: null };
 }
@@ -140,6 +155,7 @@ export function readBrowserBootEnvironment(): BootEnvironment {
     userAgent: navigator.userAgent || "",
     reducedMotion,
     playedFlag: null,
+    pathname: window.location?.pathname || "/",
   };
 }
 

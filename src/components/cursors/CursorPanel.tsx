@@ -229,6 +229,7 @@ export interface CursorPanelProps {
   authUser: PresenceAuthUser | null;
   authMeta?: PresenceAuthMetadata | null;
   onlineCount: number;
+  hasVisibleAmbient?: boolean;
   currentRoute: string;
   currentSection: string;
   hiddenByUser: boolean;
@@ -251,6 +252,7 @@ export function CursorPanel({
   authUser,
   authMeta = null,
   onlineCount,
+  hasVisibleAmbient = false,
   currentRoute,
   currentSection,
   hiddenByUser,
@@ -455,10 +457,10 @@ export function CursorPanel({
     }
   };
 
-  const statusText =
-    onlineCount > 0 && status === "connected"
-      ? t("cursors.panel.onlineExploring", { count: onlineCount })
-      : t("cursors.panel.offlineStatus");
+  const isExploring = onlineCount > 0 && (status === "connected" || hasVisibleAmbient);
+  const statusText = isExploring
+    ? t("cursors.panel.onlineExploring", { count: onlineCount })
+    : t("cursors.panel.offlineStatus");
 
   const draftLength = [...draftName].length;
 
@@ -505,7 +507,7 @@ export function CursorPanel({
               <span
                 className="inline-block h-2 w-2 shrink-0 rounded-[1px] border border-plat-frame/40"
                 style={{
-                  backgroundColor: status === "connected" ? accentColor : "var(--text-muted)",
+                  backgroundColor: isExploring ? accentColor : "var(--text-muted)",
                 }}
                 aria-hidden="true"
               />
@@ -759,7 +761,7 @@ export function CursorPanel({
         <span
           className="hidden md:inline-block h-2 w-2 shrink-0 rounded-[1px] border border-plat-frame/40"
           style={{
-            backgroundColor: status === "connected" ? accentColor : "var(--text-muted)",
+            backgroundColor: isExploring ? accentColor : "var(--text-muted)",
           }}
           aria-hidden="true"
         />

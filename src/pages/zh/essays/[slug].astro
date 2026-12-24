@@ -2,6 +2,7 @@
 import type { MarkdownHeading } from "astro";
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import { UnifiedComments } from "../../../components/comments/UnifiedComments";
+import EditorialLink from "../../../components/editorial/EditorialLink.astro";
 import EditorialMedia from "../../../components/editorial/EditorialMedia.astro";
 import { createTranslator, localePath, pickNamespaceMessages } from "../../../i18n";
 import ReadingLayout from "../../../layouts/ReadingLayout.astro";
@@ -86,7 +87,7 @@ const turnstileSiteKey =
     lang={contentLocale === "zh" ? "zh-CN" : "en"}
     class="reading-prose editorial-prose !mt-0 min-w-0 max-w-full"
   >
-    <Content components={{ img: EditorialMedia }} />
+    <Content components={{ img: EditorialMedia, a: EditorialLink }} />
   </div>
 
   <div

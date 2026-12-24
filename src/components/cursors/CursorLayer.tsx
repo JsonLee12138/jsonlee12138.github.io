@@ -13,6 +13,7 @@ import {
 } from "./ambient-engine";
 import { CursorGlyph, CursorPanel, resolveSectionLabel } from "./CursorPanel";
 import {
+  getDisplayedExplorerCount,
   getPresenceClient,
   resolveLocaleFromDocument,
   type PeerState,
@@ -29,6 +30,7 @@ const SERVER_SNAPSHOT: PresenceSnapshot = {
   self: null,
   peers: [],
   onlineCount: 0,
+  ambientCount: 0,
   currentRoute: "/",
   currentSection: "home",
   connectionCount: 0,
@@ -660,13 +662,31 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
     return items;
   }, [clientReady, suppressed, visiblePeers, ambientCursors]);
 
+  const activeAmbientCount =
+    clientReady && !suppressed ? ambientCursors.filter((cursor) => !cursor.fadingOut).length : 0;
+  const displayedOnlineCount = getDisplayedExplorerCount({
+    status: snapshot.status,
+    onlineCount: snapshot.onlineCount,
+    ambientCount: activeAmbientCount,
+  });
+
+  useEffect(() => {
+    client.setAmbientCount(activeAmbientCount);
+  }, [client, activeAmbientCount]);
+
+  useEffect(() => {
+    return () => {
+      client.setAmbientCount(0);
+    };
+  }, [client]);
+
   return (
     <>
       <div
         data-cursor-layer="true"
         data-ws-status={snapshot.status}
         data-self-sid={snapshot.self?.sid ?? ""}
-        data-online-count={String(snapshot.onlineCount)}
+        data-online-count={String(displayedOnlineCount)}
         data-current-route={snapshot.currentRoute}
         data-current-section={snapshot.currentSection}
         data-ws-opens={String(snapshot.connectionCount)}
@@ -731,7 +751,8 @@ export function CursorLayer({ messagesByLocale, initialLocale = "en" }: CursorLa
         pref={snapshot.pref}
         authUser={snapshot.authUser}
         authMeta={snapshot.authMeta ?? null}
-        onlineCount={snapshot.onlineCount}
+        onlineCount={displayedOnlineCount}
+        hasVisibleAmbient={activeAmbientCount > 0}
         currentRoute={snapshot.currentRoute}
         currentSection={snapshot.currentSection}
         hiddenByUser={hiddenByUser}

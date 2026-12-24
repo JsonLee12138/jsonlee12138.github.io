@@ -26,6 +26,7 @@ const COMMENT_PRESENCE_SERVER_SNAPSHOT: PresenceSnapshot = {
   self: null,
   peers: [],
   onlineCount: 0,
+  ambientCount: 0,
   currentRoute: "/",
   currentSection: "home",
   connectionCount: 0,

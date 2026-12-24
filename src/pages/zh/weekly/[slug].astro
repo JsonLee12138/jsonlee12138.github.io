@@ -2,6 +2,7 @@
 import type { MarkdownHeading } from "astro";
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import { UnifiedComments } from "../../../components/comments/UnifiedComments";
+import EditorialLink from "../../../components/editorial/EditorialLink.astro";
 import EditorialMedia from "../../../components/editorial/EditorialMedia.astro";
 import { createTranslator, localePath, pickNamespaceMessages } from "../../../i18n";
 import ReadingLayout from "../../../layouts/ReadingLayout.astro";
@@ -10,7 +11,6 @@ import {
   estimateReadingTimeMinutes,
   formatIssueNumber,
   getWeeklyPricingLabel,
-  getWeeklyVerdictLabel,
   type EditorialDetailRoute,
   type WeeklyPick,
 } from "../../../lib/editorial";
@@ -63,58 +63,6 @@ const turnstileSiteKey =
   tags={entry.data.tags}
 >
   {
-    picks.length > 0 && (
-      <section slot="header-extra" class="pt-4 space-y-3" aria-label={t("editorial.weekly.detail.picksHeading")}>
-        <h2 class="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
-          {t("editorial.weekly.detail.picksHeading")}
-        </h2>
-        <div class="grid gap-3">
-          {picks.map((pick) => {
-            const verdictLabel = getWeeklyVerdictLabel(t, pick.verdict);
-            const pricingLabel = pick.pricing ? getWeeklyPricingLabel(t, pick.pricing) : null;
-            return (
-              <div class="mac-inset bg-canvas p-4 sm:p-5 space-y-2 min-w-0">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex flex-wrap items-center gap-2 min-w-0">
-                    <span class="font-display text-xl text-ink">{pick.name}</span>
-                    <span
-                      class:list={[
-                        "rounded-[2px] border px-2 py-0.5 font-mono text-[11px]",
-                        pick.verdict === "recommended"
-                          ? "border-phosphor bg-plat-face text-phosphor font-medium"
-                          : "border-plat-shadow bg-plat-face text-ink-secondary",
-                      ]}
-                    >
-                      {verdictLabel}
-                    </span>
-                    {pricingLabel && (
-                      <span class="rounded-[2px] border border-plat-shadow bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-                        {pricingLabel}
-                      </span>
-                    )}
-                  </div>
-                  <a
-                    href={pick.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="mac-btn font-mono text-xs text-ink shrink-0"
-                  >
-                    <span>{t("editorial.weekly.detail.visitTool")}</span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                </div>
-                <p class="text-sm leading-relaxed text-ink-secondary break-words">
-                  {pick.oneLiner}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-    )
-  }
-
-  {
     tocHeadings.length > 0 && (
       <nav slot="toc" aria-label={t("editorial.toc.heading")}>
         <ul class="space-y-1.5 text-sm">
@@ -141,8 +89,53 @@ const turnstileSiteKey =
     lang={contentLocale === "zh" ? "zh-CN" : "en"}
     class="reading-prose editorial-prose !mt-0 min-w-0 max-w-full"
   >
-    <Content components={{ img: EditorialMedia }} />
+    <Content components={{ img: EditorialMedia, a: EditorialLink }} />
   </div>
+
+  {
+    picks.length > 0 && (
+      <section
+        slot="after-content"
+        aria-label={t("editorial.weekly.detail.picksHeading")}
+        class="mac-inset mt-10 bg-canvas px-5 py-4"
+      >
+        <h2 class="mb-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted">
+          {t("editorial.weekly.detail.picksHeading")}
+        </h2>
+        <ul class="space-y-2 text-sm leading-relaxed" role="list">
+          {picks.map((pick) => {
+            const pricingLabel = pick.pricing ? getWeeklyPricingLabel(t, pick.pricing) : null;
+            return (
+              <li class="flex items-baseline gap-2 min-w-0">
+                <span class="font-mono text-[11px] text-ink-muted shrink-0" aria-hidden="true">
+                  ▪
+                </span>
+                <p class="min-w-0 text-ink-secondary break-words">
+                  <a
+                    href={pick.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${pick.name} (${t("editorial.weekly.detail.visitTool")})`}
+                    class="font-medium text-ink underline decoration-plat-shadow underline-offset-2 transition-colors hover:text-phosphor hover:decoration-phosphor"
+                  >
+                    {pick.name}
+                    <span class="ml-0.5 font-mono text-[11px]" aria-hidden="true">↗</span>
+                  </a>
+                  {pricingLabel && (
+                    <span class="ml-1.5 font-mono text-[11px] text-ink-muted">
+                      [{pricingLabel}]
+                    </span>
+                  )}
+                  <span class="mx-1.5 text-ink-muted" aria-hidden="true">—</span>
+                  <span>{pick.oneLiner}</span>
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )
+  }
 
   <div
     slot="comments"

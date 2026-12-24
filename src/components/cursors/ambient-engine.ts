@@ -9,7 +9,7 @@ import {
   type PresencePeer,
 } from "../../lib/presence/protocol";
 
-export const DESKTOP_AMBIENT_MIN = 5;
+export const DESKTOP_AMBIENT_MIN = 3;
 export const DESKTOP_AMBIENT_MAX = 6;
 export const MOBILE_AMBIENT_TARGET = 3;
 export const AMBIENT_FADE_OUT_MS = 400;
@@ -296,6 +296,9 @@ export class AmbientCursorEngine {
   constructor(options: AmbientCursorEngineOptions = {}) {
     this.now = options.now ?? defaultNow;
     this.random = options.random ?? Math.random;
+    const span = DESKTOP_AMBIENT_MAX - DESKTOP_AMBIENT_MIN + 1;
+    const randomDesktopTarget =
+      DESKTOP_AMBIENT_MIN + Math.floor(clampRange(this.random(), 0, 0.999999999) * span);
     this.desktopTargetCount =
       options.desktopTargetCount !== undefined
         ? clampRange(
@@ -303,9 +306,7 @@ export class AmbientCursorEngine {
             DESKTOP_AMBIENT_MIN,
             DESKTOP_AMBIENT_MAX,
           )
-        : this.random() < 0.5
-          ? DESKTOP_AMBIENT_MIN
-          : DESKTOP_AMBIENT_MAX;
+        : randomDesktopTarget;
     this.mobileTargetCount =
       options.mobileTargetCount !== undefined
         ? Math.max(0, Math.trunc(options.mobileTargetCount))

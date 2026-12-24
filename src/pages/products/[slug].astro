@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import EditorialLink from "../../components/editorial/EditorialLink.astro";
 import { PhaseStatusBadge } from "../../components/PhaseStatusBadge";
 import ProductExternalLinks from "../../components/products/ProductExternalLinks.astro";
 import { ProductVisualStage } from "../../components/visual/ProductVisualStage";
@@ -171,7 +172,7 @@ const externalLinks = buildProductExternalLinks(t, product.data.links);
           {t("products.detail.overviewHeading")}
         </h2>
         <div class="reading-prose !mx-0">
-          <Content />
+          <Content components={{ a: EditorialLink }} />
         </div>
       </section>
     </div>

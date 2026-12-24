@@ -47,6 +47,7 @@ export interface PresenceSnapshot {
   self: PresencePeer | null;
   peers: PeerState[];
   onlineCount: number;
+  ambientCount: number;
   currentRoute: string;
   currentSection: string;
   connectionCount: number;
@@ -54,6 +55,19 @@ export interface PresenceSnapshot {
   hidden: boolean;
   authUser: PresenceAuthUser | null;
   authMeta?: PresenceAuthMetadata | null;
+}
+
+export function getDisplayedExplorerCount(
+  snapshot: Pick<PresenceSnapshot, "status" | "onlineCount" | "ambientCount">,
+): number {
+  const ambient = Math.max(0, Math.trunc(snapshot.ambientCount ?? 0));
+  if (snapshot.status === "connected" && snapshot.onlineCount > 0) {
+    return snapshot.onlineCount + ambient;
+  }
+  if (ambient > 0) {
+    return 1 + ambient;
+  }
+  return 0;
 }
 
 export const CURSORS_PREF_STORAGE_KEY = "blog:cursors:pref";
@@ -375,6 +389,7 @@ export class PresenceWsClient {
   private self: PresencePeer | null = null;
   private readonly peersMap = new Map<string, PeerState>();
   private onlineCount = 0;
+  private ambientCount = 0;
   private currentRoute = "/";
   private currentSection = "home";
   private connectionCount = 0;
@@ -424,6 +439,7 @@ export class PresenceWsClient {
         self: this.self,
         peers: this.cachedPeers,
         onlineCount: this.onlineCount,
+        ambientCount: this.ambientCount,
         currentRoute: this.currentRoute,
         currentSection: this.currentSection,
         connectionCount: this.connectionCount,
@@ -461,6 +477,15 @@ export class PresenceWsClient {
       return;
     }
     this.hidden = next;
+    this.invalidateAndNotify();
+  }
+
+  setAmbientCount(count: number): void {
+    const next = Math.max(0, Math.trunc(count));
+    if (this.ambientCount === next) {
+      return;
+    }
+    this.ambientCount = next;
     this.invalidateAndNotify();
   }
 

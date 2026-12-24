@@ -624,6 +624,7 @@ html[data-theme="dark"][data-desktop-pattern="teal-weave"] .mac-desktop-surface 
   line-height: 1.25;
   margin-top: 2.1em;
   margin-bottom: 0.65em;
+  scroll-margin-top: calc(var(--os-menubar-h, 40px) + 1.5rem);
 }
 
 .reading-prose h2 {

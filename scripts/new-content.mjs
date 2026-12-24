@@ -107,7 +107,27 @@ draft: ${!opts.publish}
 
 ## ${locale === "zh" ? "本期观察" : "Field Notes"}
 
-${locale === "zh" ? "在这里写下本周真实上手体验与取舍。" : "Write real hands-on impressions and trade-offs here."}
+${locale === "zh" ? "在这里写下本周真实生活/工作切入与观察。" : "Open with a grounded everyday observation here."}
+
+---
+
+### 1. Example Tool${locale === "zh" ? "：一句话亮点" : ": One-line highlight"}
+
+${locale === "zh" ? "写清楚它解决了什么日常摩擦、真实上手感受与取舍。" : "Explain the real friction it solves, hands-on impressions, and trade-offs."}
+
+**${locale === "zh" ? "上手小贴士" : "Quick tip before you start:"}** ${locale === "zh" ? "如需补充配置说明，引导读者在评论区留言，不提前承诺必写教程。" : "Note any first-run friction and invite readers to comment if they want a follow-up walkthrough."}
+
+**[${locale === "zh" ? "前往 Example Tool 官网 →" : "Explore Example Tool →"}](https://example.com)**
+
+---
+
+## ${locale === "zh" ? "结语" : "Closing"}
+
+${
+  locale === "zh"
+    ? "这就是本期的全部内容。上面几款里你最先想试试哪一个，或者上手时遇到什么卡点，都欢迎在评论区聊聊。\n\n平时用到了什么顺手的好工具，欢迎通过 **[GitHub Issues](https://github.com/JsonLee12138/jsonlee12138.github.io/issues/new?template=weekly-submission.yml)** 投稿；不想错过后续更新，订阅 **[/zh/weekly/rss.xml](/zh/weekly/rss.xml)** 就好。"
+    : "That's a wrap on this issue. If you try any of the tools above — or run into a snag getting one set up — let me know in the comments.\n\nHave a tool worth sharing? Send it over via **[GitHub Issues](https://github.com/JsonLee12138/jsonlee12138.github.io/issues/new?template=weekly-submission.yml)**. And to catch future issues as they land, subscribe via **[/weekly/rss.xml](/weekly/rss.xml)**."
+}
 `
       : `---
 title: ${JSON.stringify(title)}

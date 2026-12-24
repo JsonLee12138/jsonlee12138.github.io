@@ -288,7 +288,15 @@ const mainClasses = desktopMode
             document.documentElement.dataset.desktopPattern = pattern;
           }
 
+          var normalizedPath = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
+          var isHomePath =
+            normalizedPath === "/" ||
+            normalizedPath === "/index.html" ||
+            normalizedPath === "/zh" ||
+            normalizedPath === "/zh.html" ||
+            normalizedPath === "/zh/index.html";
           var skip =
+            !isHomePath ||
             Boolean(navigator.webdriver) ||
             /bot|crawl|spider|slurp|bingpreview|mediapartners|lighthouse|headlesschrome|pagespeed|gtmetrix/i.test(
               navigator.userAgent || "",

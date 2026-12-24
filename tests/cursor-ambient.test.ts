@@ -13,6 +13,8 @@ import {
   AMBIENT_USER_DIM_RADIUS,
   AMBIENT_USER_YIELD_RADIUS,
   AmbientCursorEngine,
+  DESKTOP_AMBIENT_MAX,
+  DESKTOP_AMBIENT_MIN,
   buildNaturalBezierSegment,
   collectPageCursorAnchors,
   evaluateCubicBezier,
@@ -27,8 +29,10 @@ import { CursorPanel, resolveSectionLabel } from "../src/components/cursors/Curs
 import {
   CURSORS_HIDDEN_STORAGE_KEY,
   PresenceWsClient,
+  getDisplayedExplorerCount,
   type PeerState,
 } from "../src/components/cursors/ws-client";
+import { OsStatusCluster } from "../src/components/os/OsStatusCluster";
 import { pickNamespaceMessages } from "../src/i18n";
 import { createIslandTranslator } from "../src/i18n/react";
 
@@ -93,7 +97,17 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
     expect(mobile.map((p) => p.sid)).toEqual(["real-21", "real-20", "real-19", "real-18"]);
   });
 
-  it("generates 5..6 desktop (3 mobile) cold-start cursors with unique (style, color), slow cubic Bézier arcs, human pauses, and bilingual anchor labels", () => {
+  it("generates 3..6 desktop (3 mobile) cold-start cursors with unique (style, color), slow cubic Bézier arcs, human pauses, and bilingual anchor labels", () => {
+    expect(DESKTOP_AMBIENT_MIN).toBe(3);
+    expect(DESKTOP_AMBIENT_MAX).toBe(6);
+
+    const sampledTargets = new Set<number>();
+    for (const r of [0, 0.26, 0.52, 0.99]) {
+      const sampleEngine = new AmbientCursorEngine({ random: () => r });
+      sampledTargets.add(sampleEngine.targetDesktopCount);
+    }
+    expect(sampledTargets).toEqual(new Set([3, 4, 5, 6]));
+
     let clock = 10_000;
     const rng = createSeededRandom(42);
     const anchors: AmbientAnchor[] = [
@@ -117,7 +131,7 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
       self: selfPeer,
     });
 
-    expect(cursors.length).toBeGreaterThanOrEqual(5);
+    expect(cursors.length).toBeGreaterThanOrEqual(3);
     expect(cursors.length).toBeLessThanOrEqual(6);
 
     const pairs = new Set(cursors.map((c) => `${c.style}:${c.color}`));
@@ -447,7 +461,7 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
     expect(coordinator.isAnimationActive).toBe(true);
   });
 
-  it("keeps CursorPanel onlineCount strictly honest (never inflated by ambient) and enforces pointer-events: none + z-30 + hidden suppression", () => {
+  it("includes active ambient cursors in displayed explorer count without inflating raw onlineCount or waking DO, and enforces pointer-events: none + z-30 + hidden suppression", () => {
     const store = new Map<string, string>();
     const storage: Storage = {
       get length() {
@@ -562,7 +576,22 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
     expect(createdSockets).toHaveLength(1);
     expect(client.getSnapshot().onlineCount).toBe(1);
 
-    // CursorPanel strictly shows real onlineCount=1 (never 1+6=7)
+    // Syncing active ambient count updates displayed count consistently without mutating raw onlineCount or peers
+    const peersRefBefore = client.getSnapshot().peers;
+    client.setAmbientCount(4);
+    expect(client.getSnapshot().peers).toBe(peersRefBefore);
+    expect(client.getSnapshot().onlineCount).toBe(1);
+    expect(ws.sent.length).toBe(sentBeforeAmbient);
+
+    const displayedCount = getDisplayedExplorerCount(client.getSnapshot());
+    expect(displayedCount).toBe(5);
+    expect(getDisplayedExplorerCount({ status: "degraded", onlineCount: 0, ambientCount: 4 })).toBe(
+      5,
+    );
+    expect(getDisplayedExplorerCount({ status: "degraded", onlineCount: 0, ambientCount: 0 })).toBe(
+      0,
+    );
+
     const panelHtml = renderToStaticMarkup(
       createElement(CursorPanel, {
         t: tZh,
@@ -571,7 +600,8 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
         self: client.getSnapshot().self,
         pref: client.getSnapshot().pref,
         authUser: null,
-        onlineCount: client.getSnapshot().onlineCount,
+        onlineCount: displayedCount,
+        hasVisibleAmbient: true,
         currentRoute: "/",
         currentSection: "home",
         hiddenByUser: false,
@@ -580,8 +610,16 @@ describe("AmbientCursorEngine, cubic Bézier motion, and smooth real-peer yield"
         onToggleHidden: () => {},
       }),
     );
-    expect(panelHtml).toContain("1 人正在探索");
-    expect(panelHtml).not.toContain("7 人正在探索");
+    expect(panelHtml).toContain("5 人正在探索");
+
+    const statusClusterMessages = {
+      ...pickNamespaceMessages("zh", "common"),
+      ...messagesByLocale.zh,
+    };
+    const statusClusterHtml = renderToStaticMarkup(
+      createElement(OsStatusCluster, { messages: statusClusterMessages, desktopMode: true }),
+    );
+    expect(statusClusterHtml).toContain('data-online-count="0"');
 
     // CursorLayer enforces pointer-events: none + z-30 and suppresses hidden peers when blog:cursors:hidden = "1"
     const ssrHtml = renderToStaticMarkup(
@@ -1050,8 +1088,13 @@ describe("CursorLayer real client mount & re-render regression guards", () => {
     });
 
     const initialNodes = env.getPeerNodes();
-    expect(initialNodes.length).toBeGreaterThanOrEqual(5);
+    expect(initialNodes.length).toBeGreaterThanOrEqual(3);
     expect(initialNodes.length).toBeLessThanOrEqual(6);
+
+    const layerEl = env.container.findAll(
+      (el) => el.getAttribute("data-cursor-layer") === "true",
+    )[0];
+    expect(layerEl?.getAttribute("data-online-count")).toBe(String(1 + initialNodes.length));
 
     // Advance one rAF step at +160ms so ambient cursors move from their spawn point
     vi.advanceTimersByTime(160);

@@ -13,6 +13,7 @@ import {
   evaluateBootEligibility,
   getPhaseDurationMs,
   isBootActive,
+  isHomeBootPath,
   isModifierOnlyKey,
   markBootPlayed,
   reduceBootState,
@@ -242,6 +243,36 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
         playedFlag: "1",
       }),
     ).toEqual({ shouldPlay: true, reason: null });
+
+    for (const homePath of ["/", "/index.html", "/zh", "/zh/", "/zh.html", "/zh/index.html"]) {
+      expect(isHomeBootPath(homePath), homePath).toBe(true);
+      expect(
+        evaluateBootEligibility({
+          webdriver: false,
+          userAgent: "Mozilla/5.0",
+          reducedMotion: false,
+          pathname: homePath,
+        }),
+      ).toEqual({ shouldPlay: true, reason: null });
+    }
+
+    for (const nonHomePath of [
+      "/weekly",
+      "/zh/weekly/001-everyday-local-ai-zh",
+      "/essays/hello-jsonlee12138",
+      "/products/ruum",
+      "/zh-cn",
+    ]) {
+      expect(isHomeBootPath(nonHomePath), nonHomePath).toBe(false);
+      expect(
+        evaluateBootEligibility({
+          webdriver: false,
+          userAgent: "Mozilla/5.0",
+          reducedMotion: false,
+          pathname: nonHomePath,
+        }),
+      ).toEqual({ shouldPlay: false, reason: "non-home" });
+    }
   });
 
   it("transitions through IDLE -> DESK_STANDBY -> CURSOR_CLICK -> CRT_BOOT -> ZOOM_TO_OS -> DONE in 3510ms", () => {
@@ -473,6 +504,7 @@ describe("CRT boot 4-act state machine & eligibility contracts", () => {
     expect(baseLayout).toContain('import "../styles/crt.css"');
     expect(baseLayout).toContain("CrtBootOverlay");
     expect(baseLayout).toContain("ReplayBootButton");
+    expect(baseLayout).toContain("isHomePath");
     expect(baseLayout).toContain("navigator.webdriver");
     expect(baseLayout).toContain(CRAWLER_UA_REGEX.source);
     expect(baseLayout).toContain("(prefers-reduced-motion: reduce)");

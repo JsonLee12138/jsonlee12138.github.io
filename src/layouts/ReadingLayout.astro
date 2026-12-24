@@ -208,6 +208,7 @@ const readerPath = (subpath || section || "reader").replace(/^\/+/, "");
           <div class="reading-prose mt-10">
             <slot />
           </div>
+          <slot name="after-content" />
         </div>
       </div>
     </div>

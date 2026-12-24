@@ -1,0 +1,17 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { isExternalHttpHref, mergeExternalRel } from "../../lib/external-links";
+
+type Props = HTMLAttributes<"a">;
+
+const { href, target, rel, ...rest } = Astro.props;
+const hrefValue = typeof href === "string" ? href : href?.toString();
+const external = isExternalHttpHref(hrefValue);
+const resolvedTarget = target ?? (external ? "_blank" : undefined);
+const resolvedRel =
+  resolvedTarget === "_blank"
+    ? mergeExternalRel(typeof rel === "string" ? rel : undefined)
+    : rel;
+---
+
+<a href={hrefValue} target={resolvedTarget} rel={resolvedRel} {...rest}><slot /></a>
