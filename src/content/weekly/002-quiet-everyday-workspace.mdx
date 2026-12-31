@@ -1,7 +1,7 @@
 ---
 issueNumber: 2
 title: "Everyday AI #02: Four Quiet Tools for Email, Files, Screenshots, and Reading"
-description: "Closing out 2026 with four calm, practical tools: a local-first AI email client, a Windows file explorer that never freezes, a macOS clipboard clothesline, and a bilingual long-form reader."
+description: "Closing out 2026 with four calm, practical tools: a local-first AI email client with an approval-gated assistant, a Windows file explorer that refuses to freeze, a macOS clipboard clothesline, and a sentence-by-sentence bilingual reader."
 locale: en
 translationKey: "weekly-002-quiet-everyday-workspace"
 publishedAt: "2026-12-31"
@@ -13,7 +13,7 @@ picks:
   - name: "Tuulik"
     url: "https://tuulik.jsonlee12138.com/"
     verdict: recommended
-    oneLiner: "Privacy-first cross-platform email client with wind-chime tiered alerts and transparent local triage rules."
+    oneLiner: "Privacy-first cross-platform email client pairing wind-chime tiered alerts with a built-in AI assistant that always asks before acting."
     pricing: open-source
   - name: "Arke"
     url: "https://arke.page/"
@@ -33,25 +33,29 @@ picks:
 draft: false
 ---
 
-## Quiet Fixes for the Small Frictions That Drain Every Day
+## Why Small, Opinionated Tools Still Matter
 
-Most software frustration does not come from one dramatic crash.
+There is an odd paradox in how we use computers right now.
 
-It comes from the tiny, repeated cuts woven into a normal afternoon: an inbox that treats a promotional coupon with the same urgency as a note from family, a file explorer that freezes while deleting a messy folder, a screenshot lost behind ten windows, or an English essay abandoned halfway because looking up words broke your train of thought.
+Frontier models can write full web apps, debug gnarly infrastructure, and summarize hundred-page reports in seconds. And yet an ordinary afternoon still gets derailed by the same tiny, stubborn cuts: an inbox screaming about a coupon code, a file explorer freezing mid-delete, a screenshot buried behind ten windows, an English essay abandoned halfway because looking up words broke your train of thought.
 
-This New Year's Eve issue wraps up 2026 with four calm, focused tools aimed right at those everyday habits — two built or used firsthand here, and two open-source projects worth keeping on your radar.
+The loud AI pitch says the cure is one giant autonomous agent taking over your whole machine. That sounds neat in a keynote. But in real life, handing the wheel to a bot usually just trades one kind of mess for another. What actually improves a Tuesday is smaller, calmer software with clear taste — tools that absorb repetitive friction and leave judgment right where it belongs.
+
+So for the final issue of 2026, here are four focused tools built around those everyday corners. Two I build or use firsthand; two are open-source projects worth putting in front of your own folders and screenshots.
 
 ---
 
-### 1. Tuulik: An Inbox That Only Rings When It Matters
+### 1. Tuulik: Quiet Wind-Chime Mail With an Assistant That Asks First
 
-![Tuulik light desktop interface showing calm wind-chime email triage across Instant, Digest, and Silent tiers](/images/products/tuulik-light.webp)
+![Tuulik desktop email client showing wind-chime notification tiers alongside the open AI assistant panel with a Confirm archive approval card](/images/weekly/002/tuulik-assistant-en.webp)
 
-Your email inbox is usually the loudest corner of your computer. Shipping updates, newsletters, receipts, and real messages from actual people all fight for the same red badge and the same buzz.
+Your inbox is still the loudest room on your computer. Delivery updates, newsletters, receipts, and messages from people you actually owe a reply to all compete for the exact same red badge.
 
-I built **Tuulik** — the Estonian word for wind chime — around a calmer rule: only ring when the breeze is worth looking up for. It sorts incoming mail into three quiet tiers: **Instant** for messages that truly need you now, **Digest** for things better read once a day, and **Silent** for the background noise. Instead of shipping private correspondence to a third-party mail cloud, it keeps your mailbox and sorting habits on your own computer, turning repeated decisions into transparent local rules. It is `GPL-3.0` open-source across macOS, Windows, and Linux (latest `v1.4.0`), with optional hooks for connecting local assistants or automations if you want them later.
+I built **Tuulik** — the Estonian word for wind chime — around a simpler rule: only ring when the breeze is worth looking up for. Mail lands in three calm tiers: **Instant** for things that genuinely need you now, **Digest** for updates better read in one batch, and **Silent** for the background hum. Over time, your choices turn into transparent local rules on your own machine instead of disappearing onto someone else's cloud.
 
-**Quick tip before you start:** First-time setup asks you to connect your mailbox via IMAP (usually with an app-specific password) and decide whether to plug in your own AI model or try the optional cloud tier. If you would like a short walkthrough for wiring up a common mailbox provider, let me know in the comments.
+What makes it feel usable day to day is the **built-in AI assistant** sitting in the corner. Ask it to summarize a sprawling thread, pull out deadlines, translate a foreign-language note, draft a reply, or propose archiving a batch of low-priority notices. The line I refused to cross is quiet autonomy: whenever a step would archive or delete mail, the assistant pauses and pops up a confirmation card waiting for you. It acts like a thoughtful junior teammate, not a runaway script. The client is `GPL-3.0` open-source across macOS, Windows, and Linux (`v1.4.0`), and works with local models or your own choice of cloud tier.
+
+**Quick tip before you start:** Keeping your mailbox local takes about five minutes up front — connecting IMAP (usually with an app-specific password) and picking a local or API model. If wiring up a common mail provider trips you up, leave a comment and I will put together a short setup note.
 
 **[Download Tuulik free →](https://tuulik.jsonlee12138.com/)**
 
@@ -61,25 +65,25 @@ I built **Tuulik** — the Estonian word for wind chime — around a calmer rule
 
 ![Arke Windows file explorer interface with folder tree, preview pane, and clean light layout](/images/weekly/002/arke-desktop.webp)
 
-Anyone who spends serious time on Windows knows the feeling: open a crowded folder, delete a few thousand small files, or search drive C:, and the window turns pale while the cursor spins. Built-in File Explorer has carried decades of legacy baggage, and most users simply tolerate the lag.
+Replacing Windows File Explorer sounds like something only obsessive tinkerers care about. Most of us shrug, assume sluggishness is just how Windows feels, and stare at a pale, frozen window while deleting a folder full of small files.
 
-**Arke** rebuilds that everyday window from scratch as a free, `AGPL-3.0` open-source app (~21 MB) with zero telemetry or ads. From the repository and docs, folder loading, thumbnails, full-drive filename search, and batch file operations run off the main interface thread, so scrolling and switching tabs stay responsive even when a folder is huge or a network drive drops offline. It also adds side-by-side split view, Spacebar Quick Look for images, camera RAW files, PDFs, Office documents, archives, and media, plus an uncropped Photos timeline and file tags.
+But once you notice how much quiet waiting that adds up to, projects like **Arke** start making a lot of sense. It is a free, `AGPL-3.0` open-source rewrite (~21 MB) with zero telemetry or ads. From the repository and docs, folder listing, thumbnails, full-drive filename search, and batch copies all run off the main interface thread — so scrolling and switching tabs stay responsive even over huge directories or a flaky network share. It also brings side-by-side split view, Spacebar Quick Look (images, camera RAW, PDFs, Office files, archives, audio, and video), an uncropped Photos timeline, and file tags.
 
-**Quick tip before you start:** Only download Arke from the official site (`arke.page`) or its GitHub Releases (`Koimsurai/Arke`) — the author explicitly warns that lookalike domains such as `arke-explorer.com` serve malware. Arke targets Windows 10 and 11 today; Linux is still in beta preview, and there is no macOS version.
+**Quick tip before you start:** Only download Arke from the official site (`arke.page`) or GitHub Releases (`Koimsurai/Arke`) — the author explicitly warns that copycat domains such as `arke-explorer.com` distribute malware. Windows 10 and 11 are the primary targets today; Linux is still an early preview, and there is no macOS build.
 
 **[Visit Arke official site →](https://arke.page/)**
 
 ---
 
-### 3. Tendedero: Hanging Screenshots and Copied Bits Out of Sight
+### 3. Tendedero: A Clothesline for Screenshots, Notes, and Copied Images
 
 ![Tendedero animated demo showing screenshots and notes gliding down on a thin line under the macOS menu bar](/images/weekly/002/tendedero-demo.gif)
 
-Most clipboard managers only solve half the everyday problem. They hand you a plain vertical list of copied text, yet what people often actually want is one quiet spot that keeps copied snippets, screenshots, quick image actions, and text recognition together — a blend most clipboard tools still miss.
+Most clipboard managers quietly solve only half the problem. They give you a clean scrolling list of copied text. That helps if your day lives in paragraphs — until you realize how much modern computer work is actually screenshots, copied images, quick annotations, and pulling text out of pictures. Almost every clipboard tool treats that visual half as an afterthought.
 
-**Tendedero** steps thoughtfully into that space on macOS. Every screenshot, screen recording, and copied note, link, or image hangs on a thin clothesline tucked just above your menu bar. Rest your cursor near the top edge and the line glides down; click to copy, press and hold to mark up an image or trim a screen recording, drag straight into any app, or hit `⌃⌥F` to find any word inside your screenshots offline on your Mac. The app is a notarized 5.1 MB native download, its code is `MIT` open-source, and it makes zero network requests.
+**Tendedero** gets much closer to how people actually work on macOS. Every screenshot, screen recording, and copied note, link, or image hangs on a thin clothesline tucked just above your menu bar. Rest your cursor near the top edge and the line glides down. Click to copy, press and hold to open Markup or trim a recording, drag straight into any app, or hit `⌃⌥F` to search words inside your screenshots offline on your Mac. It is a notarized 5.1 MB native download, its code is `MIT` open-source, and it makes zero network requests.
 
-**Quick tip before you start:** Tendedero requires macOS 14 or later (no Windows or Linux builds). And while it neatly connects clipboard items, screenshots, quick Markup, and local text search inside screenshots, it intentionally stays lightweight rather than acting as a full image-editing or standalone text-extraction suite — if you want richer image processing tied directly to clipboard history, that gap is still worth watching.
+**Quick tip before you start:** Requires macOS 14 or later (no Windows or Linux builds). And here is the honest boundary: Tendedero nails hanging, lightweight Markup, and local text search inside screenshots, yet it stops short of being a full image-action or standalone text-extraction workbench. That broader bridge between clipboard history, image editing, and OCR is still wide open for someone to build well.
 
 **[Try Tendedero →](https://tendedero.app/)**
 
@@ -89,11 +93,11 @@ Most clipboard managers only solve half the everyday problem. They hand you a pl
 
 ![Article bilingual reading view displaying sentence-by-sentence English paragraphs with Chinese translations underneath and vocabulary underlines](/images/weekly/002/article-reader.webp)
 
-Reading thoughtful English essays from X and overseas blogs is one of the best ways to build real intuition for the language. The friction is predictable: bounce out to look up a phrase and you lose your paragraph; switch on full-page machine translation and you lose the rhythm and phrasing of the original writer.
+Half of the AI reading apps released this year promise the same shortcut: paste a 3,000-word essay, get three bullets back, and move on with your day. Convenient — except you never actually learn how the writer thinks, or how the language actually bends.
 
-**Article** places a clean Chinese line right under each English sentence. You read the original first, glance down only when a sentence trips you up, click unfamiliar words to save them alongside their original sentence, and export your vocabulary list to Anki when you want to review. This is genuinely one of my favorite ways to practice English — the mix of good essays and low-friction bilingual pacing makes reading actually stick. If it adds an even smoother full-article listening mode down the road for commuting or resting your eyes, it would be even better.
+**Article** bets on the opposite idea. It puts one quiet line of Chinese neatly under each English sentence. You read the original first, glance down only when a phrase trips you up, click unfamiliar words to save them with their original sentence, and export your list to Anki when it is time to review. This is genuinely one of my favorite ways to build real English feel — good long-form writing paired with almost zero lookup friction. My one wish for the road ahead: if it adds a smoother full-article listening mode so you can switch from reading to listening on a commute, it would be even better.
 
-**Quick tip before you start:** You can open and read across 2,700+ curated essays free right in your browser with no install. It focuses on its curated library rather than pasting arbitrary URLs, and optional deep AI sentence explanations ask for your own Claude API key stored locally in your browser.
+**Quick tip before you start:** Opens free right in your browser across 2,700+ curated essays with no install. It focuses on its curated library rather than letting you paste any arbitrary web link, and optional deep AI sentence explanations ask for your own Claude API key stored locally in your browser.
 
 **[Start reading on Article →](https://article.hmyy.org/)**
 
@@ -101,6 +105,6 @@ Reading thoughtful English essays from X and overseas blogs is one of the best w
 
 ## Closing & Happy New Year
 
-That is a wrap on Issue #02 — and on 2026. Wishing you a calm start to 2027, with fewer pop-ups and better tools quietly earning their place on your screen.
+That wraps up Issue #02 — and 2026. Wishing you a calm start to 2027, with less noise on your screen and more tools that quietly respect your attention.
 
-If you try any of the four tools above, or know a small everyday app worth spotlighting next year, drop a note in the comments or submit it via **[GitHub Issues](https://github.com/JsonLee12138/jsonlee12138.github.io/issues/new?template=weekly-submission.yml)**. To catch future issues as they land, subscribe to **[/weekly/rss.xml](/weekly/rss.xml)**.
+If you try any of the four picks above, or know an everyday tool worth featuring next year, leave a note in the comments or submit it via **[GitHub Issues](https://github.com/JsonLee12138/jsonlee12138.github.io/issues/new?template=weekly-submission.yml)**. To catch each issue as it ships, subscribe to **[/weekly/rss.xml](/weekly/rss.xml)**.
