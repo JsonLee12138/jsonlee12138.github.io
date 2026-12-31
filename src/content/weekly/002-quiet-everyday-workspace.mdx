@@ -1,0 +1,106 @@
+---
+issueNumber: 2
+title: "Everyday AI #02: Four Quiet Tools for Email, Files, Screenshots, and Reading"
+description: "Closing out 2026 with four calm, practical tools: a local-first AI email client, a Windows file explorer that never freezes, a macOS clipboard clothesline, and a bilingual long-form reader."
+locale: en
+translationKey: "weekly-002-quiet-everyday-workspace"
+publishedAt: "2026-12-31"
+tags:
+  - everyday-ai
+  - local-first
+  - open-source
+picks:
+  - name: "Tuulik"
+    url: "https://tuulik.jsonlee12138.com/"
+    verdict: recommended
+    oneLiner: "Privacy-first cross-platform email client with wind-chime tiered alerts and transparent local triage rules."
+    pricing: open-source
+  - name: "Arke"
+    url: "https://arke.page/"
+    verdict: worth-trying
+    oneLiner: "Free, open-source Windows file explorer built to stay fast on huge folders, full-drive search, and batch file moves."
+    pricing: open-source
+  - name: "Tendedero"
+    url: "https://tendedero.app/"
+    verdict: worth-trying
+    oneLiner: "Tiny native macOS app that hangs screenshots and copied items on a quiet line above your menu bar with offline text search."
+    pricing: open-source
+  - name: "Article"
+    url: "https://article.hmyy.org/"
+    verdict: recommended
+    oneLiner: "Sentence-by-sentence English-Chinese reader for overseas long-form essays with instant word lookup and Anki export."
+    pricing: free
+draft: false
+---
+
+## Quiet Fixes for the Small Frictions That Drain Every Day
+
+Most software frustration does not come from one dramatic crash.
+
+It comes from the tiny, repeated cuts woven into a normal afternoon: an inbox that treats a promotional coupon with the same urgency as a note from family, a file explorer that freezes while deleting a messy folder, a screenshot lost behind ten windows, or an English essay abandoned halfway because looking up words broke your train of thought.
+
+This New Year's Eve issue wraps up 2026 with four calm, focused tools aimed right at those everyday habits — two built or used firsthand here, and two open-source projects worth keeping on your radar.
+
+---
+
+### 1. Tuulik: An Inbox That Only Rings When It Matters
+
+![Tuulik light desktop interface showing calm wind-chime email triage across Instant, Digest, and Silent tiers](/images/products/tuulik-light.webp)
+
+Your email inbox is usually the loudest corner of your computer. Shipping updates, newsletters, receipts, and real messages from actual people all fight for the same red badge and the same buzz.
+
+I built **Tuulik** — the Estonian word for wind chime — around a calmer rule: only ring when the breeze is worth looking up for. It sorts incoming mail into three quiet tiers: **Instant** for messages that truly need you now, **Digest** for things better read once a day, and **Silent** for the background noise. Instead of shipping private correspondence to a third-party mail cloud, it keeps your mailbox and sorting habits on your own computer, turning repeated decisions into transparent local rules. It is `GPL-3.0` open-source across macOS, Windows, and Linux (latest `v1.4.0`), with optional hooks for connecting local assistants or automations if you want them later.
+
+**Quick tip before you start:** First-time setup asks you to connect your mailbox via IMAP (usually with an app-specific password) and decide whether to plug in your own AI model or try the optional cloud tier. If you would like a short walkthrough for wiring up a common mailbox provider, let me know in the comments.
+
+**[Download Tuulik free →](https://tuulik.jsonlee12138.com/)**
+
+---
+
+### 2. Arke: A Windows File Explorer That Refuses to Freeze
+
+![Arke Windows file explorer interface with folder tree, preview pane, and clean light layout](/images/weekly/002/arke-desktop.webp)
+
+Anyone who spends serious time on Windows knows the feeling: open a crowded folder, delete a few thousand small files, or search drive C:, and the window turns pale while the cursor spins. Built-in File Explorer has carried decades of legacy baggage, and most users simply tolerate the lag.
+
+**Arke** rebuilds that everyday window from scratch as a free, `AGPL-3.0` open-source app (~21 MB) with zero telemetry or ads. From the repository and docs, folder loading, thumbnails, full-drive filename search, and batch file operations run off the main interface thread, so scrolling and switching tabs stay responsive even when a folder is huge or a network drive drops offline. It also adds side-by-side split view, Spacebar Quick Look for images, camera RAW files, PDFs, Office documents, archives, and media, plus an uncropped Photos timeline and file tags.
+
+**Quick tip before you start:** Only download Arke from the official site (`arke.page`) or its GitHub Releases (`Koimsurai/Arke`) — the author explicitly warns that lookalike domains such as `arke-explorer.com` serve malware. Arke targets Windows 10 and 11 today; Linux is still in beta preview, and there is no macOS version.
+
+**[Visit Arke official site →](https://arke.page/)**
+
+---
+
+### 3. Tendedero: Hanging Screenshots and Copied Bits Out of Sight
+
+![Tendedero animated demo showing screenshots and notes gliding down on a thin line under the macOS menu bar](/images/weekly/002/tendedero-demo.gif)
+
+Most clipboard managers only solve half the everyday problem. They hand you a plain vertical list of copied text, yet what people often actually want is one quiet spot that keeps copied snippets, screenshots, quick image actions, and text recognition together — a blend most clipboard tools still miss.
+
+**Tendedero** steps thoughtfully into that space on macOS. Every screenshot, screen recording, and copied note, link, or image hangs on a thin clothesline tucked just above your menu bar. Rest your cursor near the top edge and the line glides down; click to copy, press and hold to mark up an image or trim a screen recording, drag straight into any app, or hit `⌃⌥F` to find any word inside your screenshots offline on your Mac. The app is a notarized 5.1 MB native download, its code is `MIT` open-source, and it makes zero network requests.
+
+**Quick tip before you start:** Tendedero requires macOS 14 or later (no Windows or Linux builds). And while it neatly connects clipboard items, screenshots, quick Markup, and local text search inside screenshots, it intentionally stays lightweight rather than acting as a full image-editing or standalone text-extraction suite — if you want richer image processing tied directly to clipboard history, that gap is still worth watching.
+
+**[Try Tendedero →](https://tendedero.app/)**
+
+---
+
+### 4. Article: Read Great English Essays One Sentence at a Time
+
+![Article bilingual reading view displaying sentence-by-sentence English paragraphs with Chinese translations underneath and vocabulary underlines](/images/weekly/002/article-reader.webp)
+
+Reading thoughtful English essays from X and overseas blogs is one of the best ways to build real intuition for the language. The friction is predictable: bounce out to look up a phrase and you lose your paragraph; switch on full-page machine translation and you lose the rhythm and phrasing of the original writer.
+
+**Article** places a clean Chinese line right under each English sentence. You read the original first, glance down only when a sentence trips you up, click unfamiliar words to save them alongside their original sentence, and export your vocabulary list to Anki when you want to review. This is genuinely one of my favorite ways to practice English — the mix of good essays and low-friction bilingual pacing makes reading actually stick. If it adds an even smoother full-article listening mode down the road for commuting or resting your eyes, it would be even better.
+
+**Quick tip before you start:** You can open and read across 2,700+ curated essays free right in your browser with no install. It focuses on its curated library rather than pasting arbitrary URLs, and optional deep AI sentence explanations ask for your own Claude API key stored locally in your browser.
+
+**[Start reading on Article →](https://article.hmyy.org/)**
+
+---
+
+## Closing & Happy New Year
+
+That is a wrap on Issue #02 — and on 2026. Wishing you a calm start to 2027, with fewer pop-ups and better tools quietly earning their place on your screen.
+
+If you try any of the four tools above, or know a small everyday app worth spotlighting next year, drop a note in the comments or submit it via **[GitHub Issues](https://github.com/JsonLee12138/jsonlee12138.github.io/issues/new?template=weekly-submission.yml)**. To catch future issues as they land, subscribe to **[/weekly/rss.xml](/weekly/rss.xml)**.
