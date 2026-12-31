@@ -1,0 +1,144 @@
+---
+issueNumber: 2
+title: "Everyday AI #02 (New Year Special): My 2026 in Review, Looking Ahead to 2027, and Four Quiet Tools"
+description: "Happy New Year 2027. A personal look back at what I built in 2026, how I actually see 2027 unfolding for everyday people, and four calm tools to close out the year."
+locale: en
+translationKey: "weekly-002-quiet-everyday-workspace"
+publishedAt: "2026-12-31"
+tags:
+  - everyday-ai
+  - local-first
+  - open-source
+picks:
+  - name: "Tuulik"
+    url: "https://tuulik.jsonlee12138.com/"
+    verdict: recommended
+    oneLiner: "Quiet, local-first email client pairing wind-chime tiered alerts with an AI assistant that always asks before acting."
+    pricing: open-source
+  - name: "Arke"
+    url: "https://arke.page/"
+    verdict: worth-trying
+    oneLiner: "Free, open-source Windows file explorer built to stay responsive on huge folders, full-drive search, and bulk moves."
+    pricing: open-source
+  - name: "Tendedero"
+    url: "https://tendedero.app/"
+    verdict: worth-trying
+    oneLiner: "Tiny native macOS app that hangs screenshots and copied items on a quiet line above your screen with offline text search."
+    pricing: open-source
+  - name: "Article"
+    url: "https://article.hmyy.org/"
+    verdict: recommended
+    oneLiner: "Sentence-by-sentence English-Chinese reader for overseas long-form essays with instant word lookup and flashcard export."
+    pricing: free
+draft: false
+---
+
+Happy New Year, everyone.
+
+Just like that, we are at the last day of 2026. Before anything else, I hope 2027 brings you and your family good health, steadier days, less pointless friction at work, and a little more quiet time that actually belongs to you.
+
+Since it is the turn of the year, I am skipping the usual jump straight into a tool list. While things are calm before the holiday, I wanted to talk like a friend for a few minutes — sharing what I spent this year working on, how I honestly see 2027 unfolding, and then wrapping up with four quiet tools I picked out for the new year.
+
+---
+
+## 2026 in Review
+
+Most of this year went into regular company engineering work during the day, with nights and weekends spent tinkering on my own projects whenever I had a quiet stretch.
+
+Earlier on, the things I built grew straight out of my own coding habits. While working across both personal and company projects, I wanted to keep up with the `shadcn` ecosystem without rebuilding the same interface pieces from scratch every time, so I gradually gathered my own frontend components into **[Jolio](https://jolio.jsonlee12138.com)** and open-sourced them, hoping to keep building and co-creating alongside other developers. Just before Christmas, I also made **[Jolio Noel](https://jolio-noel.jsonlee12138.com)**, a gentle snowfall winter theme, just for fun. Then in November, feeling a bit idealistic, I started **[Lernstoff](https://github.com/JsonLee12138/lernstoff-wiki)** — not a regular consumer app, but a conceptual knowledge-base backing for AI agents. Working closely with agents, I noticed the real problem isn't that they have no memory; most modern agents already come with built-in memory. The trouble is they indiscriminately scoop up almost every sentence from chat and save it as memory, so once something slightly wrong slips in, their mistakes keep compounding. I think an agent should work like a student instead: summarize what it actually learned and the pitfalls it hit into clean study notes, then act from those curated notes so it stays accurate.
+
+Those projects were built for developers and AI agents. Still, as the year wore on, a stronger pull crept in: alongside tools for fellow engineers and machines, I wanted to make a few small apps that friends who do not write code — ordinary computer users — could simply open and use to fix everyday annoyances.
+
+So during the final two months, almost all of my spare energy went into two desktop apps. The first is **[Ruum](https://ruum.jsonlee12138.com/)**: I juggle a lot of coding projects on a laptop I have used for years, so memory and storage are chronically tight — a 512 GB drive just is not enough, and every time I cleared space out, it filled right back up within a day or two. Asking a general AI agent to inspect disk usage was slow, hit-or-miss, and forced me to rewrite prompts every time. So I wrote Ruum: set an analysis threshold once and full-disk scares mostly disappear, and the best part is clicking one button to let AI analyze what should be cleaned. The second, which got the deepest push through December, is **[Tuulik](https://tuulik.jsonlee12138.com/)**: I built it primarily to classify my email. I have a bit of OCD around unread badges — seeing one makes me check it even when most messages are useless — and macOS's built-in Mail app lacks a true silent background mode, alerting on everything until hundreds of unread counts pile up. Running Tuulik quietly in the background to sort mail for me genuinely feels great every day now. Just before the year ended, I also rebuilt this blog and started **Everyday AI Weekly**, the letter you are reading right now.
+
+Looking back on the year, it feels like big tech is busy racing on workplace suites and foundation models, while plenty of builders think they should follow the crowd and churn out bots. My own view is that a general personal assistant is what will truly become universal — and big tech will inevitably build that layer itself. So I just want to focus on building small, practical tools that make my own personal assistant work better.
+
+---
+
+## Looking Ahead to 2027
+
+In the second half of December, everyone in tech seemed to be comparing notes on 2027. On one side, momentum is clearly speeding up: Microsoft AI chief Mustafa Suleyman posted fifteen 2027 predictions on December 29 highlighting faster automation of routine office work, Sam Altman keeps pushing toward proactive digital co-workers and personal assistants, and falling inference costs are turning reasoning models from an occasional chat box into cheap background infrastructure.
+
+On the other side, the sharpest voices in the past two weeks all pointed to the same 2027 bottleneck. Microsoft CEO Satya Nadella dismissed lab "benchmark hacking," arguing that AI in 2027 has to prove real everyday utility and economic outcomes to earn lasting trust. In **Stanford HAI's _What Will Happen in AI in 2027?_** report this month, scholars like James Landay and Diyi Yang converged on a practical reality: people will not trust agents on flashy demos alone — the hard problem is **verifiability and keeping human agency intact**. That lines up squarely with Andrej Karpathy's engineering view: getting agents to run reliably across multi-step tasks without compounding mistakes is no longer just about raw model intelligence; it is about trustworthy tools, clean context, and proper error boundaries.
+
+I saw this play out vividly during a recent training session our company ran for film-and-directing students. They came in having never touched AI before, yet by pairing the tools with their own grounding in storyboarding, pacing, and visual language, they were producing genuinely professional animation effects within just two days. Watching that happen confirmed what I have been saying all along: **AI is not meant to replace human productivity — it is a tool for raising our work efficiency and improving our quality of life.** Lowering the technical barrier is not about swapping people out; it lets people with real craft and ideas bring good work to life much faster.
+
+That is also why I am betting on a 2027 where everyone owns a personal assistant — without rushing to build another chatbot myself. Big tech will inevitably ship the general assistant layer, yet a bare chat box is still clumsy and error-prone at concrete local chores like clearing a drive or sorting mail. The small everyday apps big tech ignores can double as **"business connectors"** for that personal assistant: one click for an ordinary user today, and dependable, rule-bound hands and feet with clear confirmation boundaries once an assistant plugs in.
+
+If you are not a programmer and want 2027 to feel calmer and more productive, I would focus on three habits:
+
+- **Direct AI with your own domain taste, and use it to cross one hurdle you used to avoid.** When anyone can generate a passing draft in five minutes, real judgment is what separates good work from filler — and the time you save pays off most when you spend it tackling primary sources or hard skills that used to stop you.
+- **Keep a short notebook of your standards and past pitfalls.** Do not expect an assistant to infer how you work from sprawling chat logs; distilling three to five crisp takeaways whenever you finish strong work or hit a snag makes its output far more accurate.
+- **Hand recurring chores to focused, boundary-safe tools and keep the final call.** Let dedicated small apps handle background sorting and filtering quietly, while anything that deletes, edits, or speaks in your name waits for your explicit OK.
+
+My own 2027 plan follows the same thread: keep bringing practical AI training into more classrooms, keep evolving `Jolio` and `Lernstoff` alongside fellow developers, and keep sharpening `Ruum`, `Tuulik`, and this weekly letter as long-term craft.
+
+---
+
+## Four Quiet Tools for the New Year
+
+Coming back from the big picture, I still want to leave you with four tools I think deserve a spot on your computer. They touch four corners I run into constantly: email, file management, screenshots and clipboard history, and reading English long-form essays.
+
+### 1. Tuulik: Quiet Wind-Chime Mail With an Assistant That Asks First
+
+![Tuulik desktop email client showing calm notification tiers alongside the open AI assistant panel with a Confirm archive approval card](/images/weekly/002/tuulik-assistant-en.webp)
+
+As I mentioned earlier, I built **Tuulik** — Estonian for wind chime — to quiet my own unread-badge anxiety around one simple rule: only chime when something is genuinely worth looking up for. Mail settles into three calm tiers: **Instant** for urgent codes and people who need you now, **Digest** for updates better read together once a day, and **Silent** for background noise. Every tweak stays as simple local rules on your own computer instead of sending private mail to a third-party cloud.
+
+The part I rely on most every day is the **built-in AI assistant** waiting quietly in the corner. When I do not want to dig through a long thread, I ask it to summarize the key points and pull out deadlines; for foreign-language emails, it translates and drafts replies right beside the original; when low-priority notices pile up, it proposes a cleanup plan. One line I refused to cross: **whenever an action would archive or delete mail, it pauses and pops up a confirmation card waiting for my OK** — like a dependable assistant, not a script deleting things behind my back. It is free and open-source across macOS, Windows, and Linux.
+
+**Quick tip before you start:** Keeping email on your own computer takes about five minutes up front — connecting your mail account once (usually with an app-specific password) and choosing whether to run AI on your machine or through a cloud option. If that first connection trips you up, let me know in the comments and I will write a plain step-by-step walkthrough.
+
+**[Download Tuulik free →](https://tuulik.jsonlee12138.com/)**
+
+---
+
+### 2. Arke: A Windows File Explorer That Refuses to Freeze
+
+![Arke Windows file explorer interface with folder tree, preview pane, and clean light layout](/images/weekly/002/arke-desktop.webp)
+
+Almost every friend of mine on Windows has simply accepted that the built-in file window stalls — freezing on crowded folders, dragging when deleting in bulk, creeping through a full-drive search for over a minute.
+
+When I looked for a cleaner alternative for Windows, **Arke** immediately stood out. It is free, open-source, about 21 MB, and free of ads or tracking. Going by its public design and demos, folder loading, thumbnails, full-drive search, and bulk moves all run in the background so the window keeps scrolling and switching tabs even over massive folders or a dropped shared drive. It also rounds out the everyday touches: side-by-side folders, Spacebar previews for photos, camera originals, documents, archives, and video/audio, plus an uncropped photo timeline and tags.
+
+**Quick tip before you start:** Only download Arke from the official site (`arke.page`) or the author's official project page (`Koimsurai/Arke`) — the author warns explicitly that lookalike domains such as `arke-explorer.com` hide malware. Built for Windows 10 and 11 today; Linux is an early preview, and there is no Mac version yet.
+
+**[Visit Arke official site →](https://arke.page/)**
+
+---
+
+### 3. Tendedero: A Clothesline for Screenshots, Notes, and Copied Images
+
+![Tendedero animated demo showing screenshots and notes gliding down on a thin line under the macOS menu bar](/images/weekly/002/tendedero-demo.gif)
+
+One frustration I keep running into with clipboard tools is that most of them only care about copied text. Yet on a normal day at my laptop, I deal with just as many screenshots and copied images as lines of text — and I have always wished one quiet tool brought clipboard items, quick image tweaks, screenshots, and reading text out of pictures together cleanly.
+
+**Tendedero** takes a thoughtful step in that direction on Mac, which is why I wanted to share it here. Every screenshot, screen recording, and copied note, link, or image hangs on a thin clothesline tucked above the top edge of your screen. Move your pointer there and the line glides down. Click to copy, hold to mark up an image or trim a clip, drag straight into any chat or email, or search words inside your screenshots completely offline. It is 5.1 MB, free and open-source, and never touches the internet.
+
+**Quick tip before you start:** Mac only (macOS 14 or newer). And to be completely candid, it keeps things deliberately minimal — great for hanging, light markup, and searching words inside screenshots, yet still short of the fuller image-editing and text-extraction combo I keep hoping someone nails properly.
+
+**[Try Tendedero →](https://tendedero.app/)**
+
+---
+
+### 4. Article: Read Great English Essays One Sentence at a Time
+
+![Article bilingual reading view displaying sentence-by-sentence English paragraphs with Chinese translations underneath and vocabulary underlines](/images/weekly/002/article-reader.webp)
+
+Plenty of AI reading apps launched this year selling the same shortcut: feed in a 3,000-word essay, get three bullets back, and move on. It saves time, sure, but I always feel like you miss how the writer actually thinks and how natural English sentences really move.
+
+That is why I really like **Article**. It puts one quiet line of Chinese right under each English sentence. When I read on it, I stick with the original first, glance down only when a sentence trips me up, click unfamiliar words to save them with the exact sentence they appeared in, and export the list to flashcard apps like Anki later. Reading good essays this way genuinely helps build real intuition for English. If I could wish for one thing next, it would be a smoother full-article listening mode so I could listen along during a commute or before bed.
+
+**Quick tip before you start:** Opens free right in your browser across 2,700+ curated essays with nothing to install. It focuses on its curated library rather than pasting arbitrary web links, and optional deep AI sentence explanations ask for your own AI access key stored right in your browser.
+
+**[Start reading on Article →](https://article.hmyy.org/)**
+
+---
+
+## Closing
+
+Thank you for spending a few quiet minutes reading me ramble on the last day of 2026.
+
+How would you sum up your own 2026, and what is your outlook or plan heading into 2027? Come share your 2026 reflections and 2027 outlook with me in the comments. If you also come across a great everyday tool, feel free to send it my way via **[GitHub Issues](https://github.com/JsonLee12138/jsonlee12138.github.io/issues/new?template=weekly-submission.yml)**, and subscribe to **[/weekly/rss.xml](/weekly/rss.xml)** to catch each issue as it ships.
+
+Once more: **Happy New Year 2027 — wishing you a calm, healthy, and rewarding year ahead.**
